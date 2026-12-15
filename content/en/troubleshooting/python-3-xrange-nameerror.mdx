@@ -1,0 +1,90 @@
+---
+title: "[Troubleshooting] Resolving xrange NameError in Python 3 Environment"
+publishedAt: "2026-12-15"
+summary: "Explains the cause of the undefined `xrange` error when running Python 2 code in Python 3 and how to apply bidirectional compatibility code."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Running a script written for Python 2 in the Python 3 interpreter triggers a `builtins.NameError: global name 'xrange' is not defined` runtime exception. This error occurs when a specific function name is undefined and is detected at runtime, not during the parsing phase.
+
+```python
+for i in xrange(10):
+    print(i)
+```
+
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+builtins.NameError: global name 'xrange' is not defined
+```
+
+![Symptom screenshot](/blogs/python-3-xrange-nameerror-1.png)
+
+## Cause
+
+The `xrange()` function was a built-in in Python 2 and has been integrated into the `range()` function in Python 3. Since the `xrange` namespace does not exist in Python 3, executing legacy Python 2 code as-is results in an exception because the name cannot be found.
+
+<Callout type="warning" title="Error Type Classification">
+This error is not a Syntax Error related to code syntax itself, but a **runtime exception that occurs when variables or functions cannot be found at runtime (Runtime Exception)**.
+</Callout>
+
+## Solution
+
+In environments migrated to Python 3, all `xrange` calls must be changed to `range`. The `range` function in Python 3 performs lazy evaluation like Python 2's `xrange`, returning a sequence object while maintaining identical memory efficiency.
+
+<Steps>
+<Step title="Step 1: Locate xrange Calls">
+Search the codebase for all instances of `xrange(...)`.
+</Step>
+<Step title="Step 2: Replace with range">
+Batch-replace all discovered `xrange` calls with `range`.
+</Step>
+<Step title="Step 3: Verify List Dependencies">
+If legacy code assumed `range()` returned a list, update the syntax to `list(range(...))` to ensure type compatibility.
+</Step>
+</Steps>
+
+```python
+# Python 3 호환 코드
+for i in range(10):
+    print(i)
+```
+
+![Solution screenshot](/blogs/python-3-xrange-nameerror-2.png)
+
+## Alternative Solutions
+
+If you must maintain a single codebase for both Python 2 and Python 3 environments, you can apply a shim at the module level that maps `xrange` to `range`. This approach minimizes code modifications by assigning `range` to `xrange` when it is undefined in Python 3.
+
+<Compare>
+<ComparePanel title="Full Replacement Approach" tone="good">
+When targeting Python 3 as the final environment, fully replacing `xrange` with `range` is more advantageous for long-term maintenance.
+</ComparePanel>
+<ComparePanel title="Shim Code Application" tone="info">
+When bidirectional compatibility is required, dynamically assign the name using a `try-except` block to keep legacy Python 2 syntax intact.
+</ComparePanel>
+</Compare>
+
+```python
+try:
+    xrange
+except NameError:
+    xrange = range
+
+for i in xrange(10):
+    print(i)
+```
+
+## Additional Notes
+
+In Python 2, `range()` creates and returns a full list in memory, whereas `xrange()` returns an object that generates values on iteration. In Python 3, **`range()` performs the same behavior as Python 2's `xrange()`** has been redesigned. Therefore, when porting Python 2 code, any existing `range()` call that explicitly requires a list object must be wrapped with `list(range(...))`. This is not a syntax error; the core cause is **namespace changes due to Python version differences**.
+
+## Sources
+
+- StackOverflow: [NameError: global name 'xrange' is not defined in Python 3](https://stackoverflow.com/questions/17192158/nameerror-global-name-xrange-is-not-defined-in-python-3) — Author: Pip(question), Martijn Pieters(answer) (CC BY-SA)
+- Tistory: [\[파이썬\] 파이썬 에러 KeyError - 두 가지 해결 방법](https://korbillgates.tistory.com/95) — Author: 생물정보학자의 블로그
+- Tistory: [\[파이썬\] 파이썬 에러 ValueError: invalid literal for int() with base10: '4.3'](https://korbillgates.tistory.com/94) — Author: 생물정보학자의 블로그
+
+Images are taken from the sources above.
