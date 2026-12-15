@@ -1,0 +1,81 @@
+---
+title: "[Coding Test] LeetCode 1254 Counting Closed Islands"
+publishedAt: "2026-12-15"
+summary: "Finds the number of land connected components that do not touch the boundary in a 2D grid using depth-first search."
+tag: "Algorithm"
+---
+
+## Problem
+
+A 2D grid consisting of 0s and 1s is given, where a set of 0s adjacent in four directions is defined as an island. Islands completely surrounded by 1s in all directions are classified as closed islands, and land located on the grid edges cannot be closed islands because they touch the boundary. The goal of this problem is to find the **number of closed islands** that are completely isolated inside the grid. The grid dimensions are at most 100x100, and each cell contains only 0 or 1.
+
+## Approach
+
+Since 0s on the grid edges necessarily touch the boundary and cannot form closed islands, we first traverse all four borders and convert any connected land into water (1). After this process, clusters of connected 0s remaining inside the grid naturally become **closed islands**, and counting only these remaining land connected components yields the answer. The overall traversal visits each cell at most once, resulting in a time complexity of O(R*C), with the maximum recursive call stack depth proportional to R*C.
+
+<StatGrid>
+<Stat value="O(R*C)" label="Time Complexity" detail="Full grid traversal and search"></Stat>
+<Stat value="O(R*C)" label="Space Complexity" detail="Recursive call stack"></Stat>
+</StatGrid>
+
+## Solution
+
+We implement depth-first search to perform two steps. First, we check boundary cells and convert all connected land. Then, we iterate through the entire grid to count the remaining land islands. Directly modifying the grid replaces the need for a separate visited array, keeping the implementation concise. This code is structured as a class for immediate verification on the LeetCode judge.
+
+```python
+from typing import List
+
+class Solution:
+    def closedIsland(self, grid: List[List[int]]) -> int:
+        if not grid:
+            return 0
+        
+        rows, cols = len(grid), len(grid[0])
+        
+        def dfs(r: int, c: int) -> None:
+            if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 1:
+                return
+            grid[r][c] = 1
+            dfs(r + 1, c)
+            dfs(r - 1, c)
+            dfs(r, c + 1)
+            dfs(r, c - 1)
+
+        for r in range(rows):
+            for c in [0, cols - 1]:
+                if grid[r][c] == 0:
+                    dfs(r, c)
+                    
+        for c in range(cols):
+            for r in [0, rows - 1]:
+                if grid[r][c] == 0:
+                    dfs(r, c)
+
+        count = 0
+        for r in range(rows):
+            for c in range(cols):
+                if grid[r][c] == 0:
+                    dfs(r, c)
+                    count += 1
+        return count
+```
+
+## Alternative Approaches
+
+Breadth-first search replaces recursive calls with a queue, offering stability especially in large grids or environments with recursion depth limits. Connected component algorithms operate by merging adjacent land while pre-excluding groups connected to the edges. Each approach shares the core traversal structure but differs in implementation complexity and memory usage patterns.
+
+<Compare>
+<ComparePanel title="Depth-First Search (DFS)" tone="good">Code is concise with recursive calls and implementation is fast. Caution is needed during deep searches due to the risk of stack overflow.</ComparePanel>
+<ComparePanel title="Breadth-First Search (BFS)" tone="info">Sequential queue-based traversal bypasses recursion limits. Constant factor overhead may slightly increase due to queue storage space.</ComparePanel>
+<ComparePanel title="Connected Components (Union-Find)" tone="neutral">Manages groups via merge operations with added boundary exclusion logic. High initialization cost but favorable for query processing.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+The grid size is limited to 100x100, so the risk of hitting the recursion depth limit is low. However, switching to a stack-based iterative approach is safer for large datasets or restricted environments. Directly modifying the grid saves additional memory, but a separate visited array must be used if the original data needs to be preserved.
+
+<Callout type="warning" title="Caution on Recursion Depth">Python's default recursion limit is approximately 1000. For a 100x100 grid, searches up to 10000 depth may occur. Therefore, applying sys.setrecursionlimit() or switching to BFS/iterative DFS is recommended for actual submissions.</Callout>
+
+## Sources
+
+- LeetCode: [LeetCode 1254 - Number of Closed Islands](https://leetcode.com/problems/number-of-closed-islands/)
