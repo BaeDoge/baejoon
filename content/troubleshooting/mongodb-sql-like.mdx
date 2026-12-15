@@ -1,0 +1,53 @@
+---
+title: "[트러블슈팅] MongoDB에서 SQL LIKE 연산자 대체 방법"
+publishedAt: "2026-12-15"
+summary: "MongoDB에서 SQL의 LIKE 연산자 대신 정규표현식을 활용하여 부분 문자열 검색을 수행하는 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+SQL의 `SELECT ... WHERE name LIKE '%m%'` 구문을 MongoDB 환경에서 적용하려고 시도했으나, 공식 문서에서 `like` 연산자를 찾을 수 없습니다. 데이터베이스 쿼리에서 특정 문자열이 포함된 레코드를 필터링하는 표준 SQL 구문이 MongoDB에서 직접 동작하지 않습니다. 개발자는 패턴 매칭을 위한 대체 연산자 검색 과정에서 혼란을 겪습니다.
+
+```sql
+SELECT * FROM users WHERE name LIKE '%m%'
+```
+
+## 원인
+
+MongoDB는 SQL의 `LIKE` 연산자를 구현하지 않았으며, 대신 **정규표현식(Regular Expression)**을 패턴 매칭에 사용합니다. SQL의 `%` 와일드카드와 달리 MongoDB는 정규표현식 객체를 필드 값에 직접 할당하여 검색 조건을 정의합니다. 이로 인해 기존 SQL 경험자가 MongoDB 쿼리 작성 시 연산자 부재로 오인하게 됩니다.
+
+## 해결 방법
+
+`find` 메서드의 쿼리 객체에서 필드 값에 정규표현식 리터럴을 지정하면 됩니다. 아래 예시는 `name` 필드에 `m` 문자가 포함된 문서를 조회하는 구문입니다.
+
+```javascript
+db.users.find({"name": /m/})
+```
+
+이 방법은 SQL의 `%m%`와 동일하게 문자열 중간에 `m`이 존재하는 레코드를 정확히 필터링합니다. 쿼리 실행 결과는 조건에 부합하는 문서 집합을 반환합니다.
+
+## 다른 해결 방법
+
+전체 문자열 매칭을 명시적으로 수행하려면 `.*` 와일드카드를 양쪽에 추가할 수 있습니다.
+
+```javascript
+db.users.find({"name": /.*m.*/})
+```
+
+<Compare>
+<ComparePanel title="간단한 패턴 (/m/)" tone="good">특정 문자가 어디에 있든 매칭하며, 실행 속도가 빠르고 가독성이 우수합니다.</ComparePanel>
+<ComparePanel title="전체 매칭 패턴 (/.*m.*/)" tone="neutral">SQL의 LIKE '%m%'와 문법적으로 유사하나, MongoDB 엔진은 내부적으로 동일한 정규식 엔진을 사용하므로 성능 차이는 미미합니다.</ComparePanel>
+</Compare>
+
+두 방식 모두 정규표현식 파싱을 통해 동일한 검색 결과를 생성합니다.
+
+## 추가 참고사항
+
+MongoDB의 **정규표현식 패턴**은 SQL `LIKE`보다 훨씬 강력한 조건 조합이 가능합니다. 복잡한 매칭 규칙이 필요하면 MDN의 정규표현식 문법을 참고하여 활용하시기 바랍니다.
+
+<Callout type="tip" title="정규식 패턴 활용">MongoDB의 정규표현식은 SQL LIKE보다 훨씬 강력한 패턴 조합이 가능합니다. 복잡한 조건이 필요하면 MDN의 정규표현식 문법을 참고하여 활용하시기 바랍니다.</Callout>
+
+## 출처
+
+- StackOverflow: [How to query MongoDB with "like"](https://stackoverflow.com/questions/3305561/how-to-query-mongodb-with-like) — 작성자: Freewind(질문), Kyle H(답변) (CC BY-SA)

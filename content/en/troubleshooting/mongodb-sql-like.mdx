@@ -1,0 +1,53 @@
+---
+title: "[Troubleshooting] Replacing SQL LIKE Operator in MongoDB"
+publishedAt: "2026-12-15"
+summary: "This guide explains how to perform partial string searches in MongoDB using regular expressions instead of the SQL LIKE operator."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Attempts to apply the SQL `SELECT ... WHERE name LIKE '%m%'` syntax in a MongoDB environment fail because the official documentation does not list a `like` operator. Standard SQL syntax for filtering records containing a specific string does not work directly in MongoDB. Developers often experience confusion while searching for alternative operators for pattern matching.
+
+```sql
+SELECT * FROM users WHERE name LIKE '%m%'
+```
+
+## Cause
+
+MongoDB does not implement the SQL `LIKE` operator; instead, it uses **Regular Expression** for pattern matching. Unlike the SQL `%` wildcard, MongoDB defines search conditions by directly assigning a regular expression object to a field value. This often leads developers with SQL experience to mistakenly assume an operator is missing when writing MongoDB queries.
+
+## Solution
+
+Specify a regular expression literal as the field value in the query object of the `find` method. The example below queries documents where the `name` field contains the character `m`.
+
+```javascript
+db.users.find({"name": /m/})
+```
+
+This method accurately filters records containing `m` anywhere in the string, just like SQL's `%m%`. The query execution returns a set of documents matching the condition.
+
+## Alternative Solutions
+
+To explicitly perform full-string matching, you can add the `.*` wildcard to both sides.
+
+```javascript
+db.users.find({"name": /.*m.*/})
+```
+
+<Compare>
+<ComparePanel title="Simple Pattern (/m/)" tone="good">Matches a specific character regardless of position, offering fast execution speed and high readability.</ComparePanel>
+<ComparePanel title="Full Match Pattern (/.*m.*/)" tone="neutral">Syntactically similar to SQL's LIKE '%m%', but MongoDB uses the same regex engine internally, so performance differences are negligible.</ComparePanel>
+</Compare>
+
+Both approaches generate identical search results through regular expression parsing.
+
+## Additional Notes
+
+MongoDB's **Regular Expression Pattern** allows for much more powerful condition combinations than SQL `LIKE`. For complex matching rules, refer to the MDN regular expression syntax guide.
+
+<Callout type="tip" title="Leveraging Regex Patterns">MongoDB's regular expressions support far more powerful pattern combinations than SQL LIKE. For complex conditions, consult the MDN regular expression syntax documentation.</Callout>
+
+## Sources
+
+- StackOverflow: [How to query MongoDB with "like"](https://stackoverflow.com/questions/3305561/how-to-query-mongodb-with-like) — Author: Freewind(question), Kyle H(answer) (CC BY-SA)
