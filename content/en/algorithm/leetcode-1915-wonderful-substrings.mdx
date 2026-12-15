@@ -1,0 +1,63 @@
+---
+title: "[Coding Test] LeetCode 1915 - Wonderful Substrings"
+publishedAt: "2026-12-15"
+summary: "An algorithm that efficiently calculates the number of wonderful substrings in a string using prefix bitmasking and frequency counting."
+tag: "Algorithm"
+---
+
+## Problem
+
+The input string consists only of 10 lowercase letters from 'a' to 'j'. A wonderful substring is a contiguous substring where at most one character appears an odd number of times. Duplicate substrings must be counted separately, and the total number of wonderful substrings must be returned. Given the constraints, the string length can be up to 100,000, requiring an efficient algorithm that handles everything from single characters to long strings.
+
+<Callout type="tip" title="Core Definition">
+A wonderful string is defined as one where all characters appear an even number of times, or exactly one character appears an odd number of times.
+</Callout>
+
+<StatGrid>
+<Stat value="O(N)" label="Time Complexity" detail="Proportional to string length"></Stat>
+<Stat value="O(1)" label="Space Complexity" detail="Fixed-size bitmask array"></Stat>
+</StatGrid>
+
+## Approach
+
+To track the parity of each character's frequency, we apply **prefix bitmasking**. We map the 10 characters from 'a' to 'j' to a 10-bit integer, representing the cumulative parity state as a mask. The parity of a substring can be derived from the **bitwise XOR operation** between two prefix masks. For a substring to be wonderful, the XOR result must be 0 or have exactly one bit set. Therefore, we immediately query and sum the frequencies of previous masks that match the current mask or differ by exactly one bit.
+
+## Solution
+
+Initialize an integer array of size 1024 as a frequency counter, setting the count for the empty prefix mask 0 to 1. Iterate through the string, flipping the bit corresponding to the current character, and add the cumulative count of previous masks that match or differ by one bit to the answer. Finally, increment the frequency of the current mask to reflect it in subsequent prefix calculations. This process repeats proportionally to the string length N, with the inner loop executing exactly 10 times.
+
+```python
+class Solution:
+    def wonderfulSubstrings(self, word: str) -> int:
+        count = [0] * 1024
+        count[0] = 1
+        prefix_mask = 0
+        ans = 0
+        
+        for ch in word:
+            prefix_mask ^= (1 << (ord(ch) - ord('a')))
+            ans += count[prefix_mask]
+            for k in range(10):
+                target = prefix_mask ^ (1 << k)
+                ans += count[target]
+            count[prefix_mask] += 1
+            
+        return ans
+```
+
+## Alternative Approaches
+
+Using a hash map instead of an array to store frequencies per mask is also viable. Since hash maps perform dynamic allocation for non-contiguous mask values, they incur slightly more overhead than constant-time array access. Given that the mask space is fixed at 1024, the array-based approach is superior in terms of memory access patterns and execution speed. Implementing a hash map requires additional logic to check for key existence, making the code slightly longer. Both methods share the same core logic, but measured execution times may vary depending on the implementation environment and language-specific hash function performance.
+
+<Compare>
+<ComparePanel title="Array-Based Frequency Counting" tone="good">Direct indexing enables O(1) access, and high cache efficiency optimizes execution speed. The fixed size of 1024 makes memory usage predictable.</ComparePanel>
+<ComparePanel title="Hash Map-Based Frequency Counting" tone="neutral">Dynamic key mapping offers code flexibility, but overhead arises from hash collision handling and pointer indirection. There is no functional difference unless the mask distribution is extremely skewed.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+If the character set expands beyond 'a' to 'j' to include all 26 lowercase letters, the mask size grows to 2^26, making the array-based approach inefficient. In such cases, alternative methods or limited mask tracking techniques may be required instead of bitwise operations. The current algorithm leverages the constraints to achieve optimal performance using a **fixed-size array** and linear time complexity. When submitting actual code, it is advisable to maintain a pure implementation without type hints or standard library dependencies.
+
+## Sources
+
+- LeetCode: [LeetCode 1915 - Number of Wonderful Substrings](https://leetcode.com/problems/number-of-wonderful-substrings/)
