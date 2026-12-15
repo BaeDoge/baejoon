@@ -1,0 +1,94 @@
+---
+title: "[Troubleshooting] Docker 29 Upgrade API Version 1.24 Connection Error"
+publishedAt: "2026-12-15"
+summary: "Resolves client connection rejection issues caused by the minimum API requirement being raised to 1.44 in Docker Engine 29.0.0."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+After upgrading the Docker engine to version 29.0.0, external clients like Traefik fail to connect to the Docker daemon. Client logs record an error stating the API version is too low, halting service integration.
+
+```python
+import docker
+
+# 클라이언트 버전을 1.24로 명시하여 연결 시도 시 재현
+try:
+    client = docker.DockerClient(base_url='unix://var/run/docker.sock', version='1.24')
+    print(client.version())
+except Exception as e:
+    print(e)
+```
+
+<Terminal title="Docker Daemon Error Output">
+```text
+2025-11-10T23:03:43Z ERR Failed to retrieve information of the docker client and server host error="Error response from daemon: client version 1.24 is too old. Minimum supported API version is 1.44, please upgrade your client to a newer version" providerName=docker
+```
+</Terminal>
+
+## Cause
+
+Starting with Docker 29.0.0, **support for legacy API versions (below 1.44) has been discontinued**. Because the minimum API version allowed by the server (Docker Engine) has been raised to 1.44, the daemon immediately rejects requests from existing clients attempting to communicate via older protocols like 1.24.
+
+<Callout type="warning" title="Compatibility Break Warning">
+Since Docker 29 includes breaking changes, all automation tools and client libraries using APIs below 1.44 will be affected.
+</Callout>
+
+## Solution
+
+The most immediate solution is to **downgrade** the Docker engine to a previous stable version that supports APIs below 1.44 (e.g., 28.5.2).
+
+<Terminal title="Ubuntu/Debian Package Rollback">
+```bash
+# 사용 가능한 버전 확인
+apt-cache madison docker-ce
+
+# 특정 버전으로 다운그레이드 설치
+sudo apt-get install docker-ce=5:28.5.2-1~ubuntu.24.04~noble \
+                     docker-ce-cli=5:28.5.2-1~ubuntu.24.04~noble \
+                     containerd.io docker-buildx-plugin docker-compose-plugin
+```
+</Terminal>
+
+If the issue occurs in a programming environment like the Python SDK, you must update the API version used by the client to match server requirements.
+
+```python
+import docker
+
+# API 버전을 1.44 이상으로 지정하거나 'auto'를 사용하여 해결
+client = docker.from_env(version='1.44')
+print(client.version())
+```
+
+## Alternative Solutions
+
+If you must keep the Docker engine up to date, you need to **update client-side software** such as Traefik or the Docker SDK to support APIs 1.44 and above.
+
+<Compare>
+<ComparePanel title="Engine Downgrade" tone="good">
+Existing client configurations remain unchanged, allowing for immediate recovery.
+</ComparePanel>
+<ComparePanel title="Client Update" tone="info">
+Enables use of security patches and latest features, but requires application code modifications and validation.
+</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+To prevent issues from recurring due to unintended automatic updates, you must pin Docker-related packages in the package manager.
+
+<Steps>
+<Step title="Pin Package Updates">
+Run `sudo apt-mark hold docker-ce docker-ce-cli containerd.io` to prevent automatic upgrades.
+</Step>
+<Step title="Verify Pin Status">
+Verify that the packages are properly pinned using `apt-mark showhold`.
+</Step>
+<Step title="Unpin for Future Updates">
+Once the client is ready, run `sudo apt-mark unhold` to remove the pin and proceed with updates.
+</Step>
+</Steps>
+
+## Sources
+
+- GitHub: [Error response from daemon: client version 1.24 is too old](https://github.com/traefik/traefik/issues/12253) — Author: lifeofguenter(question), ijaureguialzo(answer)

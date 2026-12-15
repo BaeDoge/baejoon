@@ -1,0 +1,94 @@
+---
+title: "[트러블슈팅] Docker 29 업그레이드 후 API 버전 1.24 연결 오류"
+publishedAt: "2026-12-15"
+summary: "Docker 엔진 29.0.0에서 최소 API 요구사항이 1.44로 상향되어 발생하는 클라이언트 연결 거부 문제를 해결합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Docker 엔진을 29.0.0 버전으로 업그레이드한 후, Traefik과 같은 외부 클라이언트가 도커 데몬에 연결하지 못하는 현상이 발생합니다. 클라이언트 로그에는 API 버전이 너무 낮다는 에러가 기록되며 서비스 연동이 중단됩니다.
+
+```python
+import docker
+
+# 클라이언트 버전을 1.24로 명시하여 연결 시도 시 재현
+try:
+    client = docker.DockerClient(base_url='unix://var/run/docker.sock', version='1.24')
+    print(client.version())
+except Exception as e:
+    print(e)
+```
+
+<Terminal title="도커 데몬 오류 출력">
+```text
+2025-11-10T23:03:43Z ERR Failed to retrieve information of the docker client and server host error="Error response from daemon: client version 1.24 is too old. Minimum supported API version is 1.44, please upgrade your client to a newer version" providerName=docker
+```
+</Terminal>
+
+## 원인
+
+Docker 29.0.0 버전부터 **레거시 API 버전(1.44 미만)에 대한 지원이 중단**되었습니다. 서버(Docker Engine)가 허용하는 최소 API 버전이 1.44로 상향 조정됨에 따라, 1.24 등 낮은 버전의 프로토콜로 통신을 시도하는 기존 클라이언트의 요청을 데몬이 즉시 거부합니다.
+
+<Callout type="warning" title="호환성 단절 주의">
+Docker 29는 하위 호환성을 깨뜨리는 변경 사항을 포함하고 있으므로, 1.44 미만 API를 사용하는 모든 자동화 도구 및 클라이언트 라이브러리가 영향을 받습니다.
+</Callout>
+
+## 해결 방법
+
+가장 즉각적인 해결책은 Docker 엔진을 API 1.44 미만을 지원하는 이전 안정 버전(예: 28.5.2)으로 **다운그레이드**하는 것입니다.
+
+<Terminal title="Ubuntu/Debian 패키지 롤백">
+```bash
+# 사용 가능한 버전 확인
+apt-cache madison docker-ce
+
+# 특정 버전으로 다운그레이드 설치
+sudo apt-get install docker-ce=5:28.5.2-1~ubuntu.24.04~noble \
+                     docker-ce-cli=5:28.5.2-1~ubuntu.24.04~noble \
+                     containerd.io docker-buildx-plugin docker-compose-plugin
+```
+</Terminal>
+
+만약 Python SDK 등 프로그래밍 환경에서 문제가 발생한다면, 클라이언트가 사용하는 API 버전을 서버 요구사항에 맞춰 수정해야 합니다.
+
+```python
+import docker
+
+# API 버전을 1.44 이상으로 지정하거나 'auto'를 사용하여 해결
+client = docker.from_env(version='1.44')
+print(client.version())
+```
+
+## 다른 해결 방법
+
+도커 엔진을 최신 상태로 유지해야 한다면, Traefik이나 Docker SDK 등 **클라이언트 측 소프트웨어를 업데이트**하여 1.44 이상의 API를 지원하도록 구성해야 합니다.
+
+<Compare>
+<ComparePanel title="엔진 다운그레이드" tone="good">
+기존 클라이언트 설정을 그대로 유지하며 즉시 복구가 가능합니다.
+</ComparePanel>
+<ComparePanel title="클라이언트 업데이트" tone="info">
+보안 및 최신 기능을 활용할 수 있으나, 애플리케이션 코드 수정 및 검증이 필요합니다.
+</ComparePanel>
+</Compare>
+
+## 추가 참고사항
+
+의도치 않은 자동 업데이트로 인해 문제가 재발하는 것을 방지하려면 패키지 관리자에서 도커 관련 패키지를 고정해야 합니다.
+
+<Steps>
+<Step title="패키지 업데이트 고정">
+`sudo apt-mark hold docker-ce docker-ce-cli containerd.io` 명령을 실행하여 자동 업그레이드를 방지합니다.
+</Step>
+<Step title="고정 상태 확인">
+`apt-mark showhold`를 통해 패키지가 정상적으로 고정되었는지 확인합니다.
+</Step>
+<Step title="추후 업데이트 시 해제">
+클라이언트 준비가 완료되면 `sudo apt-mark unhold` 명령으로 고정을 해제하고 업데이트를 진행합니다.
+</Step>
+</Steps>
+
+## 출처
+
+- GitHub: [Error response from daemon: client version 1.24 is too old](https://github.com/traefik/traefik/issues/12253) — 작성자: lifeofguenter(질문), ijaureguialzo(답변)
