@@ -1,0 +1,61 @@
+---
+title: "[Coding Test] LeetCode 2133 Validate Matrix Rows and Columns"
+publishedAt: "2026-12-15"
+summary: "Implements an algorithm to verify that every row and column in an N x N integer matrix contains all numbers from 1 to N without duplicates."
+tag: "Algorithm"
+---
+
+## Problem
+
+This problem asks you to validate whether a given N x N integer matrix is valid. A valid matrix must contain exactly one of each integer from 1 to N in every row and column. Based on the constraints, the matrix size N is at most 100, and each element's value is already restricted to be between 1 and N inclusive. In the official example, the input `[[1,2,3],[3,1,2],[2,3,1]]` returns true because all rows and columns contain 1, 2, and 3 without duplicates. Conversely, `[[1,1,1],[1,2,3],[1,2,3]]` returns false due to duplicate values in the first row.
+
+## Approach
+
+Since the value range for each element is fixed from 1 to N, simply checking for duplicate elements guarantees that all numbers from 1 to N are present. To verify this, we use a set data structure to iterate through each row and column while tracking visited numbers. If the same number appears again during traversal, we immediately return false; otherwise, we return true after passing all checks. Using a nested loop structure that processes rows and columns simultaneously avoids unnecessary extra iterations.
+
+## Solution
+
+```python
+from typing import List
+
+class Solution:
+    def checkValid(self, matrix: List[List[int]]) -> bool:
+        n = len(matrix)
+        
+        for i in range(n):
+            row_set = set()
+            col_set = set()
+            for j in range(n):
+                if matrix[i][j] in row_set:
+                    return False
+                row_set.add(matrix[i][j])
+                
+                if matrix[j][i] in col_set:
+                    return False
+                col_set.add(matrix[j][i])
+        
+        return True
+```
+<StatGrid>
+<Stat value="O(N^2)" label="Time Complexity" detail="Traverses all matrix elements once"></Stat>
+<Stat value="O(N)" label="Space Complexity" detail="Stores sets for each row and column check"></Stat>
+</StatGrid>
+The implementation allocates two sets of size N for each row index. The inner loop simultaneously checks elements from the current row and column to detect duplicates. If a duplicate is found, the function exits immediately to prevent unnecessary operations.
+
+## Alternative Approaches
+
+Another option is to sort each row and column, then compare them against the expected sequence from 1 to N. This approach verifies validity by leveraging sorted array properties without explicitly checking for duplicates. However, the sorting step increases time complexity to O(N^2 log N), and space complexity may become O(1) or O(N) depending on the sorting implementation. The **set-based approach** is generally more efficient because it provides constant-time duplicate checks.
+
+<Compare>
+<ComparePanel title="Set-based Duplicate Check" tone="good">Optimized to O(N^2) time complexity, and stops immediately upon finding a duplicate, making it faster on average.</ComparePanel>
+<ComparePanel title="Sort and Compare" tone="neutral">Simple to implement but suffers from sorting overhead, requiring a full traversal.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+<Callout type="tip" title="Leverage Constraints">Since inputs are already restricted to values between 1 and N, checking for duplicates completely replaces the need to verify range inclusion. This allows you to skip separate range validation logic.</Callout>
+Processing the matrix with a single nested loop to check rows and columns simultaneously reduces code length and improves cache efficiency. The early return technique of **immediately terminating the function when a duplicate element is found** contributes to performance gains.
+
+## Sources
+
+- LeetCode: [LeetCode 2133 - Check if Every Row and Column Contains All Numbers](https://leetcode.com/problems/check-if-every-row-and-column-contains-all-numbers/)
