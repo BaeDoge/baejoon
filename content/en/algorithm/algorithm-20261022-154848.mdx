@@ -1,0 +1,82 @@
+---
+title: "[Coding Test] LeetCode 260 Single Number III"
+publishedAt: "2026-12-15"
+summary: "An algorithm to find two numbers that appear exactly once in an array using linear time and constant space complexity."
+tag: "Algorithm"
+---
+
+## Problem
+
+Given an integer array `nums`, every element appears exactly twice except for two numbers that appear only once. Find these two numbers and return them in any order. The algorithm must satisfy **linear time complexity** $O(n)$ and **constant space complexity** $O(1)$.
+
+<Callout type="warning" title="Time and Space Constraints">
+The problem strictly requires linear time complexity $O(n)$ and constant space complexity $O(1)$. Using a hash map or sorting results in space complexity of $O(n)$ or higher, which is not allowed.
+</Callout>
+
+## Approach
+
+Performing an XOR operation across the entire array cancels out elements that appear twice, leaving only `xor_sum`, which is the XOR result of the two numbers `a` and `b` that appear once. Since `a` and `b` are different, at least one bit in `xor_sum` is 1. This set bit indicates a position where `a` and `b` have different values.
+
+<StatGrid>
+<Stat value="O(n)" label="Time Complexity" detail="Two passes through the array"></Stat>
+<Stat value="O(1)" label="Space Complexity" detail="Uses four variables"></Stat>
+</StatGrid>
+
+Using the `xor_sum & -xor_sum` technique, extract only the rightmost set bit (`diff`). Partition the array into two groups based on this bit. Performing XOR within each group cancels out duplicates, precisely isolating the unique number in each group.
+
+## Solution
+
+First, compute the XOR value of the entire array. Find the rightmost set bit (`diff`) in this value. Partition the array into two groups based on whether the `diff` bit is 1 or 0. XORing the numbers within each partition yields exactly one unique number per group.
+
+```python
+from typing import List
+
+class Solution:
+    def singleNumber(self, nums: List[int]) -> List[int]:
+        xor_sum = 0
+        for num in nums:
+            xor_sum ^= num
+            
+        diff = xor_sum & -xor_sum
+        
+        a, b = 0, 0
+        for num in nums:
+            if num & diff:
+                a ^= num
+            else:
+                b ^= num
+                
+        return [a, b]
+```
+
+Time complexity: $O(n)$ (two passes through the array)
+Space complexity: $O(1)$ (no additional arrays used)
+
+## Alternative Approaches
+
+You can use a hash map or set to count the occurrences of each number. Iterate through the array, storing numbers as keys and their counts as values, or add/remove elements from a set. Return the numbers with a count of 1.
+
+<Compare>
+<ComparePanel title="Bitwise Operations (Recommended)" tone="good">Fully satisfies constraints with $O(n)$ time and $O(1)$ space.</ComparePanel>
+<ComparePanel title="Hash Map / Set" tone="bad">Increases space complexity to $O(n)$, violating the constant space constraint.</ComparePanel>
+</Compare>
+
+```python
+from typing import List
+
+class Solution:
+    def singleNumberHash(self, nums: List[int]) -> List[int]:
+        count = {}
+        for num in nums:
+            count[num] = count.get(num, 0) + 1
+        
+        return [k for k, v in count.items() if v == 1]
+```
+
+## Additional Notes
+
+In bitwise operations, `diff = xor_sum & -xor_sum` is a standard technique that leverages the **two's complement** representation of negative numbers to extract only the rightmost set bit of `xor_sum`. This allows finding the separating bit in constant time without iterating through each bit. Since the problem allows any return order, both `[a, b]` and `[b, a]` are accepted as correct answers.
+
+## Sources
+
+- LeetCode: [LeetCode 260 - Single Number III](https://leetcode.com/problems/single-number-iii/)
