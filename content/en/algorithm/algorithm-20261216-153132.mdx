@@ -1,0 +1,80 @@
+---
+title: "[Coding Test] Find All Possible Recipes"
+publishedAt: "2026-12-16"
+summary: "This guide explains an algorithm that models dependency relationships as a graph using given ingredients and initial supplies to find all creatable recipes via topological sorting."
+tag: "Algorithm"
+---
+
+## Problem
+
+The input provides `n` recipe names, a list of required ingredients for each recipe, and a list of initially available ingredients. A recipe can be created if you possess all its ingredients or can obtain them by making other recipes. You must return the names of all creatable recipes in any order. Recipes can serve as ingredients for each other, and circular dependencies may exist.
+
+The input structure is as follows: `recipes` is an array of recipe names, `ingredients` is an array of ingredient lists for each recipe, and `supplies` is a list of initially available materials that can be held infinitely. According to the constraints, the number of recipes is at most 100, and each string length is at most 10. All values are unique and non-duplicated.
+
+<Callout type="info" title="Input Structure">`recipes` and `ingredients` have exact index correspondence, and `supplies` represents the initial inventory. Even if circular dependencies occur, they are only included in the result if resolvable with the initial supplies.</Callout>
+
+## Approach
+
+The problem can be solved efficiently by interpreting it from a **topological sort** perspective. By treating each ingredient and recipe as a node and constructing a graph with directed edges pointing from ingredients to recipes, we model the dependencies. Initial supplies are already acquired, so they act as starting nodes with an in-degree of `0`.
+
+Each recipe has an in-degree equal to the number of ingredients it depends on. After inserting the initial supplies into a queue, perform **BFS**. When an ingredient is dequeued, decrement the in-degree of all recipes that depend on it by `1`. If the in-degree reaches `0`, it means all required ingredients are secured, so the recipe is added to the creatable results list and enqueued to propagate dependencies.
+
+This approach naturally handles **circular dependencies**. Recipes in a cycle cannot have their in-degree reduced to `0`, so they are excluded from the result if they cannot be resolved with initial supplies. Since each ingredient and recipe is traversed exactly once, linear time complexity is maintained.
+
+<StatGrid><Stat value="O(N + M)" label="Time Complexity" detail="Propagation based on edge count"></Stat><Stat value="O(N + M)" label="Space Complexity" detail="Graph and queue storage"></Stat></StatGrid>
+
+## Solution
+
+The following implementation is Python code that applies BFS-based topological sorting using a `defaultdict` for reverse edge storage. It manages the in-degree of each recipe in a dictionary structure and performs the propagation process based on initial supplies.
+
+```python
+from collections import defaultdict, deque
+from typing import List
+
+class Solution:
+    def findAllRecipes(self, recipes: List[str], ingredients: List[List[str]], supplies: List[str]) -> List[str]:
+        recipe_set = set(recipes)
+        graph = defaultdict(list)
+        in_degree = defaultdict(int)
+        
+        for i, recipe in enumerate(recipes):
+            in_degree[recipe] = len(ingredients[i])
+            for ingredient in ingredients[i]:
+                graph[ingredient].append(recipe)
+                
+        queue = deque(supplies)
+        created_recipes = []
+        
+        while queue:
+            current = queue.popleft()
+            
+            if current in recipe_set:
+                created_recipes.append(current)
+                
+            for neighbor in graph[current]:
+                in_degree[neighbor] -= 1
+                if in_degree[neighbor] == 0:
+                    queue.append(neighbor)
+                    
+        return created_recipes
+```
+
+This code processes each recipe and ingredient exactly once, resulting in a time complexity of `O(N + M)` and a space complexity of `O(N + M)` for graph storage and the queue. The implementation follows a structure that propagates dependencies step-by-step starting from initial supplies. Since each recipe is only enqueued when its in-degree becomes `0`, duplicate processing or infinite loops do not occur.
+
+## Alternative Approaches
+
+A DFS approach utilizing recursive exploration and memoization is also viable. Starting from each recipe, it recursively verifies the required ingredients. Visit states are separated into `visiting` and `visited` to prevent circular dependencies, and results for recipes already proven creatable are cached to skip re-exploration.
+
+<Compare><ComparePanel title="BFS (Topological Sort)" tone="good">Propagation occurs level-by-level, making implementation intuitive and cycle blocking explicit.</ComparePanel><ComparePanel title="DFS (Recursive Exploration)" tone="info">Leverages memoization to reuse partial results, though it may be limited by recursion depth.</ComparePanel></Compare>
+
+The BFS approach naturally reflects the structural characteristics of dependency propagation. The DFS approach may offer concise implementation but can incur recursive call overhead. Both methods maintain a time complexity of `O(N + M)`, and their space complexity is `O(N + M)` for graph or recursive stack storage.
+
+## Additional Notes
+
+Given the small constraint size, an `O(N^2)` level search would also pass, but the graph-based approach scales linearly even as the number of recipes increases. Since recipe names and ingredient names are managed within the same namespace, care must be taken to avoid type confusion when using set operations or hash tables.
+
+You can skip the sorting process by leveraging the fact that the result return order is flexible. If a specific order is required, simply apply the `sort()` method to the final result list. This algorithm can be directly applied to similar propagation problems such as ingredient supply chain management and build system dependency resolution.
+
+## Sources
+
+- LeetCode: [LeetCode 2115 - Find All Possible Recipes from Given Supplies](https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/)

@@ -1,0 +1,80 @@
+---
+title: "[코딩테스트] 가능한 레시피 모두 찾기"
+publishedAt: "2026-12-16"
+summary: "주어진 재료와 초기 공급물을 바탕으로 의존성 관계를 그래프로 모델링하여 위상 정렬 방식으로 생성 가능한 레시피를 찾는 알고리즘을 설명합니다."
+tag: "Algorithm"
+---
+
+## 문제
+
+주어진 `n`개의 레시피 이름과 각 레시피에 필요한 재료 목록, 그리고 초기에 보유한 재료 목록이 입력으로 제공됩니다. 모든 재료를 보유하거나 다른 레시피를 만들어서 확보할 경우 해당 레시피를 생성할 수 있습니다. 생성 가능한 모든 레시피의 이름을 순서 상관없이 반환해야 합니다. 레시피가 서로의 재료가 될 수 있으며, 순환 의존 관계도 존재할 수 있습니다.
+
+입력값은 다음과 같은 구조를 가집니다. `recipes`는 레시피 이름 배열이며, `ingredients`는 각 레시피에 필요한 재료 목록의 배열입니다. `supplies`는 초기 재고로 무한히 보유할 수 있는 재료 목록입니다. 제약 조건에 따라 레시피 개수는 100 이하이며, 각 문자열 길이는 10 이하입니다. 모든 값은 고유하며 중복되지 않습니다.
+
+<Callout type="info" title="입력 구조">`recipes`와 `ingredients`는 인덱스가 정확히 대응되며, `supplies`는 초기 재고 목록입니다. 순환 의존이 발생하더라도 초기 공급물로 해결 가능한 경우에만 결과에 포함됩니다.</Callout>
+
+## 접근 방법
+
+문제를 **위상 정렬** 관점에서 해석하면 효율적으로 해결할 수 있습니다. 각 재료와 레시피를 노드로 보고, 재료가 레시피로 향하는 방향성을 가진 간선으로 그래프를 구성합니다. 초기 공급물은 이미 확보된 상태이므로 진입 차수가 `0`인 시작 노드 역할을 합니다.
+
+각 레시피는 자신이 의존하는 재료의 수만큼 진입 차수를 가집니다. 초기 공급물 목록을 큐에 삽입한 후 **BFS**를 수행합니다. 큐에서 재료를 꺼내면 해당 재료가 필요한 모든 레시피의 진입 차수를 `1` 감소시킵니다. 만약 진입 차수가 `0`이 되면, 해당 레시피의 재료가 모두 확보된 것이므로 생성 가능한 결과 목록에 추가하고 큐에 넣어 의존 관계를 전파합니다.
+
+이 방식은 **순환 의존**을 자연스럽게 처리합니다. 사이클에 속한 레시피는 진입 차수가 `0`이 될 수 없으므로 초기 공급물로 해결할 수 없는 경우 결과에서 제외됩니다. 전체 재료와 레시피를 한 번씩만 탐색하므로 선형 시간 복잡도를 유지합니다.
+
+<StatGrid><Stat value="O(N + M)" label="시간 복잡도" detail="간선 수 기반 전파"></Stat><Stat value="O(N + M)" label="공간 복잡도" detail="그래프 및 큐 저장"></Stat></StatGrid>
+
+## 풀이
+
+다음 구현은 `defaultdict`를 활용한 역방향 간선 저장과 BFS 기반 위상 정렬을 적용한 Python 코드입니다. 각 레시피의 진입 차수를 사전 구조로 관리하며, 초기 공급물을 기준으로 전파 과정을 수행합니다.
+
+```python
+from collections import defaultdict, deque
+from typing import List
+
+class Solution:
+    def findAllRecipes(self, recipes: List[str], ingredients: List[List[str]], supplies: List[str]) -> List[str]:
+        recipe_set = set(recipes)
+        graph = defaultdict(list)
+        in_degree = defaultdict(int)
+        
+        for i, recipe in enumerate(recipes):
+            in_degree[recipe] = len(ingredients[i])
+            for ingredient in ingredients[i]:
+                graph[ingredient].append(recipe)
+                
+        queue = deque(supplies)
+        created_recipes = []
+        
+        while queue:
+            current = queue.popleft()
+            
+            if current in recipe_set:
+                created_recipes.append(current)
+                
+            for neighbor in graph[current]:
+                in_degree[neighbor] -= 1
+                if in_degree[neighbor] == 0:
+                    queue.append(neighbor)
+                    
+        return created_recipes
+```
+
+이 코드는 각 레시피와 재료를 정확히 한 번씩 처리하므로 시간 복잡도는 `O(N + M)`이며, 그래프 저장과 큐에 `O(N + M)`의 공간이 소요됩니다. 구현 과정은 초기 공급물에서 출발하여 의존 관계를 한 단계씩 전파하는 구조입니다. 각 레시피는 자신의 진입 차수가 `0`이 될 때만 큐에 삽입되므로, 중복 처리나 무한 루프가 발생하지 않습니다.
+
+## 다른 풀이 방법
+
+재귀 탐색과 메모이제이션을 활용한 DFS 방식도 가능합니다. 각 레시피를 시작점으로 삼아 재귀적으로 필요한 재료를 확인합니다. 방문 상태를 `visiting`과 `visited`로 분리하여 순환 의존을 방지하고, 이미 생성 가능한 것으로 판명된 레시피의 결과는 캐시에 저장하여 재탐색을 생략합니다.
+
+<Compare><ComparePanel title="BFS(위상 정렬)" tone="good">레벨 단위로 전파되어 구현이 직관적이며 사이클 차단이 명확합니다.</ComparePanel><ComparePanel title="DFS(재귀 탐색)" tone="info">메모이제이션을 활용해 부분 결과를 재사용하지만, 재귀 깊이에 제한이 있을 수 있습니다.</ComparePanel></Compare>
+
+BFS 방식은 의존성 전파의 구조적 특성을 자연스럽게 반영합니다. DFS 방식은 구현이 간결할 수 있으나, 재귀 호출 오버헤드가 발생할 수 있습니다. 두 방식 모두 시간 복잡도는 `O(N + M)`이며, 공간 복잡도 역시 그래프 또는 재귀 스택 저장에 `O(N + M)`을 사용합니다.
+
+## 추가 참고사항
+
+제약 조건이 작아 `O(N^2)` 수준의 탐색도 통과할 수 있으나, 그래프 기반 접근은 레시피 개수가 증가하더라도 선형적으로 확장됩니다. 레시피 이름과 재료 이름이 동일한 네임스페이스에서 관리되므로, 집합 연산이나 해시 테이블을 사용할 때 타입 혼동을 주의해야 합니다.
+
+결과 반환 순서가 자유롭다는 점을 활용해 정렬 과정을 생략할 수 있습니다. 만약 특정 순서가 요구된다면 최종 결과 목록에 `sort()` 메서드를 적용하면 됩니다. 이 알고리즘은 재료 공급망 관리, 빌드 시스템 의존성 해결 등 유사한 전파 문제에 직접 적용할 수 있습니다.
+
+## 출처
+
+- LeetCode: [LeetCode 2115 - Find All Possible Recipes from Given Supplies](https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/)
