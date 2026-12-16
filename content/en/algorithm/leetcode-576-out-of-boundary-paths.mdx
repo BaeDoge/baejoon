@@ -1,0 +1,73 @@
+---
+title: "[Coding Test] LeetCode 576 Out of Boundary Paths"
+publishedAt: "2026-12-16"
+summary: "This problem calculates the number of paths to move a ball out of a grid within a maximum number of moves using dynamic programming."
+tag: "Algorithm"
+---
+
+## Problem
+
+An `m x n` grid and a ball are given. The ball starts at `(startRow, startColumn)` and can move up, down, left, or right at most `maxMove` times. You must return the total number of paths that move the ball out of the grid boundaries. Since the result can be very large, output it modulo `10^9 + 7`. The input constraints specify that the grid dimensions and `maxMove` are both at most `50`. The starting coordinates are always inside the grid.
+
+## Approach
+
+This problem can be solved efficiently using **dynamic programming**. At each move step, we accumulate the number of ways to exit the boundary from the current coordinate. Defining the state as `dp[r][c]`, `dp[r][c]` represents the number of paths that exit the grid starting from `(r, c)` with the remaining moves. Initially, the path count for all coordinates is `0`. We increment the move count one by one and update the new state table based on the previous step's values. If an adjacent cell in any of the four directions lies outside the grid, moving in that direction immediately counts as exiting the boundary, so we add `1` to the count. If the adjacent cell is inside the grid, we fetch the number of ways to exit from that cell with the remaining moves from the previous table and add it to the total. We apply **modulo arithmetic** throughout all operations to prevent integer overflow.
+
+## Solution
+
+We implement dynamic programming using iterative loops. To reduce space complexity, we apply a **space optimization** technique that maintains only the states for the current and previous move steps.
+
+```python
+class Solution:
+    def outOfBoundaryPaths(self, m: int, n: int, maxMove: int, startRow: int, startColumn: int) -> int:
+        MOD = 10**9 + 7
+        directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        
+        dp = [[0] * n for _ in range(m)]
+        
+        for move in range(1, maxMove + 1):
+            new_dp = [[0] * n for _ in range(m)]
+            for r in range(m):
+                for c in range(n):
+                    count = 0
+                    for dr, dc in directions:
+                        nr, nc = r + dr, c + dc
+                        if nr < 0 or nr >= m or nc < 0 or nc >= n:
+                            count += 1
+                        else:
+                            count += dp[nr][nc]
+                    new_dp[r][c] = count % MOD
+            dp = new_dp
+            
+        return dp[startRow][startColumn]
+```
+
+<StatGrid>
+  <Stat value="O(maxMove * m * n)" label="Time Complexity" detail="Traverses the entire grid for each move count." />
+  <Stat value="O(m * n)" label="Space Complexity" detail="Maintains only the 2D arrays for the current and previous steps." />
+</StatGrid>
+
+## Alternative Approaches
+
+A combination of recursion and memoization can also be used. Define a function `dfs(r, c, moves)` that returns the number of paths to exit when moving `moves` times from position `(r, c)`. As base cases, return `0` if the move count is `0`, and return `1` if the coordinates are outside the grid. During recursive calls, sum the results for all four directions and store them in the memoization table.
+
+<Compare>
+  <ComparePanel title="Iterative DP" tone="good">
+    There is no recursive call overhead, avoiding call stack limit issues. The state update order is clear, making debugging easier.
+  </ComparePanel>
+  <ComparePanel title="Recursion + Memoization" tone="info">
+    The code is intuitive and avoids computing unnecessary states. However, due to recursion depth limits, additional configuration may be required if the maximum move count is very large.
+  </ComparePanel>
+</Compare>
+
+## Additional Notes
+
+<Callout type="tip" title="Modulo Operation Placement">
+  You must take the remainder modulo `10^9 + 7` at every step of summing path counts. Applying it only to the final result may cause overflow if intermediate values exceed the integer range.
+</Callout>
+
+If `maxMove` is `0`, the ball cannot move, so the return value is always `0`. If the grid size is `1 x 1` and the move count is `1` or more, all four directions lead outside the boundary, giving `4` possible paths from the starting position. Correctly handling all edge cases within the problem's constraints will result in a successful submission.
+
+## Sources
+
+- LeetCode: [LeetCode 576 - Out of Boundary Paths](https://leetcode.com/problems/out-of-boundary-paths/)
