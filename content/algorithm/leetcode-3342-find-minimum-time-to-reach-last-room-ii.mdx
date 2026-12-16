@@ -1,0 +1,76 @@
+---
+title: "[코딩테스트] LeetCode 3342 Find Minimum Time to Reach Last Room II"
+publishedAt: "2026-12-16"
+summary: "이동 비용이 1초와 2초로 교대하는 그리드 최단 경로 문제에서 다익스트라 알고리즘을 확장하여 최소 도착 시간을 구하는 방법을 설명합니다."
+tag: "Algorithm"
+---
+
+## 문제
+
+`n x m` 크기의 던전 그리드에서 각 방 `(i, j)`에는 해당 방으로 이동하기 시작할 수 있는 최소 시간 `moveTime[i][j]`가 주어집니다. `(0, 0)` 지점에서 시간 `t = 0`에 출발하여 인접한 상하좌우 방으로 이동합니다. 이동 비용은 첫 번째 이동이 1초, 두 번째 이동이 2초로 진행되며 이후 매번 1초와 2초가 교대로 소모됩니다. `(n - 1, m - 1)` 지점에 도달하는 최소 시간을 반환해야 합니다. 제약 조건으로 행과 열의 크기는 각각 2 이상 750 이하이며, `moveTime`의 값은 0 이상 `10^9` 이하입니다.
+
+## 접근 방법
+
+이동 비용이 1초와 2초로 교대하므로 정적 가중치 그래프의 최단 경로 알고리즘인 **다익스트라 알고리즘**을 적용해야 합니다. 일반적인 다익스트라와 달리 현재 상태에 다음 이동에 소요될 비용이 달라지므로, 상태를 `(현재 시간, 행 좌표, 열 좌표, 이동 횟수 홀짝성)`으로 확장합니다. `이동 횟수 홀짝성`은 0 또는 1로 표현하며, 0일 때 다음 이동에 1초가 소모되고 1일 때 2초가 소모됩니다. 우선순위 큐에서 최소 시간을 추출할 때마다 인접한 방으로 이동할 수 있는 시점을 현재 시간과 목적지 방의 `moveTime` 중 큰 값으로 계산한 후, 새로운 시간을 갱신합니다. 이 알고리즘의 시간 복잡도는 O(NM log(NM))이며, 공간 복잡도는 O(NM)입니다.
+<StatGrid>
+  <Stat value="O(NM log(NM))" label="시간 복잡도" detail="방문 가능한 상태 공간 크기 대비 큐 연산"></Stat>
+  <Stat value="O(NM)" label="공간 복잡도" detail="좌표와 이동 횟수 홀짝성을 저장하는 이차원 배열"></Stat>
+</StatGrid>
+
+## 풀이
+
+확장된 상태를 활용하여 다익스트라 알고리즘을 구현합니다. 초기 상태는 `(0, 0, 0, 0)`이며, 목적지 방에 도달하는 시점을 추출할 때 최소 시간임을 보장합니다. 각 이동마다 `moveTime` 제한을 확인하고 대기 시간을 반영한 후 다음 상태로 큐에 삽입합니다. 구현된 코드의 시간 복잡도는 O(NM log(NM))이며, 공간 복잡도는 O(NM)입니다.
+
+```python
+import heapq
+from typing import List
+
+class Solution:
+    def minTimeToReach(self, moveTime: List[List[int]]) -> int:
+        n, m = len(moveTime), len(moveTime[0])
+        dist = [[[float('inf')] * 2 for _ in range(m)] for _ in range(n)]
+        dist[0][0][0] = 0
+        pq = [(0, 0, 0, 0)]
+
+        while pq:
+            t, r, c, p = heapq.heappop(pq)
+            if t > dist[r][c][p]:
+                continue
+            if r == n - 1 and c == m - 1:
+                return t
+
+            cost = 1 if p == 0 else 2
+            next_p = 1 - p
+
+            for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < n and 0 <= nc < m:
+                    new_t = max(t, moveTime[nr][nc]) + cost
+                    if new_t < dist[nr][nc][next_p]:
+                        dist[nr][nc][next_p] = new_t
+                        heapq.heappush(pq, (new_t, nr, nc, next_p))
+        return -1
+```
+
+## 다른 풀이 방법
+
+<Compare>
+  <ComparePanel title="다익스트라 확장 (권장)" tone="good">
+    이동 비용이 1과 2로 교대하므로 가중치 그래프 탐색이 필수적입니다. 상태에 **이동 횟수 홀짝성**을 추가하면 모든 경로를 체계적으로 탐색하며 최소 시간을 보장합니다.
+  </ComparePanel>
+  <ComparePanel title="일반 BFS" tone="bad">
+    큐를 이용한 너비 우선 탐색은 가중치가 모두 1인 그래드에 적합합니다. 비용이 1초와 2초로 변동하므로 첫 번째로 목적지에 도달하는 경로가 최단 경로임을 보장하지 않아 부적합합니다.
+  </ComparePanel>
+</Compare>
+
+## 추가 참고사항
+
+<Callout type="tip" title="대기 시간 처리 핵심">
+  `moveTime`은 해당 방으로 이동하여 **출발할 수 있는 최소 시간**을 의미합니다. 따라서 다음 방으로 이동할 때는 `max(현재시간, moveTime[목적지])`를 사용하여 대기 시간을 반드시 반영해야 합니다.
+</Callout>
+
+구현 시 주의할 점은 큐에서 꺼낸 상태가 이미 갱신된 최소 시간보다 클 경우(`t > dist[r][c][p]`) 즉시 무시하는 처리입니다. 이를 통해 불필요한 연산을 제거하고 탐색 효율을 높일 수 있습니다. 또한 목적지 방에 도달하는 시점은 비용 타입(0 또는 1)과 무관하게 최소 시간을 반환하면 되므로, 첫 번째로 목표 좌표를 추출할 때 바로 종료할 수 있습니다.
+
+## 출처
+
+- LeetCode: [LeetCode 3342 - Find Minimum Time to Reach Last Room II](https://leetcode.com/problems/find-minimum-time-to-reach-last-room-ii/)

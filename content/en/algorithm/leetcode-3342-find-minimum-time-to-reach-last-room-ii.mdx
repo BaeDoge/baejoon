@@ -1,0 +1,76 @@
+---
+title: "[Coding Test] LeetCode 3342 Find Minimum Time to Reach Last Room II"
+publishedAt: "2026-12-16"
+summary: "Explains how to extend Dijkstra's algorithm to find the minimum arrival time in a grid shortest path problem where movement costs alternate between 1 and 2 seconds."
+tag: "Algorithm"
+---
+
+## Problem
+
+In an `n x m` dungeon grid, each room `(i, j)` has a minimum time `moveTime[i][j]` at which you can start moving into it. Starting at `(0, 0)` at `t = 0`, you move to adjacent up, down, left, or right rooms. Movement costs alternate: 1 second for the first move, 2 seconds for the second, and so on. Return the minimum time to reach `(n - 1, m - 1)`. Constraints: grid dimensions are between 2 and 750, and `moveTime` values range from 0 to `10^9`.
+
+## Approach
+
+Since movement costs alternate between 1 and 2 seconds, you must apply **Dijkstra's algorithm**, the shortest path algorithm for static weighted graphs. Unlike standard Dijkstra, the cost for the next move depends on the current state, so the state is expanded to `(현재 시간, 행 좌표, 열 좌표, 이동 횟수 홀짝성)`. `이동 횟수 홀짝성` is represented as 0 or 1, where 0 means the next move costs 1 second and 1 means it costs 2 seconds. Each time the minimum time is extracted from the priority queue, calculate the earliest time you can move to an adjacent room as the maximum of the current time and the destination room's `moveTime`, then update the new time. The algorithm's time complexity is O(NM log(NM)), and space complexity is O(NM).
+<StatGrid>
+  <Stat value="O(NM log(NM))" label="Time Complexity" detail="Queue operations relative to visitable state space size"></Stat>
+  <Stat value="O(NM)" label="Space Complexity" detail="Two-dimensional array storing coordinates and move count parity"></Stat>
+</StatGrid>
+
+## Solution
+
+Implement Dijkstra's algorithm using the expanded state. The initial state is `(0, 0, 0, 0)`, and extracting the arrival time at the destination room guarantees the minimum time. For each move, check the `moveTime` constraint, account for wait time, and push the next state into the queue. The implemented code has a time complexity of O(NM log(NM)) and a space complexity of O(NM).
+
+```python
+import heapq
+from typing import List
+
+class Solution:
+    def minTimeToReach(self, moveTime: List[List[int]]) -> int:
+        n, m = len(moveTime), len(moveTime[0])
+        dist = [[[float('inf')] * 2 for _ in range(m)] for _ in range(n)]
+        dist[0][0][0] = 0
+        pq = [(0, 0, 0, 0)]
+
+        while pq:
+            t, r, c, p = heapq.heappop(pq)
+            if t > dist[r][c][p]:
+                continue
+            if r == n - 1 and c == m - 1:
+                return t
+
+            cost = 1 if p == 0 else 2
+            next_p = 1 - p
+
+            for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < n and 0 <= nc < m:
+                    new_t = max(t, moveTime[nr][nc]) + cost
+                    if new_t < dist[nr][nc][next_p]:
+                        dist[nr][nc][next_p] = new_t
+                        heapq.heappush(pq, (new_t, nr, nc, next_p))
+        return -1
+```
+
+## Alternative Approaches
+
+<Compare>
+  <ComparePanel title="Dijkstra Extension (Recommended)" tone="good">
+    Since movement costs alternate between 1 and 2, weighted graph traversal is essential. Adding **move count parity** to the state systematically explores all paths and guarantees the minimum time.
+  </ComparePanel>
+  <ComparePanel title="Standard BFS" tone="bad">
+    Queue-based breadth-first search is suitable for graphs with uniform weight 1. Since costs fluctuate between 1 and 2 seconds, it is unsuitable because reaching the destination first does not guarantee the shortest path.
+  </ComparePanel>
+</Compare>
+
+## Additional Notes
+
+<Callout type="tip" title="Key to Handling Wait Time">
+  `moveTime` represents the **minimum time to depart** from that room after arriving. Therefore, when moving to the next room, you must account for wait time by using `max(현재시간, moveTime[목적지])`.
+</Callout>
+
+A key implementation detail is to immediately discard states popped from the queue if their time exceeds the already updated minimum time (`t > dist[r][c][p]`). This removes unnecessary operations and improves search efficiency. Additionally, since the arrival time at the destination room should return the minimum time regardless of cost type (0 or 1), you can terminate immediately upon extracting the target coordinates for the first time.
+
+## Sources
+
+- LeetCode: [LeetCode 3342 - Find Minimum Time to Reach Last Room II](https://leetcode.com/problems/find-minimum-time-to-reach-last-room-ii/)
