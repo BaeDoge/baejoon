@@ -1,0 +1,70 @@
+---
+title: "[Troubleshooting] Internal Network CORS Access Blocked Error"
+publishedAt: "2026-12-16"
+summary: "Resolves the Chrome local network access restriction error that occurs when a frontend hosted on a public domain calls a private IP due to internal DNS resolution."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+A web application that works normally on external networks is blocked by a specific CORS error when accessed from an internal network. The frontend loads from a public domain, while the API domain resolves to an internal private IP address via internal DNS. During this process, Chrome blocks requests before the preflight stage and outputs the corresponding message in DevTools. Firefox passes the request at the browser level, but the backend server returns a 413 response due to missing CORS headers, resulting in the same failure.
+
+```js
+fetch('https://api.example.com/data')
+  .then(res => res.json())
+  .catch(err => console.error(err));
+```
+
+```text
+Access to XMLHttpRequest at 'https://api.example.com/data' from origin 'https://frontend.example.com' has been blocked by CORS policy: Permission was denied for this request to access the `unknown` address space.
+```
+
+## Cause
+
+This error is caused by Chrome's **Local Network Access restrictions** security policy. When a web page loaded from a public origin sends a request to a domain resolved to a private IP via DNS, the browser blocks the request to prevent malicious scanning and CSRF attacks targeting internal network devices. This is a **core security feature of the browser engine**, so it cannot be bypassed by modifying server CORS settings or response headers.
+
+<Callout type="warning" title="Browser Security Feature">
+This error cannot be resolved with HTTP server response headers; it requires either client browser permission settings or a change in the network path.
+</Callout>
+
+## Solution
+
+Requests will be unblocked by enabling local network access permissions for the domain in Chrome settings. For devices managed within an organization, domain lists can be allowed in bulk via browser policies.
+
+<Steps>
+<Step title="Navigate to Chrome Settings">Open the local network access permission management page by visiting `chrome://settings/security/privateNetworkAccess`.</Step>
+<Step title="Configure Allowed Sites List">Register the required API domains in the 'Sites allowed to access the local network' list.</Step>
+<Step title="Apply via Chrome Policy">For managed devices, deploy the domain whitelist through Chrome policy settings.</Step>
+</Steps>
+
+```json
+{
+  "LocalNetworkAccessAllowedSites": [
+    "https://api.example.com",
+    "https://frontend.example.com"
+  ]
+}
+```
+
+## Alternative Solutions
+
+Instead of browser permission settings, you can design the system to avoid access restrictions by modifying the network configuration or architecture. Removing internal DNS overrides prevents the browser from resolving private IPs, excluding them from policy enforcement. Using an internal reverse proxy achieves the same effect by ensuring the frontend always calls public endpoints.
+
+<Compare>
+<ComparePanel title="Remove Internal DNS Override">Configure internal DNS lookups to return public IPs for the domain. Since the browser will not resolve private IPs, it is excluded from access restrictions.</ComparePanel>
+<ComparePanel title="Internal Reverse Proxy Routing">Route requests through an internal gateway so the frontend does not call the API domain directly on the internal network. The browser always targets public endpoints, allowing policy bypass.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+Starting with Chrome 142, Private Network Access has been deprecated and is currently replaced by local network access restrictions. The application of existing PNA preflight headers is on hold, and servers cannot control this security policy. Since this error arises from changes in browser security architecture, it is crucial to configure DNS separation between external and internal networks identically during development environment testing.
+
+<Callout type="important" title="Compatibility Warning">
+PNA preflight headers from previous versions are no longer enforced, and server configuration changes alone cannot bypass this browser security.
+</Callout>
+
+## Sources
+
+- StackOverflow: [CORS error: “Permission was denied for this request to access the unknown address space” only inside office network (Chrome PNA block?)](https://stackoverflow.com/questions/79823001/cors-error-permission-was-denied-for-this-request-to-access-the-unknown-addres) — Author: harsha datta(question), Marco(answer) (CC BY-SA)
+- Tistory: [🌐 크롬 브라우저 PNA 권한과 CORS 해결하기](https://inpa.tistory.com/entry/%F0%9F%8C%90-%ED%81%AC%EB%A1%AC-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-PNA-%EA%B6%8C%ED%95%9C%EA%B3%BC-CORS-%ED%95%B4%EA%B2%B0%ED%95%98%EA%B8%B0) — Author: Inpa Dev 👨‍💻
+- Tistory: [크롬 PNA &amp; CORS 오류 완벽 해결 가이드: 웹 개발자를 위한 필수 지식과 실전 전략](https://puffinknight.tistory.com/291) — Author: Binary Brew
