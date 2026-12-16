@@ -1,0 +1,61 @@
+---
+title: "[Troubleshooting] GitHub Actions apt-get Permission Error"
+publishedAt: "2026-12-16"
+summary: "This guide explains how to resolve permission denied errors when installing apt packages in GitHub Actions runners by using the sudo command."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When running `apt-get install libxml2-utils` in the `ubuntu-latest` environment of a GitHub Actions workflow, the installation process stops immediately. Because the runner operates in a non-root standard user environment, the system package manager cannot create the database lock file, resulting in a permission error. The reproduction conditions and actual error logs from the original source are as follows:
+```yaml
+- name: Install xmllint
+  run: apt-get install libxml2-utils
+```
+<Terminal title="Execution Error Output">
+```text
+E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+##[error]Process completed with exit code 100.
+```
+</Terminal>
+
+## Cause
+
+GitHub Actions Linux and macOS virtual machines are configured by default to **run as a non-root standard user**. System package installation commands like `apt-get` or `dpkg` require OS-level privileges, so they are blocked from file locking and write access if executed without explicit privilege escalation. Since the workflow execution environment is provided as an isolated virtual machine, it is not directly connected to the host system's root account. <Callout type="warning" title="Runner Permission Restrictions">For security reasons, GitHub Actions does not require a sudo password for the default account; instead, privileges must be escalated through explicit sudo calls.</Callout>
+
+## Solution
+
+The official GitHub Actions runner environment provides passwordless sudo privileges by default. Therefore, explicitly adding `sudo` before the system package installation command and appending the `-y` option for non-interactive mode will allow the package to install without errors.
+<Steps>
+<Step title="Add sudo Command">
+Prepend `sudo` to the existing `apt-get install` syntax.
+</Step>
+<Step title="Apply Non-Interactive Option">
+Specify the `-y` flag together to prevent confirmation prompts during installation.
+</Step>
+</Steps>
+The modified workflow step example is as follows:
+```yaml
+- name: Install xmllint
+  run: sudo apt install -y libxml2-utils
+```
+Applying this configuration allows the runner to automatically escalate privileges and **properly control the package manager**.
+
+## Alternative Solutions
+
+If you require a specific language runtime or tool rather than a simple system package, it is recommended to avoid manual `apt-get` installation. GitHub Actions officially provides dedicated setup actions for major development environments. For example, when installing Python, Node.js, or Java, using the official language-specific actions automatically handles version management and environment variable configuration. If container isolation is mandatory or complex system dependency handling is required, you can configure a Docker-based custom runner as mentioned in the original text; however, the `sudo apt` method is the most efficient for general package installation.
+<Compare>
+<ComparePanel title="sudo apt install" tone="good">Privilege escalation is straightforward and suitable for installing most system utilities.</ComparePanel>
+<ComparePanel title="Docker Container Runner" tone="neutral">Used when an isolated environment or complex dependency management is required.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+When writing workflow files, execution may be blocked due to YAML syntax errors. The GitHub Actions parser strictly rejects tab characters and CRLF line breaks, so you must use space indentation and LF formatting. Running `sudo apt-get update` before package installation synchronizes the package list, allowing you to reliably reference the latest version packages provided by the repository.
+
+## Sources
+
+- StackOverflow: [How to apt-get install in a GitHub Actions workflow?](https://stackoverflow.com/questions/57982945/how-to-apt-get-install-in-a-github-actions-workflow) — Author: Niklas(question), rmunn(answer) (CC BY-SA)
+- Velog: [Github actions로 로또 자동 구매 오류 해결하기](https://velog.io/@w-beom/Github-actions%EB%A1%9C-%EB%A1%9C%EB%98%90-%EC%9E%90%EB%8F%99-%EA%B5%AC%EB%A7%A4%ED%95%98%EA%B8%B0-%EC%98%A4%EB%A5%98-%ED%95%B4%EA%B2%B0%ED%95%98%EA%B8%B0)
+- Velog: [\[CI/CD\] GitHub Actions "Invalid workflow file" 에러 원인과 CRLF/들여쓰기 해결](https://velog.io/@eyore/CICD-GitHub-Actions-Invalid-workflow-file-%EC%97%90%EB%9F%AC-%EC%9B%90%EC%9D%B8%EA%B3%BC-CRLF%EB%93%A4%EC%97%AC%EC%93%B0%EA%B8%B0-%ED%95%B4%EA%B2%B0)
