@@ -1,0 +1,88 @@
+---
+title: "[Troubleshooting] SSL Certificate Verification Failure After Installing Python 3 via Homebrew"
+publishedAt: "2026-12-16"
+summary: "This procedure resolves SSL certificate verification errors during HTTPS requests in Python installed via Homebrew using a manual script."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+After installing Python via Homebrew, executing HTTPS request functions such as `six.moves.urllib.request.urlretrieve` triggers certificate verification errors. The terminal outputs the following exception message:
+```python
+import six.moves.urllib.request
+six.moves.urllib.request.urlretrieve('https://example.com/file', 'file')
+```
+```text
+ssl.SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed (_ssl.c:749)
+```
+This occurs because the system's **SSL certificate verification path** is not properly connected, preventing secure connection validation.
+
+## Cause
+
+The official macOS Python installer runs `Install Certificates.command` after installation to install the `certifi` package and create a symbolic link for OpenSSL's default certificate path. However, this automatic setup script does not run during Homebrew installation, leaving the certificate verification path empty.
+<Callout type="warning" title="Certificate Path Disabled">If the automatic certificate linking process provided by the official installer is skipped, Python's SSL module cannot reference system root certificates. As a result, all HTTPS communications terminate with verification failures.</Callout>
+
+## Solution
+
+After completing the Homebrew installation, you must manually configure the certificate path by running the following Python script. This task upgrades the **certifi package** to the latest version, creates a symbolic link to OpenSSL's default CA file path, and sets appropriate permissions.
+<Steps>
+<Step title="Step 1: Save the Script">Save the provided Python code as `install_certifi.py`.</Step>
+<Step title="Step 2: Run the Script">Execute the file via the Python interpreter to create the certificate link.</Step>
+</Steps>
+```python
+import os
+import ssl
+import stat
+import subprocess
+import sys
+
+STAT_0o775 = ( stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR
+             | stat.S_IRGRP | stat.S_IWGRP | stat.S_IXGRP
+             | stat.S_IROTH |                stat.S_IXOTH )
+
+def main():
+    openssl_dir, openssl_cafile = os.path.split(
+        ssl.get_default_verify_paths().openssl_cafile)
+
+    print(" -- pip install --upgrade certifi")
+    subprocess.check_call([sys.executable,
+        "-E", "-s", "-m", "pip", "install", "--upgrade", "certifi"])
+
+    import certifi
+
+    os.chdir(openssl_dir)
+    relpath_to_certifi_cafile = os.path.relpath(certifi.where())
+    print(" -- removing any existing file or link")
+    try:
+        os.remove(openssl_cafile)
+    except FileNotFoundError:
+        pass
+    print(" -- creating symlink to certifi certificate bundle")
+    os.symlink(relpath_to_certifi_cafile, openssl_cafile)
+    print(" -- setting permissions")
+    os.chmod(openssl_cafile, STAT_0o775)
+    print(" -- update complete")
+
+if __name__ == '__main__':
+    main()
+```
+
+## Alternative Solutions
+
+If running the official script is difficult, you can temporarily bypass the certificate path using environment variables. Directly specifying the absolute path to the `certifi` package's CA bundle file in the `SSL_CERT_FILE` or `REQUESTS_CA_BUNDLE` system environment variables allows HTTPS requests to process normally for that session. However, this method does not permanently change the SSL verification settings for the entire system, and you must repeat the configuration when using new Python environments or when other users access the system.
+
+## Additional Notes
+
+The manual execution script removes existing certificate files or links before reconnecting them, and sets permissions to `0o775` to ensure accessibility. This procedure is the standard method for normalizing the default behavior of the SSL module when managing Python via Homebrew on macOS.
+<Terminal title="Execution Verification">
+$ python3 install_certifi.py
+ -- pip install --upgrade certifi
+ -- removing any existing file or link
+ -- creating symlink to certifi certificate bundle
+ -- setting permissions
+ -- update complete
+</Terminal>
+
+## Sources
+
+- StackOverflow: [brew installation of Python 3.6.1: \[SSL: CERTIFICATE_VERIFY_FAILED\] certificate verify failed](https://stackoverflow.com/questions/44649449/brew-installation-of-python-3-6-1-ssl-certificate-verify-failed-certificate) — Author: Jorge Leitao(question), Jorge Leitao(answer) (CC BY-SA)

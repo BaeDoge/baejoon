@@ -1,0 +1,88 @@
+---
+title: "[트러블슈팅] brew python3 설치 후 SSL 인증서 검증 실패"
+publishedAt: "2026-12-16"
+summary: "Homebrew로 설치한 Python에서 HTTPS 요청 시 발생하는 SSL 인증서 검증 오류를 수동 스크립트로 해결하는 절차입니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Homebrew로 Python을 설치한 후 `six.moves.urllib.request.urlretrieve` 등의 HTTPS 요청 함수를 실행하면 인증서 검증 오류가 발생합니다. 이때 터미널에는 다음과 같은 예외 메시지가 출력됩니다.
+```python
+import six.moves.urllib.request
+six.moves.urllib.request.urlretrieve('https://example.com/file', 'file')
+```
+```text
+ssl.SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed (_ssl.c:749)
+```
+이는 시스템의 **SSL 인증서 검증 경로**가 정상적으로 연결되지 않아 보안 연결을 확인할 수 없기 때문입니다.
+
+## 원인
+
+macOS용 공식 Python 인스톨러는 설치 완료 후 `Install Certificates.command`를 실행하여 `certifi` 패키지를 설치하고 OpenSSL의 기본 인증서 경로를 심볼릭 링크로 연결합니다. 그러나 Homebrew를 통한 설치 과정에서는 해당 자동 설정 스크립트가 실행되지 않아 인증서 검증 경로가 비어있는 상태가 됩니다.
+<Callout type="warning" title="인증서 경로 비활성화">공식 인스톨러에서 제공하는 인증서 자동 연결 절차가 생략되면 Python의 SSL 모듈은 시스템 루트 인증서를 참조하지 못합니다. 이로 인해 모든 HTTPS 통신이 검증 실패로 종료됩니다.</Callout>
+
+## 해결 방법
+
+Homebrew 설치 완료 후 다음 Python 스크립트를 직접 실행하여 인증서 경로를 수동으로 구성해야 합니다. 이 작업은 **certifi 패키지**를 최신 버전으로 업그레이드하고 OpenSSL의 기본 CA 파일 경로에 심볼릭 링크를 생성한 뒤 적절한 권한을 설정합니다.
+<Steps>
+<Step title="1단계 스크립트 저장">제공된 Python 코드를 `install_certifi.py` 파일로 저장합니다.</Step>
+<Step title="2단계 스크립트 실행">Python 인터프리터를 통해 파일을 실행하여 인증서 링크를 생성합니다.</Step>
+</Steps>
+```python
+import os
+import ssl
+import stat
+import subprocess
+import sys
+
+STAT_0o775 = ( stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR
+             | stat.S_IRGRP | stat.S_IWGRP | stat.S_IXGRP
+             | stat.S_IROTH |                stat.S_IXOTH )
+
+def main():
+    openssl_dir, openssl_cafile = os.path.split(
+        ssl.get_default_verify_paths().openssl_cafile)
+
+    print(" -- pip install --upgrade certifi")
+    subprocess.check_call([sys.executable,
+        "-E", "-s", "-m", "pip", "install", "--upgrade", "certifi"])
+
+    import certifi
+
+    os.chdir(openssl_dir)
+    relpath_to_certifi_cafile = os.path.relpath(certifi.where())
+    print(" -- removing any existing file or link")
+    try:
+        os.remove(openssl_cafile)
+    except FileNotFoundError:
+        pass
+    print(" -- creating symlink to certifi certificate bundle")
+    os.symlink(relpath_to_certifi_cafile, openssl_cafile)
+    print(" -- setting permissions")
+    os.chmod(openssl_cafile, STAT_0o775)
+    print(" -- update complete")
+
+if __name__ == '__main__':
+    main()
+```
+
+## 다른 해결 방법
+
+공식 스크립트 실행이 어려운 경우 환경 변수를 통해 인증서 경로를 일시적으로 우회할 수 있습니다. `SSL_CERT_FILE` 또는 `REQUESTS_CA_BUNDLE` 시스템 환경 변수에 `certifi` 패키지의 CA bundle 파일 절대 경로를 직접 지정하면 해당 세션 동안 HTTPS 요청이 정상 처리됩니다. 그러나 이 방법은 시스템 전체의 SSL 검증 설정을 영구적으로 변경하지 않으며, 새로운 Python 환경이나 다른 사용자가 접근할 때 설정을 반복해야 합니다.
+
+## 추가 참고사항
+
+수동 실행 스크립트는 기존 인증서 파일이나 링크가 존재할 경우 제거 후 재연결하며, 권한을 `0o775`로 설정하여 접근성을 보장합니다. 이 절차는 macOS 환경에서 Homebrew로 Python을 관리할 때 SSL 모듈의 기본 동작을 정상화하는 표준적인 방법입니다.
+<Terminal title="실행 확인">
+$ python3 install_certifi.py
+ -- pip install --upgrade certifi
+ -- removing any existing file or link
+ -- creating symlink to certifi certificate bundle
+ -- setting permissions
+ -- update complete
+</Terminal>
+
+## 출처
+
+- StackOverflow: [brew installation of Python 3.6.1: \[SSL: CERTIFICATE_VERIFY_FAILED\] certificate verify failed](https://stackoverflow.com/questions/44649449/brew-installation-of-python-3-6-1-ssl-certificate-verify-failed-certificate) — 작성자: Jorge Leitao(질문), Jorge Leitao(답변) (CC BY-SA)
