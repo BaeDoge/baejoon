@@ -1,0 +1,71 @@
+---
+title: "[Coding Test] Ancestor Node Traversal in a Directed Acyclic Graph"
+publishedAt: "2026-12-16"
+summary: "This algorithm returns all reachable predecessor nodes for each node, sorted in ascending order."
+tag: "Algorithm"
+---
+
+## Problem
+
+A directed acyclic graph (DAG) with N nodes is given. Nodes are numbered from 0 to N-1, and unidirectional edge information is provided via a 2D integer array. For each node i, you must return a list of all reachable predecessor nodes along paths leading to that node, sorted in ascending order. Based on input constraints, the number of nodes is at most 1000, and the number of edges is at most 2000. The graph is directed and contains no cycles.
+
+## Approach
+
+Performing a depth-first search (DFS) starting from each node allows you to record the current starting node as an ancestor for all reachable successor nodes. After constructing the graph using an adjacency list, iterate from 0 to N-1 and conduct independent traversals. During traversal, store the current starting node's ID in visited nodes and use a visited array to prevent duplicate visits. Since starting nodes are explored in ascending order, the ancestor lists naturally remain sorted. **Independent traversal per starting node** and **duplicate prevention via a visited array** are key.
+
+## Solution
+
+```python
+from typing import List
+
+class Solution:
+    def getAncestors(self, n: int, edges: List[List[int]]) -> List[List[int]]:
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+        
+        result = [[] for _ in range(n)]
+        for i in range(n):
+            visited = [False] * n
+            stack = [i]
+            while stack:
+                curr = stack.pop()
+                for neighbor in adj[curr]:
+                    if not visited[neighbor]:
+                        visited[neighbor] = True
+                        result[neighbor].append(i)
+                        stack.append(neighbor)
+        return result
+```
+<Callout type="info" title="Time and Space Complexity">
+The time complexity of this implementation is O(N * (N + M)), and the space complexity is O(N + M). Traversal starting from each node runs at most N times, visiting up to N nodes and M edges per traversal. Considering adjacency list construction and result storage space, no additional sorting step is required.
+</Callout>
+<StatGrid>
+  <Stat value="O(N * (N + M))" label="Time Complexity" detail="Depth-first search per node"></Stat>
+  <Stat value="O(N + M)" label="Space Complexity" detail="Adjacency list and visited array"></Stat>
+</StatGrid>
+
+## Alternative Approaches
+
+<Compare>
+  <ComparePanel title="DFS-based Independent Traversal" tone="good">
+    The implementation is simple and intuitive. Since it performs independent traversal for each node, it operates stably even with complex graph structures. However, the computational load may increase when the number of edges is large due to redundant path exploration.
+  </ComparePanel>
+  <ComparePanel title="Topological Sort and Set Propagation" tone="info">
+    Nodes are processed in topological order, propagating ancestor sets to successor nodes. Reusing already computed ancestor information eliminates redundant traversal. Although set merge operations may incur a higher constant factor, it minimizes path redundancy in large-scale DAGs.
+  </ComparePanel>
+</Compare>
+The topological sort-based approach inserts nodes with an in-degree of 0 into a queue and merges the current node's ancestor set with itself when moving to adjacent nodes. Compared to independent traversal per node, it reduces the number of visits during execution. Reusing already computed ancestor information eliminates redundant traversal. Although set merge operations may incur a higher constant factor, it minimizes path redundancy in large-scale DAGs.
+
+## Additional Notes
+
+<Checklist>
+  - [ ] The implementation assumes the input graph is strictly a directed acyclic graph. If cycles exist, it may cause an infinite loop, so pre-validation is required.
+  - [ ] Each sublist in the result list must be sorted in ascending order. Processing starting node IDs in ascending order during DFS naturally maintains the sorted state.
+  - [ ] Using Python's `set` automatically removes duplicate ancestors, but a sorting step is still required before the final return.
+</Checklist>
+In graph algorithm problems, **strict adherence to output format** is essential for passing tests. For this problem, the order of ancestor nodes is a grading criterion, so sorting requirements must be carefully considered when choosing traversal order or data structures. Additionally, in environments with strict memory limits, the visited array can be optimized using a bitmask or boolean array.
+
+## Sources
+
+- LeetCode: [LeetCode 2192 - All Ancestors of a Node in a Directed Acyclic Graph](https://leetcode.com/problems/all-ancestors-of-a-node-in-a-directed-acyclic-graph/)
