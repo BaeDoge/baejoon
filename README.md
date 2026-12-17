@@ -2,10 +2,27 @@
 
 A technical learning blog for recording development problems, practical solutions, algorithm exercises, paper reviews, and open-source projects.
 
-![Baejoon technical learning blog](public/readme/blog-home.png)
+![Baejoon technical learning blog](public/readme/main.png)
+
+<details>
+<summary>화면 예시 모아보기</summary>
+
+### 트러블슈팅 오류 가이드
+오류 유형별로 관련 해결 글을 찾아볼 수 있는 화면입니다.
 
 ![Troubleshooting error guide](public/readme/error-guide.png)
 
+### Python 실습 화면
+브라우저에서 Python 코드를 작성하고 실행해 볼 수 있는 실습 화면입니다.
+
+![Python practice playground](public/readme/python-playground.png)
+
+### 트러블슈팅 글 화면
+문제 상황과 해결 과정을 코드 예시와 함께 읽는 게시글 화면입니다.
+
+![Troubleshooting article](public/readme/troubleshooting-article.png)
+
+</details>
 - **Live site:** https://baejoon.vercel.app
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
 - **Deployment:** Vercel
