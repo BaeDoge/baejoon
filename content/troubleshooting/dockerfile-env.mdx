@@ -38,13 +38,13 @@ Dockerfile에서 빌드 인자를 받은 후 환경 변수로 재설정합니다
 </Step>
 </Steps>
 
-&lt;bash&gt;
+```bash
 # 1. .env 파일 로드 (셸 환경 변수로 변환)
 source .env
 
 # 2. 빌드 인자 전달
-docker build --build-arg VERSION=$VERSION --build-arg DATE=$DATE .
-&lt;/bash&gt;
+docker build --build-arg VERSION="$VERSION" --build-arg DATE="$DATE" .
+```
 
 ```dockerfile
 # Dockerfile 예시
@@ -56,10 +56,10 @@ ENV version=$VERSION
 ENV date=$DATE
 ```
 
-&lt;bash&gt;
-# 실행 후 확인
+```bash
+# 실행 후 확인 (이미지명을 실제 빌드 이미지 이름으로 변경)
 docker run --rm <이미지명> env | grep -E "version|date"
-&lt;/bash&gt;
+```
 
 ## 다른 해결 방법
 
