@@ -4,6 +4,10 @@ A technical learning blog for recording development problems, practical solution
 
 ![Baejoon technical learning blog](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/main.png)
 
+![Troubleshooting error guide](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/error_guide.png)
+
+![Browser-based Python playground](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/lab.png)
+
 - **Live site:** https://baejoon.vercel.app
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
 - **Deployment:** Vercel
