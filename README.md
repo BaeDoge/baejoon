@@ -2,11 +2,11 @@
 
 A technical learning blog for recording development problems, practical solutions, algorithm exercises, paper reviews, and open-source projects.
 
-![Baejoon technical learning blog](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/main.png)
+![Baejoon technical learning blog](public/readme/blog-home.png)
 
-![Troubleshooting error guide](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/error_guide.png)
+![Troubleshooting error guide](public/readme/error-guide.png)
 
-![Browser-based Python playground](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/lab.png)
+![Browser-based Python playground](public/readme/python-playground.png)
 
 - **Live site:** https://baejoon.vercel.app
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
