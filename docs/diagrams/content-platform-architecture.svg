@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760" role="img" aria-labelledby="title desc">
+<title id="title">Baejoon technical blog architecture</title><desc id="desc">MDX article content is parsed and grouped by category. Next.js generates the home, category, article, error hub, lab, and English routes. Content validation and algorithm runtime checks run in GitHub Actions before Vercel deployment. APIs power guestbook, article reactions, and supporting services.</desc>
+<defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#64748b"/></marker><marker id="b" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#2563eb"/></marker><style>text{font-family:Inter,Arial,sans-serif;fill:#172033}.h{font-size:28px;font-weight:750}.t{font-size:18px;font-weight:700}.d{font-size:15px;fill:#64748b}.k{font-size:14px;font-weight:800;letter-spacing:1.3px;fill:#2563eb}.c{fill:#fff;stroke:#dbe3ef;stroke-width:2}.blue{fill:#eff6ff;stroke:#93c5fd;stroke-width:2}.green{fill:#ecfdf5;stroke:#86efac;stroke-width:2}.amber{fill:#fffbeb;stroke:#fcd34d;stroke-width:2}.line{fill:none;stroke:#64748b;stroke-width:4;marker-end:url(#a)}.bl{fill:none;stroke:#2563eb;stroke-width:4;marker-end:url(#b)}</style></defs>
+<rect width="1600" height="760" rx="28" fill="#f7f9fc"/>
+<text x="64" y="68" class="k">BAEJOON · TECHNICAL LEARNING BLOG</text><text x="64" y="112" class="h">Content, validation and deployment</text><text x="64" y="145" class="d">Next.js App Router · MDX · GitHub Actions · Vercel</text>
+<rect x="55" y="210" width="330" height="390" rx="20" class="c"/><text x="84" y="251" class="t">Content repository</text>
+<rect x="84" y="285" width="272" height="72" rx="12" class="blue"/><text x="107" y="316" class="t">MDX articles</text><text x="107" y="340" class="d">algorithm · troubleshooting</text>
+<rect x="84" y="377" width="272" height="72" rx="12" class="c"/><text x="107" y="408" class="t">paper · opensource</text><text x="107" y="432" class="d">frontmatter and metadata</text>
+<rect x="84" y="469" width="272" height="90" rx="12" class="c"/><text x="107" y="503" class="t">Shared components</text><text x="107" y="530" class="d">article blocks · code · playground</text>
+<rect x="485" y="210" width="360" height="390" rx="20" class="c"/><text x="515" y="251" class="t">Next.js presentation</text>
+<rect x="515" y="285" width="300" height="84" rx="12" class="blue"/><text x="540" y="319" class="t">Home and categories</text><text x="540" y="347" class="d">search · topics · latest notes</text>
+<rect x="515" y="390" width="300" height="84" rx="12" class="c"/><text x="540" y="424" class="t">Article routes</text><text x="540" y="452" class="d">MDX · reading time · related notes</text>
+<rect x="515" y="495" width="300" height="70" rx="12" class="amber"/><text x="540" y="527" class="t">Error hub · lab · English</text><text x="540" y="550" class="d">error search and category guide</text>
+<rect x="940" y="210" width="280" height="390" rx="20" class="c"/><text x="970" y="251" class="t">Quality and APIs</text>
+<rect x="970" y="285" width="220" height="95" rx="12" class="green"/><text x="993" y="320" class="t">GitHub Actions</text><text x="993" y="349" class="d">category + runtime checks</text>
+<rect x="970" y="402" width="220" height="76" rx="12" class="blue"/><text x="993" y="435" class="t">Guestbook API</text><text x="993" y="461" class="d">rate-limited storage</text>
+<rect x="970" y="500" width="220" height="65" rx="12" class="c"/><text x="993" y="538" class="t">Sitemap · SEO</text>
+<rect x="1315" y="210" width="230" height="390" rx="20" class="green"/><text x="1345" y="251" class="t">Vercel</text><text x="1345" y="294" class="d">Production build</text><text x="1345" y="329" class="d">Route rendering</text><text x="1345" y="364" class="d">Metadata + OG images</text><text x="1345" y="399" class="d">Static and revalidated pages</text>
+<path d="M385 405H485" class="line"/><path d="M845 405H940" class="line"/><path d="M1220 405H1315" class="bl"/>
+<text x="64" y="674" class="d">Content changes are reviewed and validated before deployment; algorithm snippets are executed in an isolated validation job.</text>
+</svg>
