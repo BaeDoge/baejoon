@@ -6,8 +6,6 @@ A technical learning blog for recording development problems, practical solution
 
 ![Troubleshooting error guide](public/readme/error-guide.png)
 
-![Browser-based Python playground](public/readme/python-playground.png)
-
 - **Live site:** https://baejoon.vercel.app
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
 - **Deployment:** Vercel
