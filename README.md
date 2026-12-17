@@ -2,6 +2,8 @@
 
 A technical learning blog for recording development problems, practical solutions, algorithm exercises, paper reviews, and open-source projects.
 
+![Baejoon technical learning blog](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/tech-platform/main.png)
+
 - **Live site:** https://baejoon.vercel.app
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
 - **Deployment:** Vercel
@@ -13,6 +15,16 @@ A technical learning blog for recording development problems, practical solution
 - Search, related articles, and estimated reading time
 - Code examples and visual components for practical explanations
 - SEO metadata, canonical URLs, sitemap, robots.txt, and structured article data
+- Dedicated error-message hub that groups troubleshooting articles by exception and searches article content, not only titles.
+- Daily algorithm challenge and browser-based Python playground for interactive practice.
+- Community guestbook and article reactions, with a small moderation and rate-limit surface.
+- Korean and English routes with language-aware metadata and article links.
+
+## Architecture
+
+![Content and deployment architecture](docs/diagrams/content-platform-architecture.svg)
+
+The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and executes supported algorithm examples before Vercel deployment. The guestbook API and article reaction components provide lightweight community interaction.
 
 ## Technology
 
