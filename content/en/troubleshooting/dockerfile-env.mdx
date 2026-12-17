@@ -1,0 +1,92 @@
+---
+title: "[Troubleshooting] Passing .env file variables during Dockerfile build"
+publishedAt: "2026-12-17"
+summary: "Since Dockerfile cannot read .env files directly, variables must be extracted from the host shell and passed as build arguments."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Attempting to process `.env` file contents inside a Dockerfile using `RUN export $(cat .env)` only makes environment variables accessible at container runtime, not at build time. Users often want to use the same environment variables in both build and run stages, but Dockerfile built-in features do not provide functionality to directly read external `.env` files.
+
+```dockerfile
+# Failed attempt: RUN commands are valid only at build time and disappear after container execution
+RUN export $(cat .env)
+```
+
+## Cause
+
+Docker's build process is isolated from the container runtime environment. The `RUN` command executes within the image layer being built, so variables set there disappear the moment the build completes. In contrast, values set via the `ENV` command are included in the resulting image and persist at runtime. Therefore, if you need to use `.env` file values at build time as well, you must read the values externally and pass them to the Docker build tool as arguments.
+
+<Callout type="warning" title="Dockerfile .env Auto-loading Limitations">
+Dockerfiles do not automatically read `.env` files. While Docker Compose uses `.env` files by default, the plain `docker build` command only recognizes host shell environment variables or explicit build arguments (`--build-arg`).
+</Callout>
+
+## Solution
+
+Source the `.env` file in the host shell, then pass the variables to the Docker build command using the `--build-arg` flag. Inside the Dockerfile, receive these as `ARG` and convert them to `ENV`. Following this procedure allows you to **access variables at both build time and runtime**.
+
+<Steps>
+<Step title="Step 1: Load .env file from the host">
+Export the variables from the `.env` file as environment variables in the current shell session.
+</Step>
+<Step title="Step 2: Run Docker build with build arguments">
+Add the `--build-arg` option to the `docker build` command to pass the loaded variables.
+</Step>
+<Step title="Step 3: Define variables in the Dockerfile">
+Receive the build arguments in the Dockerfile and reset them as environment variables.
+</Step>
+</Steps>
+
+&lt;bash&gt;
+# 1. Load .env file (convert to shell environment variables)
+source .env
+
+# 2. Pass build arguments
+docker build --build-arg VERSION=$VERSION --build-arg DATE=$DATE .
+&lt;/bash&gt;
+
+```dockerfile
+# Example Dockerfile
+ARG VERSION
+ARG DATE
+
+# Convert build arguments to container environment variables
+ENV version=$VERSION
+ENV date=$DATE
+```
+
+&lt;bash&gt;
+# Verify after execution
+docker run --rm &lt;image_name&gt; env | grep -E "version|date"
+&lt;/bash&gt;
+
+## Alternative Solutions
+
+<Compare>
+<ComparePanel title="Using Docker Compose">
+If you use the `env_file` directive in a Compose file, it automatically loads `.env` files and passes them to containers. However, this is not applicable for Kubernetes deployments or pure Docker environments that do not use Compose.
+</ComparePanel>
+<ComparePanel title="Explicit ENV usage">
+This involves hardcoding values directly into the Dockerfile, such as `ENV VERSION 1.2.0`. While simple when there are few variables, maintainability decreases and the likelihood of errors increases when there are many variables to manage.
+</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+<Callout type="tip" title="Beware of Variable Scope">
+`ARG` in a Dockerfile is only valid at build time. To reference the value inside the container at runtime, you must copy the `ARG` value using the `ENV` command. In the example above, we created **runtime environment variables** named `version` and `date` in lowercase.
+</Callout>
+
+&lt;bash&gt;
+# Example script to reduce repetition when there are multiple variables
+while IFS='=' read -r key value; do
+  export "$key=$value"
+done &lt; .env
+
+docker build $(grep -E 'VERSION|DATE' .env | sed 's/=.*/ --build-arg &/' | tr '\n' ' ') .
+&lt;/bash&gt;
+
+## Sources
+
+- StackOverflow: [How can I pass ENV value in Dockerfile from .env file?](https://stackoverflow.com/questions/72439076/how-can-i-pass-env-value-in-dockerfile-from-env-file) — Author: Saurav Pathak(question), Tolis Gerodimos(answer) (CC BY-SA)

@@ -1,0 +1,92 @@
+---
+title: "[트러블슈팅] Dockerfile 빌드 시 .env 파일 변수 전달"
+publishedAt: "2026-12-17"
+summary: "Dockerfile 내부에서 직접 .env 파일을 읽지 못하므로 호스트 셸에서 변수를 추출해 빌드 인자로 전달해야 합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Dockerfile 내부에서 `.env` 파일의 내용을 `RUN export $(cat .env)` 명령으로 처리하려 했으나, 이 방식은 빌드 시점이 아닌 컨테이너 실행 시점에만 환경 변수로 접근 가능합니다. 사용자는 빌드 단계와 실행 단계 모두에서 동일한 환경 변수를 사용할 수 있도록 하고 싶어 하지만, Dockerfile 내장 기능만으로는 외부 `.env` 파일을 직접 읽어들이는 기능이 제공되지 않습니다.
+
+```dockerfile
+# 실패한 시도: RUN 명령은 빌드 시점에만 유효하며 컨테이너 실행 시 사라짐
+RUN export $(cat .env)
+```
+
+## 원인
+
+Docker의 빌드 프로세스는 컨테이너 실행 환경과 분리되어 있습니다. `RUN` 명령은 빌드 중인 이미지 레이어 내에서 실행되므로, 여기서 설정한 변수는 빌드가 완료되는 순간 사라집니다. 반면 `ENV` 명령으로 설정된 값은 빌드 결과물인 이미지에 포함되어 런타임에 유지됩니다. 따라서 `.env` 파일의 값을 빌드 시점에도 사용하고 싶다면, 외부에서 값을 읽어 Docker 빌드 도구에 인자로 전달하는 과정이 필요합니다.
+
+<Callout type="warning" title="Dockerfile의 .env 자동 로딩 제한">
+Dockerfile은 `.env` 파일을 자동으로 읽지 않습니다. Docker Compose는 `.env` 파일을 기본 설정으로 사용하지만, 순수 `docker build` 명령어는 호스트 셸의 환경 변수나 명시적인 빌드 인자(`--build-arg`)만을 인식합니다.
+</Callout>
+
+## 해결 방법
+
+호스트 셸에서 `.env` 파일을 소스한 후, `--build-arg` 플래그를 사용하여 Docker 빌드 명령에 변수를 전달하고 Dockerfile 내에서 이를 `ARG`로 받은 뒤 `ENV`로 변환해야 합니다. 이 절차를 따르며 **빌드 시점과 런타임 모두에서 변수에 접근**할 수 있습니다.
+
+<Steps>
+<Step title="1단계: 호스트에서 .env 파일 로드">
+현재 셸 세션에 `.env` 파일의 변수를 환경 변수로 내보냅니다.
+</Step>
+<Step title="2단계: 빌드 인자로 Docker 빌드 실행">
+`docker build` 명령에 `--build-arg` 옵션을 추가하여 로드된 변수를 전달합니다.
+</Step>
+<Step title="3단계: Dockerfile에서 변수 정의">
+Dockerfile에서 빌드 인자를 받은 후 환경 변수로 재설정합니다.
+</Step>
+</Steps>
+
+&lt;bash&gt;
+# 1. .env 파일 로드 (셸 환경 변수로 변환)
+source .env
+
+# 2. 빌드 인자 전달
+docker build --build-arg VERSION=$VERSION --build-arg DATE=$DATE .
+&lt;/bash&gt;
+
+```dockerfile
+# Dockerfile 예시
+ARG VERSION
+ARG DATE
+
+# 빌드 인자를 컨테이너 환경 변수로 변환
+ENV version=$VERSION
+ENV date=$DATE
+```
+
+&lt;bash&gt;
+# 실행 후 확인
+docker run --rm <이미지명> env | grep -E "version|date"
+&lt;/bash&gt;
+
+## 다른 해결 방법
+
+<Compare>
+<ComparePanel title="Docker Compose 사용">
+Compose 파일에서 `env_file` 지시어를 사용하면 `.env` 파일을 자동으로 로드하고 컨테이너에 전달할 수 있습니다. 하지만 Kubernetes 배포나 Compose를 사용하지 않는 순수 Docker 환경에서는 적용이 불가능합니다.
+</ComparePanel>
+<ComparePanel title="명시적 ENV 사용">
+`ENV VERSION 1.2.0`과 같이 Dockerfile에 값을 직접 하드코딩하는 방식입니다. 변수가 적을 때는 단순하지만, 관리해야 할 변수가 많으면 유지보수성이 떨어지고 실수할 확률이 높아집니다.
+</ComparePanel>
+</Compare>
+
+## 추가 참고사항
+
+<Callout type="tip" title="변수 스코프 주의">
+Dockerfile의 `ARG`는 빌드 시점에만 유효합니다. 런타임 시 컨테이너 내부에서 해당 값을 참조하려면 반드시 `ENV` 명령을 통해 `ARG` 값을 복사해야 합니다. 위 예시에서는 `version`과 `date`라는 소문자 변수명으로 **런타임 환경 변수**를 생성했습니다.
+</Callout>
+
+&lt;bash&gt;
+# 다수의 변수가 있는 경우 반복을 줄이기 위한 스크립트 예시
+while IFS='=' read -r key value; do
+  export "$key=$value"
+done &lt; .env
+
+docker build $(grep -E 'VERSION|DATE' .env | sed 's/=.*/ --build-arg &/' | tr '\n' ' ') .
+&lt;/bash&gt;
+
+## 출처
+
+- StackOverflow: [How can I pass ENV value in Dockerfile from .env file?](https://stackoverflow.com/questions/72439076/how-can-i-pass-env-value-in-dockerfile-from-env-file) — 작성자: Saurav Pathak(질문), Tolis Gerodimos(답변) (CC BY-SA)
