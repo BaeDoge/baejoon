@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import SearchBox from '@/components/SearchBox';
-import { getAllPosts, EN_CATEGORIES, getCategoryPath } from '@/lib/posts';
+import { getAllPosts, getFeaturedPosts, EN_CATEGORIES, getCategoryPath } from '@/lib/posts';
 
 export const revalidate = 300;
 export const metadata = {
@@ -17,7 +17,7 @@ export const metadata = {
 export default function EnglishHomePage() {
   const posts = getAllPosts('en');
   const searchPosts = posts.map(({ content, ...post }) => post);
-  const featured = posts[0];
+  const featuredPosts = getFeaturedPosts('en');
   return <>
     <section className="hero">
       <div className="hero-copy">
@@ -26,7 +26,7 @@ export default function EnglishHomePage() {
         <p>Practical notes from solving coding problems, debugging software, reading research, and exploring open source.</p>
         <div className="hero-search"><SearchBox posts={searchPosts} /></div>
         <div className="hero-stats">
-          <span><b>{posts.length.toString().padStart(2, '0')}</b> translated articles</span>
+          <span><b>{featuredPosts.length.toString().padStart(2, '0')}</b> selected articles</span>
           <span><b>{Object.keys(EN_CATEGORIES).length.toString().padStart(2, '0')}</b> topics</span>
           <span>Always learning</span>
         </div>
@@ -45,20 +45,20 @@ export default function EnglishHomePage() {
       <div className="category-grid">
         {Object.entries(EN_CATEGORIES).map(([key, value]) => <Link className="category-card" href={getCategoryPath(key, 'en')} key={key}>
           <span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span>
-          <span className="category-count">{posts.filter((post) => post.category === key).length} POSTS</span>
+          <span className="category-count">TOPIC</span>
           <h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">Explore notes ↗</span>
         </Link>)}
       </div>
     </section>
     <section className="section-block latest-section">
-      <div className="section-heading"><div><span className="eyebrow">LATEST NOTES</span><h2>Recently translated</h2></div><span className="muted">English editions are added as each article is reviewed.</span></div>
-      {featured ? <>
-        <Link href={`/en/${featured.category}/${featured.slug}`} className="featured-post">
-          <div className="featured-label">LATEST ARTICLE <span>↗</span></div>
-          <div className="featured-content"><span className="post-category">{featured.categoryLabel}</span><h3>{featured.title}</h3><p>{featured.summary}</p><div className="post-meta">{featured.publishedAt} <span>·</span> {featured.readingMinutes} min read</div></div>
+      <div className="section-heading"><div><span className="eyebrow">SELECTED NOTES</span><h2>Selected articles</h2></div><span className="muted">A small selection of practical engineering notes and project analysis.</span></div>
+      {featuredPosts.length > 0 ? <>
+        <Link href={'/en/' + featuredPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
+          <div className="featured-label">SELECTED ARTICLE <span>↗</span></div>
+          <div className="featured-content"><span className="post-category">{featuredPosts[0].categoryLabel}</span><h3>{featuredPosts[0].title}</h3><p>{featuredPosts[0].summary}</p><div className="post-meta">{featuredPosts[0].publishedAt} <span>·</span> {featuredPosts[0].readingMinutes} min read</div></div>
           <div className="featured-decoration" aria-hidden="true">↗</div>
         </Link>
-        <div className="post-list">{posts.slice(1, 7).map((post) => <Link href={`/en/${post.category}/${post.slug}`} className="post-row" key={`${post.category}/${post.slug}`}>
+        <div className="post-list">{featuredPosts.slice(1).map((post) => <Link href={'/en/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
           <span className="post-row-category">{post.categoryLabel}</span><span className="post-row-main"><strong>{post.title}</strong><small>{post.summary}</small></span><span className="post-row-date">{post.publishedAt}</span><span className="row-arrow">↗</span>
         </Link>)}</div>
       </> : <div className="translation-empty">
@@ -66,6 +66,7 @@ export default function EnglishHomePage() {
         <p>The Korean articles remain available while each English edition is translated and technically reviewed.</p>
         <Link className="button-secondary" href="/">Browse the Korean originals ↗</Link>
       </div>}
+      <div className="center-action"><Link href="/en/category/opensource" className="button-secondary">Browse all topics ↗</Link></div>
     </section>
   </>;
 }
