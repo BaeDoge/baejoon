@@ -165,7 +165,7 @@ def lastStoneWeight(stones: List[int]) -> int:
 매 라운드마다 배열을 정렬한 뒤 가장 큰 두 값을 꺼내는 방법도 있습니다. 입력 크기가 작다면 구현이 직관적이지만, 돌이 남아 있는 동안 정렬을 반복하므로 힙 방식보다 불필요한 정렬 작업이 많습니다.
 
 ```python
-def lastStoneWeight_sorting(stones: List[int]) -> int:
+def lastStoneWeight_sorting(stones: list[int]) -> int:
     remaining = stones[:]
 
     while len(remaining) > 1:
