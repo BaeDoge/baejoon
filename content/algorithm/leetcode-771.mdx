@@ -5,6 +5,87 @@ summary: "보석 종류와 보유한 돌을 비교해 보석에 해당하는 돌
 tag: "Algorithm"
 ---
 
+{/* ALGORITHM_TESTS
+{
+  "solutions": [
+    {
+      "section": "풀이",
+      "block_index": 0,
+      "entrypoint": "numJewelsInStones",
+      "cases": [
+        {
+          "args": [
+            "aA",
+            "aAAbbbb"
+          ],
+          "expected": 3,
+          "source_example": true
+        },
+        {
+          "args": [
+            "z",
+            "ZZ"
+          ],
+          "expected": 0,
+          "source_example": true
+        },
+        {
+          "args": [
+            "abc",
+            ""
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            "a",
+            "aaaa"
+          ],
+          "expected": 4
+        }
+      ]
+    },
+    {
+      "section": "다른 풀이 방법",
+      "block_index": 0,
+      "entrypoint": "numJewelsInStones_count",
+      "cases": [
+        {
+          "args": [
+            "aA",
+            "aAAbbbb"
+          ],
+          "expected": 3,
+          "source_example": true
+        },
+        {
+          "args": [
+            "z",
+            "ZZ"
+          ],
+          "expected": 0,
+          "source_example": true
+        },
+        {
+          "args": [
+            "abc",
+            ""
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            "a",
+            "aaaa"
+          ],
+          "expected": 4
+        }
+      ]
+    }
+  ]
+}
+*/}
+
 ## 문제
 
 보석의 종류를 나타내는 문자열 `jewels`와 가지고 있는 돌을 나타내는 문자열 `stones`가 주어집니다. `stones`의 각 문자는 돌 하나를 의미하며, 그중 `jewels`에 포함된 문자가 몇 개인지 세어 반환해야 합니다.
