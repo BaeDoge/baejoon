@@ -5,6 +5,115 @@ summary: "매 라운드에서 가장 무거운 두 돌을 선택하는 과정을
 tag: "Algorithm"
 ---
 
+{/* ALGORITHM_TESTS
+{
+  "solutions": [
+    {
+      "section": "풀이",
+      "block_index": 0,
+      "entrypoint": "lastStoneWeight",
+      "cases": [
+        {
+          "args": [
+            [
+              2,
+              7,
+              4,
+              1,
+              8,
+              1
+            ]
+          ],
+          "expected": 1,
+          "source_example": true
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": 1
+        },
+        {
+          "args": [
+            [
+              2,
+              2
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            [
+              1,
+              3,
+              1
+            ]
+          ],
+          "expected": 1
+        },
+        {
+          "args": [
+            []
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "section": "다른 풀이 방법",
+      "block_index": 0,
+      "entrypoint": "lastStoneWeight_sorting",
+      "cases": [
+        {
+          "args": [
+            [
+              2,
+              7,
+              4,
+              1,
+              8,
+              1
+            ]
+          ],
+          "expected": 1,
+          "source_example": true
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": 1
+        },
+        {
+          "args": [
+            [
+              2,
+              2
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            [
+              1,
+              3,
+              1
+            ]
+          ],
+          "expected": 1
+        }
+      ]
+    }
+  ]
+}
+*/}
+
 ## 문제
 
 정수 배열 `stones`가 주어집니다. 매 턴마다 가장 무거운 두 돌을 골라 충돌시키며, 두 무게가 같으면 모두 사라지고 다르면 무게 차이만큼의 돌이 남습니다. 돌이 하나만 남거나 모두 사라졌을 때 남은 돌의 무게를 반환하는 문제입니다.
@@ -56,7 +165,7 @@ def lastStoneWeight(stones: List[int]) -> int:
 매 라운드마다 배열을 정렬한 뒤 가장 큰 두 값을 꺼내는 방법도 있습니다. 입력 크기가 작다면 구현이 직관적이지만, 돌이 남아 있는 동안 정렬을 반복하므로 힙 방식보다 불필요한 정렬 작업이 많습니다.
 
 ```python
-def lastStoneWeight_sorting(stones: List[int]) -> int:
+def lastStoneWeight_sorting(stones: list[int]) -> int:
     remaining = stones[:]
 
     while len(remaining) > 1:
