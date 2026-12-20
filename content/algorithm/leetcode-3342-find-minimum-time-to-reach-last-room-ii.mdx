@@ -5,6 +5,87 @@ summary: "이동 비용이 1초와 2초로 교대하는 그리드 최단 경로 
 tag: "Algorithm"
 ---
 
+{/* ALGORITHM_TESTS
+{
+  "solutions": [
+    {
+      "section": "풀이",
+      "block_index": 0,
+      "entrypoint": "Solution.minTimeToReach",
+      "cases": [
+        {
+          "args": [
+            [
+              [
+                0,
+                4
+              ],
+              [
+                4,
+                4
+              ]
+            ]
+          ],
+          "expected": 7,
+          "source_example": true
+        },
+        {
+          "args": [
+            [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "expected": 6,
+          "source_example": true
+        },
+        {
+          "args": [
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ]
+            ]
+          ],
+          "expected": 4,
+          "source_example": true
+        },
+        {
+          "args": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "expected": 3
+        }
+      ]
+    }
+  ]
+}
+*/}
+
 ## 문제
 
 `n x m` 크기의 던전 그리드에서 각 방 `(i, j)`에는 해당 방으로 이동하기 시작할 수 있는 최소 시간 `moveTime[i][j]`가 주어집니다. `(0, 0)` 지점에서 시간 `t = 0`에 출발하여 인접한 상하좌우 방으로 이동합니다. 이동 비용은 첫 번째 이동이 1초, 두 번째 이동이 2초로 진행되며 이후 매번 1초와 2초가 교대로 소모됩니다. `(n - 1, m - 1)` 지점에 도달하는 최소 시간을 반환해야 합니다. 제약 조건으로 행과 열의 크기는 각각 2 이상 750 이하이며, `moveTime`의 값은 0 이상 `10^9` 이하입니다.
