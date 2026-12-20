@@ -1,5 +1,7 @@
 # Baejoon — 함께 공부합시다
 
+[한국어 문서](README.ko.md)
+
 A technical learning blog for recording development problems, practical solutions, algorithm exercises, paper reviews, and open-source projects.
 
 ![Baejoon technical learning blog](public/readme/main.png)
@@ -23,7 +25,8 @@ A technical learning blog for recording development problems, practical solution
 ![Troubleshooting article](public/readme/troubleshooting-article.png)
 
 </details>
-- **Live site:** https://baejoon.vercel.app
+
+- **Live site:** https://www.baejoon.com
 - **Content:** Algorithms, troubleshooting, paper reviews, and open-source analysis
 - **Deployment:** Vercel
 
@@ -34,16 +37,17 @@ A technical learning blog for recording development problems, practical solution
 - Search, related articles, and estimated reading time
 - Code examples and visual components for practical explanations
 - SEO metadata, canonical URLs, sitemap, robots.txt, and structured article data
-- Dedicated error-message hub that groups troubleshooting articles by exception and searches article content, not only titles.
-- Daily algorithm challenge and browser-based Python playground for interactive practice.
-- Community guestbook and article reactions, with a small moderation and rate-limit surface.
-- Korean and English routes with language-aware metadata and article links.
+- Dedicated error-message hub that groups troubleshooting articles by exception and searches article content, not only titles
+- Daily algorithm challenge and browser-based Python playground for interactive practice
+- Community guestbook and article reactions, with a small moderation and rate-limit surface
+- Korean and English routes with language-aware metadata and article links
+- GitHub Actions checks for article-category consistency and executable algorithm test manifests
 
 ## Architecture
 
 ![Content and deployment architecture](docs/diagrams/content-platform-architecture.svg)
 
-The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and executes supported algorithm examples before Vercel deployment. The guestbook API and article reaction components provide lightweight community interaction.
+The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). Vercel builds preview deployments for proposed changes and deploys the production site from the configured production branch. The guestbook API and article reaction components provide lightweight community interaction.
 
 ## Technology
 
@@ -52,6 +56,7 @@ The site reads MDX articles from category-specific content directories and rende
 - MDX and Markdown
 - CSS
 - Vercel
+- GitHub Actions
 
 ## Run locally
 
@@ -78,7 +83,22 @@ Add an MDX file to the matching content directory:
       paper/
       opensource/
 
-Use the frontmatter fields supported by the existing articles, including title, summary, date, and category metadata. Keep code examples reproducible and include links to original documentation, papers, or repositories where appropriate.
+The English version uses the matching category under `content/en/`. Use the frontmatter fields supported by the application:
+
+```yaml
+---
+title: "[코딩테스트] 예시 알고리즘"
+publishedAt: "2026-12-20"
+summary: "문제와 핵심 풀이를 간략히 설명합니다."
+tag: "Algorithm"
+---
+```
+
+The category is determined by the content directory and checked against the title/tag conventions. The application also supports optional fields such as `updatedAt`, `coverImage`, and `draft`.
+
+For algorithm articles, add an `ALGORITHM_TESTS` manifest before the first article section. The GitHub Actions workflow runs supported code blocks against the shared algorithm runtime checker. Include representative examples and edge cases, and keep each manifest entry aligned with the corresponding code block and function name.
+
+Keep code examples reproducible and include links to original documentation, papers, or repositories where appropriate.
 
 ## Content and editorial approach
 
