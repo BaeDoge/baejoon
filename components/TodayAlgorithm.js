@@ -44,7 +44,7 @@ export default function TodayAlgorithm() {
 
   return (
     <section className="today-algorithm" aria-labelledby="today-algorithm-title">
-      <div className="today-algorithm-top"><div><span className="eyebrow">DAILY CHALLENGE</span><h2 id="today-algorithm-title">오늘의 알고리즘</h2><p>오늘의 문제를 읽고, 한 번 직접 풀어보세요.</p></div><span className="today-badge">TODAY'S PICK</span></div>
+      <div className="today-algorithm-top"><div><span className="eyebrow">DAILY CHALLENGE</span><h2 id="today-algorithm-title">오늘의 알고리즘</h2><p>오늘의 문제를 읽고, 한 번 직접 풀어보세요.</p></div><span className="today-badge">TODAY&apos;S PICK</span></div>
       <article className="today-problem-card">
         <div className="today-problem-meta"><span>알고리즘</span><span>{post.publishedAt}</span></div>
         <h3>{post.title}</h3>
