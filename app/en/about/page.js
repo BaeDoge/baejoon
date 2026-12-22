@@ -1,6 +1,12 @@
 export const metadata = {
   title: 'About Seungho Bae and baejoon',
-  description: 'Meet Seungho Bae and learn about the story and purpose behind baejoon.',
+  description: 'Meet Seungho Bae and learn about the purpose and editorial approach behind baejoon.',
+  openGraph: {
+    type: 'website',
+    title: 'About baejoon | Learn, understand, and share',
+    description: 'The story behind baejoon and how its technical learning notes are researched and reviewed.',
+  },
+  twitter: { card: 'summary_large_image', title: 'About baejoon', description: 'The story and editorial approach behind baejoon.' },
   alternates: { canonical: '/en/about', languages: { ko: '/about', en: '/en/about' } },
 };
 
@@ -37,11 +43,23 @@ export default function EnglishAboutPage() {
         <li><strong>Open-source analysis:</strong> architecture and implementation explained through real repositories and source code</li>
       </ul>
 
-      <h2>How I approach these notes</h2>
+      <h2>How these notes are checked</h2>
       <p>
-        I aim to go beyond summaries and explain why a result occurs. Code examples should be checked
-        for reproducibility and edge cases, external references should be credited, and details that
-        depend on versions or environments should be presented with those conditions.
+        Algorithm articles that include an <code>ALGORITHM_TESTS</code> manifest are run by GitHub
+        Actions through the shared algorithm runtime validator. This applies only to supported code
+        blocks referenced by those manifests; it does not mean every algorithm article or every
+        example in other categories is automatically executed in CI.
+      </p>
+      <p>
+        Troubleshooting and open-source articles are researched against documentation, repositories,
+        and relevant discussions. Code snippets may be excerpts or simplified examples, and are not
+        all covered by automated tests. Version-specific behaviour and reproduction conditions should
+        be stated in the article where relevant.
+      </p>
+      <p>
+        AI tools are used as assistants for research, outlining, and drafting. Sources and technical
+        details are reviewed against the cited material, and the author remains responsible for the
+        final explanation and corrections.
       </p>
       <p>
         No article is perfect, but I will correct mistakes and improve explanations as I find better
