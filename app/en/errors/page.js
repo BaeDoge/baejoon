@@ -8,6 +8,16 @@ export const metadata = {
   robots: getAllPosts('en').some((post) => post.category === 'troubleshooting')
     ? { index: true, follow: true }
     : { index: false, follow: true },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: 'baejoon',
+    title: 'Search Error Messages and Troubleshooting Guides | baejoon',
+    description: 'Search exact error messages and browse troubleshooting articles by exception type.',
+    url: '/en/errors',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Search Error Messages and Troubleshooting Guides | baejoon' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'Search Error Messages and Troubleshooting Guides | baejoon', description: 'Search exact error messages and browse troubleshooting articles by exception type.', images: ['/opengraph-image'] },
   alternates: { canonical: '/en/errors', languages: { ko: '/errors', en: '/en/errors' } },
 };
 
