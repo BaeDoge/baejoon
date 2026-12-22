@@ -1,0 +1,64 @@
+---
+title: "[Troubleshooting] Docker Nginx Static File Missing and Load Failure"
+publishedAt: "2026-12-22"
+summary: "Load failure and resolution procedure caused by Vue.js static assets not mapping to the default Nginx path in a multi-stage build environment."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When building a Vue.js application with Docker and running it in an Nginx container, the browser displays a blank page. Checking the Nginx error logs shows a message indicating that the `/usr/share/nginx/html/vue-ims/js/chunk-vendors...js` file does not exist. Even when directly browsing the `/usr/share/nginx` directory inside the container, the built static files are not visible, which may lead to the mistaken assumption that the `COPY` command was not applied.
+```dockerfile
+FROM node:lts-alpine as build-stage
+WORKDIR /app
+COPY package*.json .env ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM nginx:stable-alpine as production-stage
+COPY --from=build-stage /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+```text
+2023/01/06 07:00:03 [error] 30#30: *1 open() "/usr/share/nginx/html/vue-ims/js/chunk-vendors.97986597.js" failed (2: No such file or directory), client: 172.17.0.1, server: localhost, request: "GET /vue-ims/js/chunk-vendors.97986597.js HTTP/1.1", host: "localhost:8080", referrer: "http://localhost:8080/"
+```
+
+## Cause
+
+This occurs because the configuration of the default Nginx image does not match the structure of the Vue.js build artifacts. During the build, Vue.js may create subdirectory structures or change path bases, causing the default `root` directive to fail to point accurately to the actual file locations. Additionally, if the verification step is skipped during the multi-stage build process to confirm that the `COPY --from` path was correctly copied to the container filesystem, Nginx will fail to locate the static assets at the specified path, resulting in a 404 error.
+
+## Solution
+
+You must create an `nginx.conf` configuration file directly to explicitly define the root path and handle SPA routing. Use the `root` directive to fix the base path for file lookups, and add the `try_files` directive to support Vue Router's history mode.
+```nginx
+events {
+    worker_connections 1024;
+}
+http {
+  server {
+    listen 80;
+    server_name localhost;
+
+    location / {
+        root /usr/share/nginx/html;
+        index index.html index.htm;
+        try_files $uri $uri/ /index.html;
+    }
+  }
+}
+```
+Mounting this configuration via a Docker volume or overwriting the container's default settings during image build will allow the static files to load correctly.
+
+## Alternative Solutions
+
+You can adjust the target path of the `COPY` command in the Dockerfile to match the build artifact structure. Using a wildcard like `COPY --from=build-stage /app/dist/* /usr/share/nginx/html/` prevents subfolder creation, or you can specify the build base path as the root in the Vue.js configuration file. This method works with the default structure alone without applying a separate configuration file, though modifying `nginx.conf` may still be necessary to handle SPA routing.
+
+## Additional Notes
+
+During multi-stage builds, each stage's filesystem is isolated, so it is important to verify beforehand that the `COPY --from` path matches the actual artifact location. The Nginx Alpine image has minimal default settings, so applying an explicit configuration file is recommended for static web servers or SPA deployments. Checking for the existence of the target files using the `RUN ls -la /app/dist` command during the Docker build process can help identify path mismatch issues early.
+
+## Sources
+
+- StackOverflow: [Nginx can't load /usr/share/nginx/html/ files are missing](https://stackoverflow.com/questions/75028042/nginx-cant-load-usr-share-nginx-html-files-are-missing) — Author: existentia(question), existentia(answer) (CC BY-SA)
