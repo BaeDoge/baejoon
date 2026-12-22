@@ -365,3 +365,39 @@
 .prose .mdx-spoiler-content{padding:2px 15px 13px;border-top:1px solid #edf2eb;color:#617061;font-size:12px;line-height:1.8}
 .prose .mdx-spoiler-content>:first-child{margin-top:10px}
 .prose .mdx-spoiler-content>:last-child{margin-bottom:0}
+
+
+/* Daily algorithm progress and local study streak */
+.today-progress{margin-top:18px;padding:20px 22px;border:1px solid var(--line);border-radius:15px;background:#fff}
+.today-progress-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.today-progress-head h3{margin:6px 0 3px;font-size:17px;letter-spacing:-.5px}
+.today-progress-head p{margin:0;color:#849087;font-size:11px}
+.today-progress-stats{display:flex;gap:15px;flex:0 0 auto}
+.today-progress-stats span{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.today-progress-stats strong{color:#385e3c;font:700 17px var(--mono)}
+.today-progress-stats small{color:#939d94;font-size:9px}
+.today-progress-filters{display:flex;gap:10px;margin:16px 0 7px}
+.today-progress-filters label{display:flex;align-items:center;gap:8px;min-width:0;color:#718074;font-size:10px}
+.today-progress-filters select{max-width:190px;padding:7px 25px 7px 9px;border:1px solid #e1e8e0;border-radius:7px;background:#fbfdfb;color:#49594d;font-size:10px}
+.today-progress-filters select:disabled{color:#9da69f;background:#f7f9f6}
+.today-progress-list{display:flex;flex-direction:column}
+.today-progress-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid #edf1ec}
+.today-progress-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.today-progress-row-main>a{color:#38493c;font-size:11px;font-weight:750;line-height:1.55}
+.today-progress-row-main>span{color:#8a958b;font:9px var(--mono);overflow-wrap:anywhere}
+.today-progress-row.is-solved .today-progress-row-main>a{text-decoration:line-through;color:#819181}
+.today-progress-row-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.today-progress-row-actions>a{color:#66835e;font-size:9px}
+.today-progress-row-actions button{padding:6px 9px;border:1px solid #dfe8dc;border-radius:7px;background:#fff;color:#56794e;font-size:9px;font-weight:700;cursor:pointer}
+.today-progress-row-actions button[aria-pressed="true"]{border-color:#cfe4c4;background:#f0f8eb;color:#456f3c}
+.today-progress-row-actions button:disabled{opacity:.45;cursor:default}
+.today-progress-empty{margin:0;padding:16px 0;color:#879187;font-size:11px}
+@media(max-width:600px){
+  .today-progress{padding:16px}
+  .today-progress-head{flex-direction:column}
+  .today-progress-stats{width:100%;justify-content:flex-start}
+  .today-progress-stats span{align-items:flex-start}
+  .today-progress-filters{flex-wrap:wrap}
+  .today-progress-row{align-items:flex-start;flex-direction:column}
+  .today-progress-row-actions{width:100%;justify-content:flex-end}
+}
