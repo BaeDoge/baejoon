@@ -5,7 +5,6 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
-import PythonPlayground from '@/components/PythonPlayground';
 import ArticlePre from '@/components/ArticlePre';
 import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
 import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd } from '@/components/ArticleBlocks';
@@ -142,7 +141,7 @@ export default async function EnglishArticlePage({ params }) {
         </aside>}
         {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
-      {hasCodePlayground && <aside className="article-sidebar"><PythonPlayground title={post.title} locale="en" /><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
+      {hasCodePlayground && <aside className="article-sidebar"><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
     </div>
     <AdSlot className="ad-article-bottom" />
     <section className="related-section">
