@@ -1,0 +1,60 @@
+---
+title: "[Troubleshooting] PyTorch Loss Function Dtype Mismatch Error"
+publishedAt: "2026-12-22"
+summary: "This document outlines the cause and resolution for a type mismatch error that occurs when passing float-type target labels to classification loss functions."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When calling classification loss functions like `nn.NLLLoss` or `nn.CrossEntropyLoss` in PyTorch, execution halts if the input image tensor processes normally but the target label tensor remains as `float`. This triggers a `RuntimeError: expected scalar type Long but found Float` exception, preventing backpropagation during the model's forward pass and loss calculation steps. The following code is a minimal reproducible example.
+
+```python
+import torch
+import torch.nn as nn
+
+X = torch.tensor([[1, 2, 0], [1, 0, 1]]).float()
+y = torch.tensor([1, 2]).float()
+
+criterion = nn.CrossEntropyLoss()
+loss = criterion(X, y)
+```
+
+```text
+RuntimeError: expected scalar type Long but found Float
+```
+
+## Cause
+
+PyTorch's classification loss functions require integer-type tensors (`LongTensor`) representing class indices as targets. If labels are not explicitly converted to integers during data loading or tensor initialization and remain as `float`, floating-point data is passed to kernel operations expecting integer arrays inside the loss function, causing a type mismatch.
+
+## Solution
+
+You must explicitly convert the target label tensor to an integer type. Applying the `.type(torch.LongTensor)` or `.long()` method to the training label tensor aligns it with the loss function's expected type and resolves the error. Preprocessing the conversion outside the model training loop is more efficient.
+
+```python
+import torch
+import torch.nn as nn
+
+y = torch.tensor([1, 2]).float()
+y = y.type(torch.LongTensor)
+
+X = torch.tensor([[1, 2, 0], [1, 0, 1]]).float()
+criterion = nn.CrossEntropyLoss()
+loss = criterion(X, y)
+print(loss)
+```
+
+## Alternative Solutions
+
+If the data types for the input data tensor and target labels are swapped, cross-convert them to match the function's expected types. For example, if the input data is passed as integers causing a `log_softmax` related error, convert the input tensor using `double()` or `float()`. Additionally, when using regression loss functions like `nn.MSELoss`, explicitly specify `dtype=torch.float32` for the target tensor to meet floating-point operation requirements.
+
+## Additional Notes
+
+PyTorch defines nine tensor data types each for CPU and GPU environments, making type selection appropriate to the data nature essential. It is standard practice to use integer types (`torch.long`) for classification targets and floating-point types (`torch.float32`) for regression targets. Managing data types consistently when creating data loaders or initializing tensors improves memory efficiency and prevents calculation errors.
+
+## Sources
+
+- StackOverflow: [RuntimeError: expected scalar type Long but found Float](https://stackoverflow.com/questions/60440292/runtimeerror-expected-scalar-type-long-but-found-float) — Author: user12975267(question), Nicolas Gervais(answer) (CC BY-SA)
+- Tistory: [RuntimeError: expected scalar type Long but found Float / RuntimeError: "log_softmax_lastdim_kernel_impl" not implemented for 'Long' 해결](https://jimmy-ai.tistory.com/313) — Author: 지미뉴트론 개발일기
+- Tistory: [RuntimeError: Found dtype Double but expected Float](https://seongsu-minki.tistory.com/71) — Author: 안농
