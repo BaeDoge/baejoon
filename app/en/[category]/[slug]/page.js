@@ -7,11 +7,12 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
 import PythonPlayground from '@/components/PythonPlayground';
 import ArticlePre from '@/components/ArticlePre';
+import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
 import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd } from '@/components/ArticleBlocks';
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
-const mdxComponents = { pre: ArticlePre, Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
+const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
 
 export function generateStaticParams() {
   return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
@@ -69,6 +70,38 @@ function ArticleJsonLd({ post }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
 }
 
+function getArticleMdxComponents(post) {
+  const runners = new Map(
+    (post.category === 'algorithm' ? getAlgorithmRunnableBlocks(post.content) : [])
+      .map((runner) => [runner.pythonBlockIndex, runner])
+  );
+  let pythonBlockIndex = 0;
+
+  return {
+    ...mdxComponents,
+    pre: (props) => {
+      const code = Array.isArray(props.children) ? props.children[0] : props.children;
+      const className = code?.props?.className || '';
+      const isPython = className.split(/\\s+/).some((name) =>
+        ['language-python', 'language-python3', 'language-py'].includes(name)
+      );
+      const currentIndex = isPython ? pythonBlockIndex++ : undefined;
+      const runner = currentIndex === undefined ? null : runners.get(currentIndex);
+
+      return (
+        <ArticlePre
+          {...props}
+          pythonRunnerCode={runner?.initialCode}
+          pythonBlockIndex={runner ? currentIndex : undefined}
+          articleSlug={post.slug}
+          articleTitle={post.title}
+          locale="en"
+        />
+      );
+    },
+  };
+}
+
 export default async function EnglishArticlePage({ params }) {
   const { category, slug } = await params;
   if (!EN_CATEGORIES[category]) notFound();
@@ -86,6 +119,7 @@ export default async function EnglishArticlePage({ params }) {
 
   const related = getRelatedPosts(post, 3, 'en');
   const hasCodePlayground = post.category === 'algorithm';
+  const articleMdxComponents = getArticleMdxComponents(post);
   return <>
     <ArticleJsonLd post={post} />
     <div className="article-breadcrumb"><Link href="/en">Home</Link><span>/</span><Link href={`/en/category/${category}`}>{EN_CATEGORIES[category].label}</Link><span>/</span><span>{post.title}</span></div>
@@ -100,7 +134,7 @@ export default async function EnglishArticlePage({ params }) {
     <AdSlot className="ad-article-top" />
     <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
       <article className="prose">
-        <MDXRemote source={post.content} options={mdxOptions} components={mdxComponents} />
+        <MDXRemote source={post.content} options={mdxOptions} components={articleMdxComponents} />
         {post.contentLicense && <aside className="article-license-note">
           <strong>Third-party content licence</strong>
           <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
