@@ -11,7 +11,7 @@ import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Ter
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
-const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
+const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
 export function generateStaticParams() {
   return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
