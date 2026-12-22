@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import HtmlLanguage from '@/components/HtmlLanguage';
 import { getAllPosts, getSiteUrl } from '@/lib/posts';
 
+// Keep public metadata in sync with the site's branded share image and RSS feed.
 const siteTitle = 'baejoon | 함께 공부하는 개발 기술 기록';
 const siteDescription = '알고리즘, 개발 트러블슈팅, 논문과 오픈소스 분석을 기록하고 검증 범위를 투명하게 공유합니다.';
 

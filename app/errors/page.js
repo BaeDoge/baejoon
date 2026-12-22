@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import SearchBox from '@/components/SearchBox';
+import ErrorMessageSearch from '@/components/ErrorMessageSearch';
+import { buildErrorSearchIndex } from '@/lib/error-search';
 import { getAllPosts, getTroubleshootingErrorGroups } from '@/lib/posts';
 
 export const metadata = {
@@ -20,7 +21,7 @@ export const metadata = {
 
 export default function ErrorHubPage() {
   const posts = getAllPosts().filter((post) => post.category === 'troubleshooting');
-  const searchPosts = posts.map(({ content, ...post }) => post);
+  const searchIndex = buildErrorSearchIndex(posts);
   const { groups, otherPosts, totalPosts } = getTroubleshootingErrorGroups('ko');
 
   return (
@@ -29,7 +30,7 @@ export default function ErrorHubPage() {
         <span className="eyebrow">TROUBLESHOOTING / ERROR GUIDE</span>
         <h1>오류 메시지로<br /><span>해결 방법 찾기</span></h1>
         <p>에러 이름이나 오류 메시지를 그대로 검색해 보세요. 본문에 등장하는 예외 메시지까지 찾아 관련 원인과 해결 방법을 연결합니다.</p>
-        <div className="error-hub-search"><SearchBox posts={searchPosts} /></div>
+        <div className="error-hub-search"><ErrorMessageSearch index={searchIndex} locale="ko" /></div>
         <div className="error-hub-meta"><span>{totalPosts}개의 트러블슈팅 글</span><span>오류 유형별로 정리한 지식 허브</span></div>
       </section>
 
@@ -37,7 +38,7 @@ export default function ErrorHubPage() {
         <h2>검색할 때는 이렇게 해보세요</h2>
         <ol>
           <li><strong>오류 이름부터 검색</strong><span>예: ModuleNotFoundError, IndexError</span></li>
-          <li><strong>가능하면 메시지 전문 입력</strong><span>예: No module named 'pandas'</span></li>
+          <li><strong>가능하면 메시지 전문 입력</strong><span>예: No module named &apos;pandas&apos;</span></li>
           <li><strong>검색 결과에서 실행 환경 확인</strong><span>Python 버전, 운영체제, 설치 방식이 같은지 살펴보세요.</span></li>
         </ol>
       </section>

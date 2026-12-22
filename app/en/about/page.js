@@ -47,27 +47,23 @@ export default function EnglishAboutPage() {
         <li><strong>Open-source analysis:</strong> architecture and implementation explained through real repositories and source code</li>
       </ul>
 
-      <h2>How these notes are checked</h2>
+      <h2>Article writing and review</h2>
       <p>
-        Algorithm articles that include an <code>ALGORITHM_TESTS</code> manifest are run by GitHub
-        Actions through the shared algorithm runtime validator. This applies only to supported code
-        blocks referenced by those manifests; it does not mean every algorithm article or every
-        example in other categories is automatically executed in CI.
+        Automated tools and AI support topic discovery, source collection, and first-draft preparation.
+        Before publication, the author checks the cited sources, key claims, figures, code, and applicable
+        versions, then edits the explanation and structure.
       </p>
       <p>
-        Troubleshooting and open-source articles are researched against documentation, repositories,
-        and relevant discussions. Code snippets may be excerpts or simplified examples, and are not
-        all covered by automated tests. Version-specific behaviour and reproduction conditions should
-        be stated in the article where relevant.
+        Algorithm articles include test manifests for their solutions, with official examples and edge
+        cases. Supported Python snippets referenced by those manifests are executed in GitHub Actions.
+        Troubleshooting articles are reviewed for exception types, reproduction conditions, environment
+        details, and consistency between the diagnosis and proposed fix. Paper and open-source articles
+        are checked against the paper, official documentation, repository structure, and implementation.
       </p>
       <p>
-        AI tools are used as assistants for research, outlining, and drafting. Sources and technical
-        details are reviewed against the cited material, and the author remains responsible for the
-        final explanation and corrections.
-      </p>
-      <p>
-        No article is perfect, but I will correct mistakes and improve explanations as I find better
-        information. I hope this becomes a place where we can keep learning together.
+        Draft generation and editorial review are separate stages. Source evidence, technical explanations,
+        execution results, and article structure are checked before publication, and later updates follow
+        the same review process.
       </p>
     </section>
   );

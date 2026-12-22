@@ -98,6 +98,7 @@ export default function SearchBox({ posts = [], englishPosts, compact = false })
           onChange={(event) => setQuery(event.target.value)}
           placeholder={labels.placeholder}
           autoComplete="off"
+          role="combobox"
           aria-expanded={Boolean(query.trim())}
           aria-controls={compact ? 'search-results-header' : 'search-results-home'}
           aria-autocomplete="list"

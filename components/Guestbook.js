@@ -30,7 +30,11 @@ export default function Guestbook() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { loadMessages(); }, [loadMessages]);
+  useEffect(() => {
+    // This effect synchronizes the component with the remote guestbook API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadMessages();
+  }, [loadMessages]);
 
   async function submitMessage(event) {
     event.preventDefault();

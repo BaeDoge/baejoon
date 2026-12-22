@@ -5,13 +5,13 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
-import PythonPlayground from '@/components/PythonPlayground';
 import ArticlePre from '@/components/ArticlePre';
-import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd } from '@/components/ArticleBlocks';
-import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl } from '@/lib/posts';
+import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
+import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler } from '@/components/ArticleBlocks';
+import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
-const mdxComponents = { pre: ArticlePre, Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
+const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
 export function generateStaticParams() {
   return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
@@ -69,6 +69,38 @@ function ArticleJsonLd({ post }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
 }
 
+function getArticleMdxComponents(post) {
+  const runners = new Map(
+    (post.category === 'algorithm' ? getAlgorithmRunnableBlocks(post.content) : [])
+      .map((runner) => [runner.pythonBlockIndex, runner])
+  );
+  let pythonBlockIndex = 0;
+
+  return {
+    ...mdxComponents,
+    pre: (props) => {
+      const code = Array.isArray(props.children) ? props.children[0] : props.children;
+      const className = code?.props?.className || '';
+      const isPython = className.split(/\\s+/).some((name) =>
+        ['language-python', 'language-python3', 'language-py'].includes(name)
+      );
+      const currentIndex = isPython ? pythonBlockIndex++ : undefined;
+      const runner = currentIndex === undefined ? null : runners.get(currentIndex);
+
+      return (
+        <ArticlePre
+          {...props}
+          pythonRunnerCode={runner?.initialCode}
+          pythonBlockIndex={runner ? currentIndex : undefined}
+          articleSlug={post.slug}
+          articleTitle={post.title}
+          locale="en"
+        />
+      );
+    },
+  };
+}
+
 export default async function EnglishArticlePage({ params }) {
   const { category, slug } = await params;
   if (!EN_CATEGORIES[category]) notFound();
@@ -86,6 +118,8 @@ export default async function EnglishArticlePage({ params }) {
 
   const related = getRelatedPosts(post, 3, 'en');
   const hasCodePlayground = post.category === 'algorithm';
+  const freshness = getArticleFreshness(post);
+  const articleMdxComponents = getArticleMdxComponents(post);
   return <>
     <ArticleJsonLd post={post} />
     <div className="article-breadcrumb"><Link href="/en">Home</Link><span>/</span><Link href={`/en/category/${category}`}>{EN_CATEGORIES[category].label}</Link><span>/</span><span>{post.title}</span></div>
@@ -95,12 +129,16 @@ export default async function EnglishArticlePage({ params }) {
       {(post.appliesTo || post.reviewedAt) && <div className="post-meta article-context">
         {post.appliesTo && <span>Applies to: {post.appliesTo}</span>}
         {post.reviewedAt && <span>Reviewed: {post.reviewedAt}</span>}
-      </div>
+      </div>}
     </header>
     <AdSlot className="ad-article-top" />
     <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
       <article className="prose">
-        <MDXRemote source={post.content} options={mdxOptions} components={mdxComponents} />
+        {freshness.hasNotice && <Callout type="warning" title="Review this environment">
+          {freshness.versionEnded && <p>Support for the applicable environment has ended{freshness.supportEndDate ? ` (end date: ${freshness.supportEndDate})` : ''}. Check a supported replacement before using it in a current deployment.</p>}
+          {freshness.reviewOverdue && <p>More than 12 months have passed since the last review. Recheck the applicable version and current documentation.</p>}
+        </Callout>}
+        <MDXRemote source={post.content} options={mdxOptions} components={articleMdxComponents} />
         {post.contentLicense && <aside className="article-license-note">
           <strong>Third-party content licence</strong>
           <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
@@ -108,7 +146,7 @@ export default async function EnglishArticlePage({ params }) {
         </aside>}
         {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
-      {hasCodePlayground && <aside className="article-sidebar"><PythonPlayground title={post.title} locale="en" /><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
+      {hasCodePlayground && <aside className="article-sidebar"><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
     </div>
     <AdSlot className="ad-article-bottom" />
     <section className="related-section">
