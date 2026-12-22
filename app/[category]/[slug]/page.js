@@ -16,7 +16,7 @@ import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostT
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
 const mdxComponents = {
   Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel,
-  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd,
+  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
 };
 
 export async function generateStaticParams() {
