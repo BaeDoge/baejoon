@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 const DEFAULT_CODE = 'cookies = [1, 3, 2]\ncookies.sort()\nprint(cookies)';
 const PYTHON_COMPLETIONS = [
@@ -14,20 +14,49 @@ const PYTHON_COMPLETIONS = [
 let sharedWorker = null;
 const workerSubscribers = new Set();
 let sharedExecutionTimeout = null;
+let activeRunClientId = null;
+const sharedRunQueue = [];
+
+function dispatchNextSharedRun() {
+  if (activeRunClientId || !sharedRunQueue.length) return;
+  const next = sharedRunQueue.shift();
+  activeRunClientId = next.clientId;
+  getSharedWorker().postMessage({ type: 'run', code: next.code, clientId: next.clientId });
+}
+
+function finishSharedRun(clientId) {
+  if (!clientId || activeRunClientId !== clientId) return;
+  if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
+  sharedExecutionTimeout = null;
+  activeRunClientId = null;
+  Promise.resolve().then(dispatchNextSharedRun);
+}
+
+function queueSharedRun(clientId, code) {
+  sharedRunQueue.push({ clientId, code });
+  dispatchNextSharedRun();
+}
 
 function getSharedWorker() {
   if (!sharedWorker) {
     sharedWorker = new Worker('/python-worker.js');
     sharedWorker.onmessage = (event) => {
+      const data = event.data || {};
+      if (data.type === 'result' || data.type === 'fatal') {
+        finishSharedRun(data.clientId);
+      }
       workerSubscribers.forEach((subscriber) => subscriber(event));
     };
     sharedWorker.onerror = () => {
-      const errorEvent = { data: { type: 'fatal', error: 'runtime-load-error' } };
-      workerSubscribers.forEach((subscriber) => subscriber(errorEvent));
+      const clientId = activeRunClientId;
+      const errorEvent = { data: { type: 'fatal', error: 'runtime-load-error', clientId } };
       if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
       sharedExecutionTimeout = null;
+      activeRunClientId = null;
+      workerSubscribers.forEach((subscriber) => subscriber(errorEvent));
       sharedWorker?.terminate();
       sharedWorker = null;
+      Promise.resolve().then(dispatchNextSharedRun);
     };
   }
   return sharedWorker;
@@ -50,6 +79,7 @@ export default function PythonPlayground({
   compact = false,
 }) {
   const isEnglish = locale === 'en';
+  const instanceId = useId();
   const labels = isEnglish ? {
     trigger: 'Run code', triggerHelp: 'Run Python in your browser', dialog: 'Python playground',
     heading: 'Python Playground', intro: 'Code runs directly in your browser.',
@@ -100,6 +130,7 @@ export default function PythonPlayground({
   useEffect(() => {
     const subscriber = (event) => {
       const data = event.data || {};
+      if (data.clientId && data.clientId !== instanceId) return;
       if (data.type === 'loading-runtime') {
         setStatus('loading');
         setOutput(labels.runtimeLoading);
@@ -110,8 +141,10 @@ export default function PythonPlayground({
         if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
         sharedExecutionTimeout = setTimeout(() => {
           terminateSharedWorker();
-          const timeoutEvent = { data: { type: 'fatal', error: labels.timeout } };
+          const timeoutEvent = { data: { type: 'fatal', error: labels.timeout, clientId: instanceId } };
+          activeRunClientId = null;
           workerSubscribers.forEach((listener) => listener(timeoutEvent));
+          Promise.resolve().then(dispatchNextSharedRun);
         }, 5000);
       } else if (data.type === 'result') {
         if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
@@ -130,7 +163,7 @@ export default function PythonPlayground({
     return () => {
       workerSubscribers.delete(subscriber);
     };
-  }, [isEnglish, labels.noOutput, labels.runtimeError, labels.runtimeLoading, labels.timeout]);
+  }, [instanceId, isEnglish, labels.noOutput, labels.runtimeError, labels.runtimeLoading, labels.timeout]);
 
   function updateSuggestions(nextCode, cursor, force = false) {
     const beforeCursor = nextCode.slice(0, cursor);
@@ -246,7 +279,7 @@ export default function PythonPlayground({
     setHasRun(true);
     setOutput(isEnglish ? 'Preparing execution...' : '실행 준비 중...');
     setStatus('loading');
-    getSharedWorker().postMessage({ type: 'run', code });
+    queueSharedRun(instanceId, code);
   }
 
   function resetCode() {
