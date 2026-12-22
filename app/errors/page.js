@@ -37,7 +37,7 @@ export default function ErrorHubPage() {
         <h2>검색할 때는 이렇게 해보세요</h2>
         <ol>
           <li><strong>오류 이름부터 검색</strong><span>예: ModuleNotFoundError, IndexError</span></li>
-          <li><strong>가능하면 메시지 전문 입력</strong><span>예: No module named 'pandas'</span></li>
+          <li><strong>가능하면 메시지 전문 입력</strong><span>예: No module named &apos;pandas&apos;</span></li>
           <li><strong>검색 결과에서 실행 환경 확인</strong><span>Python 버전, 운영체제, 설치 방식이 같은지 살펴보세요.</span></li>
         </ol>
       </section>
