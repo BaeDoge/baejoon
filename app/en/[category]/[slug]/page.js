@@ -7,7 +7,7 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
 import ArticlePre from '@/components/ArticlePre';
 import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
-import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd } from '@/components/ArticleBlocks';
+import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler } from '@/components/ArticleBlocks';
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
