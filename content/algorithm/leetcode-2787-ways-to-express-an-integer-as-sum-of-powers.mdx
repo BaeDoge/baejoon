@@ -1,0 +1,84 @@
+---
+title: "[코딩테스트] LeetCode 2787 Ways to Express an Integer as Sum of Powers"
+publishedAt: "2026-12-22"
+summary: "고유한 양의 정수의 x제곱의 합으로 n을 표현하는 방법의 수를 0/1 배낭 문제로 접근하여 동적 계획법으로 계산합니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Dynamic Programming"
+---
+
+## 문제
+
+두 양의 정수 `n`과 `x`가 주어졌을 때, 서로 다른 양의 정수들의 `x`제곱을 더하여 `n`을 만드는 집합의 개수를 구해야 합니다. 예를 들어 `n = 10`, `x = 2`인 경우 `3^2 + 1^2 = 10`이 유일한 방법이므로 반환값은 `1`입니다. 결과가 매우 클 수 있으므로 `10^9 + 7`로 나눈 나머지를 출력해야 합니다. 제약 조건으로 `n`은 최대 `300`, `x`는 최대 `5`입니다.
+
+## 접근 방법
+
+이 문제는 각 자연수 `i`에 대해 `i^x`를 선택하거나 선택하지 않아서 합이 `n`이 되는 경우의 수를 구하는 문제입니다. 이는 중복 사용이 허용되지 않는 배낭 문제(0/1 Knapsack)와 구조가 동일합니다. `dp[j]`를 합이 `j`가 되는 경우의 수로 정의하고, 가능한 모든 자연수 `i`(`i^x <= n`)를 하나씩 고려하며 `dp` 배열을 뒤에서 앞으로 갱신하면 됩니다. 각 수를 한 번만 사용할 수 있으므로 내쪽 루프를 `n`에서 `i^x`까지 역순으로 순회하는 것이 핵심입니다. 시간 복잡도는 `O(n * n^(1/x))`, 공간 복잡도는 `O(n)`입니다.
+
+> **힌트 1:** 각 자연수 `i`의 `x`제곱(`i^x`)을 무게로 보고, 합이 `n`이 되도록 무게를 채우는 경우의 수를 구하는 문제입니다.
+> **힌트 2:** 중복 사용이 허용되지 않으므로, 각 `i^x`를 한 번씩 처리할 때 `dp` 배열을 `n`부터 `i^x`까지 역순으로 갱신해야 합니다.
+> **풀이 순서:** 1. `dp` 배열을 크기 `n+1`로 초기화하고 `dp[0]`을 `1`로 설정합니다. 2. `i`를 `1`부터 증가시키며 `i^x`가 `n`을 초과할 때까지 반복합니다. 3. 각 `i`에 대해 `j`를 `n`에서 `i^x`까지 역순으로 돌면서 `dp[j]`에 `dp[j - i^x]`를 더합니다. 4. 모든 연산은 `10^9 + 7`로 나눈 나머지를 저장합니다.
+
+## 풀이
+
+`dp` 배열을 사용하여 합이 각 값이 되는 경우의 수를 누적 계산합니다. 가능한 기저 숫자를 `1`부터 증가시키며 해당 숫자의 `x`제곱이 `n`을 초과하지 않을 때까지 반복합니다. 각 단계에서 `dp` 배열을 역순으로 순회하여 중복 선택을 방지하고, 모듈로 연산을 적용하여 결과를 관리합니다.
+
+```python
+class Solution:
+    def numberOfWays(self, n: int, x: int) -> int:
+        MOD = 10**9 + 7
+        dp = [0] * (n + 1)
+        dp[0] = 1
+        
+        i = 1
+        while True:
+            power = i ** x
+            if power > n:
+                break
+            for j in range(n, power - 1, -1):
+                dp[j] = (dp[j] + dp[j - power]) % MOD
+            i += 1
+            
+        return dp[n]
+```
+시간 복잡도는 `O(n * n^(1/x))`입니다. `x`가 `1`일 때 최대 `n`개의 수를 고려하며 각 수마다 `n`번의 갱신이 이루어지므로 `O(n^2)`에 가깝고, `x`가 커질수록 고려하는 수의 개수가 급격히 줄어들어 실행 속도가 빨라집니다. 공간 복잡도는 `O(n)`입니다. `dp` 배열 하나만 사용하므로 추가 메모리 사용이 최소화됩니다.
+
+## 다른 풀이 방법
+
+재귀와 메모이제이션을 활용한 DFS 접근법을 사용할 수 있습니다. 상태 값을 `(current_base, current_sum)`으로 정의하고, 현재 기저의 `x`제곱을 포함하는 경우와 포함하지 않는 경우로 분기합니다. `current_sum`이 `n`과 같으면 `1`을 반환하고, `n`을 초과하거나 남은 용량보다 큰 `x`제곱만 남으면 `0`을 반환합니다. 메모이제이션 테이블을 사용하여 중복 계산을 제거하면 시간 복잡도는 DP와 동일하게 `O(n * n^(1/x))`이 되지만, 재귀 호출 오버헤드로 인해 상수 시간이 더 큽니다. 공간 복잡도는 `O(n * n^(1/x))`입니다.
+
+```python
+class Solution:
+    def numberOfWays(self, n: int, x: int) -> int:
+        MOD = 10**9 + 7
+        memo = {}
+        
+        def dfs(base: int, current_sum: int) -> int:
+            if current_sum == n:
+                return 1
+            if current_sum > n or base ** x > n - current_sum:
+                return 0
+            
+            state = (base, current_sum)
+            if state in memo:
+                return memo[state]
+            
+            # 현재 base^x를 포함하는 경우
+            include = dfs(base + 1, current_sum + base ** x)
+            # 현재 base^x를 포함하지 않는 경우
+            exclude = dfs(base + 1, current_sum)
+            
+            memo[state] = (include + exclude) % MOD
+            return memo[state]
+            
+        return dfs(1, 0)
+```
+
+## 추가 참고사항
+
+`x`가 `1`인 경우 분할 문제(Partition Problem)와 유사한 형태로, 작은 `n` 값에 대해 DP가 매우 효율적으로 동작합니다. 모듈로 연산은 더하는 순간마다 적용해야 정수 오버플로우 문제를 방지할 수 있습니다. 역순 `dp` 갱신은 0/1 배낭 문제의 표준 기법으로, 동일한 원소를 여러 번 선택하는 것을 명시적으로 차단합니다. `n`과 `x`의 제약 조건이 작으므로 재귀 깊이 제한이나 스택 오버플로우를 걱정하지 않고 구현할 수 있습니다.
+
+## 출처
+
+- LeetCode: [LeetCode 2787 - Ways to Express an Integer as Sum of Powers](https://leetcode.com/problems/ways-to-express-an-integer-as-sum-of-powers/)

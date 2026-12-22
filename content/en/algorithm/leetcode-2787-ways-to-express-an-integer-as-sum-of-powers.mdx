@@ -1,0 +1,84 @@
+---
+title: "[Coding Test] LeetCode 2787 Ways to Express an Integer as Sum of Powers"
+publishedAt: "2026-12-22"
+summary: "Calculates the number of ways to express n as a sum of distinct positive integers raised to the power x using 0/1 knapsack dynamic programming."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Dynamic Programming"
+---
+
+## Problem
+
+Given two positive integers `n` and `x`, find the number of sets of distinct positive integers whose `x`th powers sum to `n`. For example, if `n = 10` and `x = 2`, the only valid combination is `3^2 + 1^2 = 10`, so the answer is `1`. Since the result can be very large, output it modulo `10^9 + 7`. Constraints: `n` is at most `300`, and `x` is at most `5`.
+
+## Approach
+
+This problem asks for the number of ways to select or skip each natural number `i` such that the sum of their `x`th powers equals `n`. It shares the same structure as the 0/1 Knapsack problem, where items cannot be reused. Define `dp[j]` as the number of ways to achieve a sum of `j`. Iterate through all valid natural numbers `i` (`i^x <= n`) one by one and update the `dp` array backwards. The key is to iterate the inner loop backwards from `n` down to `i^x` since each number can only be used once. Time complexity is `O(n * n^(1/x))`, and space complexity is `O(n)`.
+
+> **Hint 1:** Treat the `x`th power of each natural number `i` (`i^x`) as a weight, and find the number of ways to fill the knapsack to reach a total weight of `n`.
+> **Hint 2:** Since reuse is not allowed, update the `dp` array backwards from `n` down to `i^x` each time you process a specific `i^x`.
+> **Solution Steps:** 1. Initialize a `dp` array of size `n+1` and set `dp[0]` to `1`. 2. Increment `i` starting from `1`, repeating until `i^x` exceeds `n`. 3. For each `i`, iterate `j` backwards from `n` down to `i^x`, adding `dp[j - i^x]` to `dp[j]`. 4. Store the result of all operations modulo `10^9 + 7`.
+
+## Solution
+
+Use a `dp` array to accumulate the number of ways each value can be formed. Iterate through base numbers starting from `1`, continuing as long as their `x`th power does not exceed `n`. In each step, traverse the `dp` array backwards to prevent duplicate selections, and apply modulo operations to manage the results.
+
+```python
+class Solution:
+    def numberOfWays(self, n: int, x: int) -> int:
+        MOD = 10**9 + 7
+        dp = [0] * (n + 1)
+        dp[0] = 1
+        
+        i = 1
+        while True:
+            power = i ** x
+            if power > n:
+                break
+            for j in range(n, power - 1, -1):
+                dp[j] = (dp[j] + dp[j - power]) % MOD
+            i += 1
+            
+        return dp[n]
+```
+The time complexity is `O(n * n^(1/x))`. When `x` is `1`, up to `n` numbers are considered, and each requires `n` updates, making it close to `O(n^2)`. As `x` increases, the number of considered values drops sharply, speeding up execution. The space complexity is `O(n)`. Using only a single `dp` array minimizes additional memory usage.
+
+## Alternative Approaches
+
+A DFS approach with recursion and memoization can be used. Define the state as `(current_base, current_sum)` and branch into including or excluding the current base's `x`th power. Return `1` if `current_sum` equals `n`, and return `0` if it exceeds `n` or only larger `x`th powers remain than the available capacity. Using a memoization table eliminates redundant calculations, keeping the time complexity identical to DP at `O(n * n^(1/x))`, though constant factors are higher due to recursion overhead. The space complexity is `O(n * n^(1/x))`.
+
+```python
+class Solution:
+    def numberOfWays(self, n: int, x: int) -> int:
+        MOD = 10**9 + 7
+        memo = {}
+        
+        def dfs(base: int, current_sum: int) -> int:
+            if current_sum == n:
+                return 1
+            if current_sum > n or base ** x > n - current_sum:
+                return 0
+            
+            state = (base, current_sum)
+            if state in memo:
+                return memo[state]
+            
+            # 현재 base^x를 포함하는 경우
+            include = dfs(base + 1, current_sum + base ** x)
+            # 현재 base^x를 포함하지 않는 경우
+            exclude = dfs(base + 1, current_sum)
+            
+            memo[state] = (include + exclude) % MOD
+            return memo[state]
+            
+        return dfs(1, 0)
+```
+
+## Additional Notes
+
+When `x` is `1`, the problem resembles the Partition Problem, and DP performs very efficiently for small `n` values. Modulo operations must be applied at each addition to prevent integer overflow issues. Backward `dp` updates are a standard technique for the 0/1 Knapsack problem that explicitly prevents selecting the same element multiple times. Given the small constraints on `n` and `x`, you can implement this without worrying about recursion depth limits or stack overflows.
+
+## Sources
+
+- LeetCode: [LeetCode 2787 - Ways to Express an Integer as Sum of Powers](https://leetcode.com/problems/ways-to-express-an-integer-as-sum-of-powers/)
