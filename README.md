@@ -4,7 +4,7 @@
 
 A technical learning blog for recording development problems, practical solutions, algorithm exercises, paper reviews, and open-source analysis.
 
-![Baejoon technical learning blog](public/readme/main.png)
+![Baejoon technical learning blog](docs/readme/main.png)
 
 <details>
 <summary>Browse screenshots</summary>
@@ -12,17 +12,17 @@ A technical learning blog for recording development problems, practical solution
 ### Error-message guide
 Browse troubleshooting posts by exception type and search exact error messages.
 
-![Troubleshooting error guide](public/readme/error-guide.png)
+![Troubleshooting error guide](docs/readme/error-guide.png)
 
 ### Browser Python playground
 Write and execute Python snippets in the browser.
 
-![Python practice playground](public/readme/python-playground.png)
+![Python practice playground](docs/readme/python-playground.png)
 
 ### Troubleshooting article
 Read problem descriptions, causes, and practical fixes.
 
-![Troubleshooting article](public/readme/troubleshooting-article.png)
+![Troubleshooting article](docs/readme/troubleshooting-article.png)
 
 </details>
 
