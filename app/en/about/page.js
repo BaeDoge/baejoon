@@ -3,10 +3,14 @@ export const metadata = {
   description: 'Meet Seungho Bae and learn about the purpose and editorial approach behind baejoon.',
   openGraph: {
     type: 'website',
+    locale: 'en_US',
+    siteName: 'baejoon',
     title: 'About baejoon | Learn, understand, and share',
     description: 'The story behind baejoon and how its technical learning notes are researched and reviewed.',
+    url: '/en/about',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'About baejoon' }],
   },
-  twitter: { card: 'summary_large_image', title: 'About baejoon', description: 'The story and editorial approach behind baejoon.' },
+  twitter: { card: 'summary_large_image', title: 'About baejoon', description: 'The story and editorial approach behind baejoon.', images: ['/opengraph-image'] },
   alternates: { canonical: '/en/about', languages: { ko: '/about', en: '/en/about' } },
 };
 
