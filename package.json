@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "validate": "npm run lint && npm run build"
+    "validate": "npm run lint && npm run build",
+    "embeddings:generate": "node scripts/build-article-embeddings.mjs"
   },
   "dependencies": {
     "@mdx-js/react": "3.1.1",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.2"
+    "eslint-config-next": "16.4.2",
+    "@huggingface/transformers": "4.3.2"
   }
 }
