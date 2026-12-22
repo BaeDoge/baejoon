@@ -1,0 +1,95 @@
+---
+title: "[Coding Test] LeetCode 886 Possible Bipartition"
+publishedAt: "2026-12-22"
+summary: "Implements a bipartite graph check to determine if a dislike relationship graph can be partitioned into two groups."
+tag: "Algorithm"
+---
+
+## Problem
+
+You need to divide n people (labeled 1 to n) into two groups. The `dislikes` array represents pairs of people who dislike each other, and two people with a dislike relationship cannot belong to the same group. Return true if a valid partition exists, otherwise return false. Constraints: `1 <= n <= 2000`, length of `dislikes` is at most `10^4`. All dislike pairs are unique and satisfy `ai < bi`.
+<Callout type="warning" title="Key Point">This problem is equivalent to checking for a **Bipartite Graph** in graph theory. It asks whether adjacent nodes can be colored with two different colors.</Callout>
+
+## Approach
+
+Visit each node (person) in the graph and mark it with one of two colors. Adjacent nodes must have different colors, so return false immediately if a color conflict occurs. Since there may be multiple connected components, iterate through all nodes from 1 to n and start traversal from any unvisited node.
+<StatGrid>
+  <Stat value="O(N + E)" label="Time Complexity" detail="Visits every person and dislike relationship once"></Stat>
+  <Stat value="O(N + E)" label="Space Complexity" detail="Adjacency list and visited state array"></Stat>
+</StatGrid>
+Both recursive DFS and queue-based BFS are suitable for traversal. This approach is efficient as it checks every edge in the graph exactly once.
+
+## Solution
+
+Implementation that performs graph coloring using DFS. The `colors` array manages states: 0 (unvisited), 1 (Group A), and -1 (Group B).
+```python
+from typing import List
+
+class Solution:
+    def possibleBipartition(self, n: int, dislikes: List[List[int]]) -> bool:
+        graph = [[] for _ in range(n + 1)]
+        for a, b in dislikes:
+            graph[a].append(b)
+            graph[b].append(a)
+        
+        colors = [0] * (n + 1)
+        
+        def dfs(node: int, color: int) -> bool:
+            colors[node] = color
+            for neighbor in graph[node]:
+                if colors[neighbor] == color:
+                    return False
+                if colors[neighbor] == 0 and not dfs(neighbor, -color):
+                    return False
+            return True
+        
+        for i in range(1, n + 1):
+            if colors[i] == 0:
+                if not dfs(i, 1):
+                    return False
+        return True
+```
+The code above processes every node and edge exactly once, resulting in a time complexity of `O(N + E)` and a space complexity of `O(N + E)`. Here, N is the number of people and E is the number of dislike relationships. In environments with recursion depth limits, you can switch to BFS or adjust `sys.setrecursionlimit`.
+
+## Alternative Approaches
+
+You can also manage groups using a Union-Find (Disjoint Set) structure. For each person `i`, store themselves and `i + n` separately. Since people `a` and `b` with a dislike relationship must belong to different groups, group `a` is unioned with the opposite group of `b` (`b + n`), and group `b` is unioned with the opposite group of `a` (`a + n`). If `find(a) == find(b)` occurs during traversal, it means both people end up in the same group, violating the condition, so return false.
+```python
+from typing import List
+
+class Solution:
+    def possibleBipartition(self, n: int, dislikes: List[List[int]]) -> bool:
+        parent = list(range(2 * n + 1))
+        
+        def find(x: int) -> int:
+            if parent[x] != x:
+                parent[x] = find(parent[x])
+            return parent[x]
+        
+        def union(x: int, y: int) -> None:
+            root_x, root_y = find(x), find(y)
+            if root_x != root_y:
+                parent[root_x] = root_y
+        
+        for a, b in dislikes:
+            if find(a) == find(b):
+                return False
+            union(a, b + n)
+            union(b, a + n)
+        return True
+```
+The Union-Find approach applies path compression, yielding an average time complexity of `O(E * α(N))`. `α(N)` is the inverse Ackermann function, which is nearly constant.
+<Compare>
+  <ComparePanel title="DFS/BFS Traversal" tone="good">Intuitive and simple to implement. Clearly reveals the graph structure but requires an additional group state array.</ComparePanel>
+  <ComparePanel title="Union-Find" tone="info">Efficient for handling disconnected components. Iterates only over edges without building a separate adjacency list, potentially using slightly less memory.</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+If the graph contains an **Odd Cycle**, it cannot be partitioned into a bipartite graph. In a closed path with an odd number of nodes, the start and end nodes coincide, which ultimately causes a conflict where two adjacent nodes end up with the same color.
+<Callout type="tip" title="Practical Tip">When multiple connected components exist, iterating through all nodes in a loop is essential. Starting traversal from a specific node may skip unreachable components, leading to incorrect results.</Callout>
+Given the constraint `n <= 2000`, DFS recursion operates stably. However, if extremely deep recursion is expected, an iterative implementation using an explicit stack or queue is recommended.
+
+## Sources
+
+- LeetCode: [LeetCode 886 - Possible Bipartition](https://leetcode.com/problems/possible-bipartition/)
