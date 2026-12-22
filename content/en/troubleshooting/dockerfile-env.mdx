@@ -1,92 +1,118 @@
 ---
-title: "[Troubleshooting] Passing .env file variables during Dockerfile build"
+title: "[Troubleshooting] Passing .env values safely during a Docker build"
 publishedAt: "2026-12-17"
-summary: "Since Dockerfile cannot read .env files directly, variables must be extracted from the host shell and passed as build arguments."
+updatedAt: "2026-12-22"
+reviewedAt: "2026-12-22"
+appliesTo: "Docker BuildKit / Buildx"
+contentLicense: "CC BY-SA 4.0"
+contentLicenseUrl: "https://stackoverflow.com/questions/72439076/how-can-i-pass-env-value-in-dockerfile-from-env-file"
+contentLicenseAttribution: "Saurav Pathak (question), Tolis Gerodimos (answer)"
+summary: "Understand RUN, ARG, and ENV scope, and choose the safe way to pass non-secret settings and build secrets."
 tag: "Troubleshooting"
 ---
 
 ## Symptom
 
-Attempting to process `.env` file contents inside a Dockerfile using `RUN export $(cat .env)` only makes environment variables accessible at container runtime, not at build time. Users often want to use the same environment variables in both build and run stages, but Dockerfile built-in features do not provide functionality to directly read external `.env` files.
+A Dockerfile may appear to accept an environment variable when a command such as `RUN export APP_MODE=production` is executed, but that variable is not available to a later `RUN` instruction or to the final container.
 
 ```dockerfile
-# Failed attempt: RUN commands are valid only at build time and disappear after container execution
-RUN export $(cat .env)
+# APP_MODE exists only inside this RUN command's shell.
+RUN export APP_MODE=production && echo "$APP_MODE"
+
+# A separate RUN instruction does not inherit that shell variable.
+RUN echo "$APP_MODE"
 ```
 
 ## Cause
 
-Docker's build process is isolated from the container runtime environment. The `RUN` command executes within the image layer being built, so variables set there disappear the moment the build completes. In contrast, values set via the `ENV` command are included in the resulting image and persist at runtime. Therefore, if you need to use `.env` file values at build time as well, you must read the values externally and pass them to the Docker build tool as arguments.
+Each `RUN` instruction executes during image build. A shell variable exported inside one `RUN` command is available only to that command and its child processes. A later `RUN` starts a separate shell, so the previous shell's exported variables are not preserved.
 
-<Callout type="warning" title="Dockerfile .env Auto-loading Limitations">
-Dockerfiles do not automatically read `.env` files. While Docker Compose uses `.env` files by default, the plain `docker build` command only recognizes host shell environment variables or explicit build arguments (`--build-arg`).
-</Callout>
+The Dockerfile instructions have different purposes:
+
+- `ARG` defines a build-time parameter.
+- `ENV` stores an environment variable in the image configuration and makes it available to later build instructions and containers created from the image.
+- `RUN` executes a command in a build layer; shell variables created there do not automatically persist to a later `RUN`.
+
+A Dockerfile does not automatically load a host-side `.env` file. Docker Compose uses a project `.env` file for Compose-file variable substitution, while `env_file` passes variables to a container at runtime. These are separate from a plain `docker build` command.
 
 ## Solution
 
-Source the `.env` file in the host shell, then pass the variables to the Docker build command using the `--build-arg` flag. Inside the Dockerfile, receive these as `ARG` and convert them to `ENV`. Following this procedure allows you to **access variables at both build time and runtime**.
+First decide whether a value is a public build setting or a secret.
 
-<Steps>
-<Step title="Step 1: Load .env file from the host">
-Export the variables from the `.env` file as environment variables in the current shell session.
-</Step>
-<Step title="Step 2: Run Docker build with build arguments">
-Add the `--build-arg` option to the `docker build` command to pass the loaded variables.
-</Step>
-<Step title="Step 3: Define variables in the Dockerfile">
-Receive the build arguments in the Dockerfile and reset them as environment variables.
-</Step>
-</Steps>
+### 1. Pass non-secret build settings with ARG
 
-&lt;bash&gt;
-# 1. Load .env file (convert to shell environment variables)
-source .env
+Values such as a public application version or build date can be passed with `--build-arg`.
 
-# 2. Pass build arguments
-docker build --build-arg VERSION=$VERSION --build-arg DATE=$DATE .
-&lt;/bash&gt;
-
-```dockerfile
-# Example Dockerfile
-ARG VERSION
-ARG DATE
-
-# Convert build arguments to container environment variables
-ENV version=$VERSION
-ENV date=$DATE
+```bash
+docker buildx build \
+  --build-arg APP_VERSION="1.2.0" \
+  --build-arg BUILD_DATE="2026-12-22" \
+  -t my-app:latest .
 ```
 
-&lt;bash&gt;
-# Verify after execution
-docker run --rm &lt;image_name&gt; env | grep -E "version|date"
-&lt;/bash&gt;
+Declare those arguments in the Dockerfile:
 
-## Alternative Solutions
+```dockerfile
+ARG APP_VERSION
+ARG BUILD_DATE
+
+# Copy only non-sensitive values needed by the running container.
+ENV APP_VERSION=$APP_VERSION
+ENV BUILD_DATE=$BUILD_DATE
+```
+
+**Do not pass API keys, passwords, access tokens, or private registry credentials through ARG or ENV.** Build arguments and environment variables can be exposed through image metadata, build history, or image configuration.
+
+### 2. Use BuildKit secret mounts for build-time credentials
+
+When a build step needs a credential to access a private package registry or another protected resource, pass it as a BuildKit secret. The secret is mounted only for the relevant `RUN` command and is not stored as a normal file in the resulting image.
+
+Pass the secret file to Buildx:
+
+```bash
+docker buildx build \
+  --secret id=npmrc,src="$HOME/.npmrc" \
+  -t my-app:latest .
+```
+
+Mount it only in the instruction that needs it:
+
+```dockerfile
+# syntax=docker/dockerfile:1.10
+FROM node:22-alpine
+
+WORKDIR /app
+COPY package*.json ./
+
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
+    npm ci
+```
+
+BuildKit can also expose a secret as an environment variable for a single `RUN` instruction. Ensure that build scripts do not print the secret or copy it into generated files. A secret mount cannot protect a value that the build process deliberately writes into the final image.
+
+### 3. Inject runtime secrets when the container starts
+
+API keys and database passwords needed by the application at runtime should not be baked into the image. Inject them through the container platform's secret mechanism or a managed secret store.
+
+A local `docker run --env-file` option is convenient for development, but environment variables may still be visible through container configuration or process inspection. For production, prefer the secret-management feature provided by the orchestrator or cloud platform, such as Kubernetes Secrets or a cloud Secret Manager.
+
+## Summary
 
 <Compare>
-<ComparePanel title="Using Docker Compose">
-If you use the `env_file` directive in a Compose file, it automatically loads `.env` files and passes them to containers. However, this is not applicable for Kubernetes deployments or pure Docker environments that do not use Compose.
+<ComparePanel title="Non-secret build settings" tone="good">
+Use `ARG` for public build parameters. Use `ENV` only when a non-sensitive value must remain available in the resulting image.
 </ComparePanel>
-<ComparePanel title="Explicit ENV usage">
-This involves hardcoding values directly into the Dockerfile, such as `ENV VERSION 1.2.0`. While simple when there are few variables, maintainability decreases and the likelihood of errors increases when there are many variables to manage.
+<ComparePanel title="Build-time credentials" tone="neutral">
+Use BuildKit `RUN --mount=type=secret` for credentials needed only during a build step. Never put them in `ARG` or `ENV`.
+</ComparePanel>
+<ComparePanel title="Runtime secrets" tone="neutral">
+Keep runtime credentials out of the image and inject them through the container platform or a secret manager.
 </ComparePanel>
 </Compare>
 
-## Additional Notes
-
-<Callout type="tip" title="Beware of Variable Scope">
-`ARG` in a Dockerfile is only valid at build time. To reference the value inside the container at runtime, you must copy the `ARG` value using the `ENV` command. In the example above, we created **runtime environment variables** named `version` and `date` in lowercase.
-</Callout>
-
-&lt;bash&gt;
-# Example script to reduce repetition when there are multiple variables
-while IFS='=' read -r key value; do
-  export "$key=$value"
-done &lt; .env
-
-docker build $(grep -E 'VERSION|DATE' .env | sed 's/=.*/ --build-arg &/' | tr '\n' ' ') .
-&lt;/bash&gt;
-
 ## Sources
 
-- StackOverflow: [How can I pass ENV value in Dockerfile from .env file?](https://stackoverflow.com/questions/72439076/how-can-i-pass-env-value-in-dockerfile-from-env-file) — Author: Saurav Pathak(question), Tolis Gerodimos(answer) (CC BY-SA)
+- Docker documentation: [Build secrets](https://docs.docker.com/build/building/secrets/)
+- Docker documentation: [Build variables](https://docs.docker.com/build/building/variables/)
+- Docker documentation: [SecretsUsedInArgOrEnv build check](https://docs.docker.com/reference/build-checks/secrets-used-in-arg-or-env/)
+- Stack Overflow: [How can I pass ENV value in Dockerfile from .env file?](https://stackoverflow.com/questions/72439076/how-can-i-pass-env-value-in-dockerfile-from-env-file) — Saurav Pathak (question), Tolis Gerodimos (answer).
