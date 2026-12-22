@@ -11,7 +11,7 @@ import {
   Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel,
   Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
 } from '@/components/ArticleBlocks';
-import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostTranslation } from '@/lib/posts';
+import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostTranslation, getArticleFreshness } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
 const mdxComponents = {
@@ -117,6 +117,7 @@ export default async function ArticlePage({ params }) {
   if (!post) notFound();
   const related = getRelatedPosts(post);
   const hasCodePlayground = post.category === 'algorithm';
+  const freshness = getArticleFreshness(post);
   const articleMdxComponents = getArticleMdxComponents(post);
 
   return (
@@ -146,6 +147,10 @@ export default async function ArticlePage({ params }) {
       <AdSlot className="ad-article-top" />
       <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
         <article className="prose">
+          {freshness.hasNotice && <Callout type="warning" title="문서 상태 확인">
+            {freshness.versionEnded && <p>적용 환경의 지원이 종료되었습니다{freshness.supportEndDate ? ` (지원 종료일: ${freshness.supportEndDate})` : ''}. 현재 운영 환경에 그대로 적용하기 전에 대체 버전을 확인하세요.</p>}
+            {freshness.reviewOverdue && <p>마지막 확인일로부터 12개월이 지났습니다. 적용 버전과 최신 문서를 다시 확인한 뒤 사용하세요.</p>}
+          </Callout>}
           <MDXRemote source={post.content} options={mdxOptions} components={articleMdxComponents} />
           {post.contentLicense && <aside className="article-license-note">
             <strong>외부 콘텐츠 라이선스</strong>
