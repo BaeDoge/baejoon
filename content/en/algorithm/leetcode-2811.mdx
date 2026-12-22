@@ -1,0 +1,113 @@
+---
+title: "[Coding Test] LeetCode 2811 Array Splitability Check"
+publishedAt: "2026-12-22"
+summary: "Determines whether an integer array can be recursively split into subarrays satisfying a given condition."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Dynamic Programming"
+  - "Greedy"
+---
+
+## Problem
+
+Given an integer array `nums` and an integer `m`, determine if the array can be completely split into subarrays of length 1. The splitting process involves dividing an array of length 2 or greater into two parts, and both resulting subarrays must satisfy the "good" condition to proceed. A "good" array has a length of 1 or a sum of elements greater than or equal to `m`. Return `true` if all subarrays can eventually reach length 1, otherwise return `false`. Constraints: array length is at most 100, and each element and `m` are at most 100 and 200, respectively.
+
+## Approach
+
+The splitting process can be explored recursively using the interval `[l, r]`. Divide the current interval at every possible split point `i`, checking if both the left interval `[l, i]` and right interval `[i + 1, r]` simultaneously satisfy the good condition. If they do, recursively verify if each sub-interval can be completely split. Since the same interval combinations appear across multiple splitting paths, apply memoization or dynamic programming to eliminate redundant calculations. Compute interval sums in constant time using a prefix sum array. The total search space is proportional to the number of interval combinations multiplied by split point choices, making it feasible within the time limit.
+
+> **Hint 1:** The splitting process can be explored recursively. When dividing the current array into two parts, both sides must have a sum greater than or equal to `m` or a length of 1 to proceed to the next step.
+> **Hint 2:** Since the same interval may be explored multiple times, use memoization or dynamic programming to eliminate redundant calculations. Interval sums can be computed in constant time using a prefix sum array.
+> **Solution Steps:** 1. Return `True` immediately if the length is 1. 2. Precompute the prefix sum array. 3. Iterate through interval lengths from 2 to `n`, processing all intervals `[l, r]`. 4. For each interval, iterate through split points `i` to verify the good condition for both sides and the split feasibility of sub-intervals. 5. If a valid split point exists, set `dp[l][r]` to `True` and proceed to the next length.
+
+## Solution
+
+Implement using dynamic programming with interval-length-based recurrence relations. `dp[l][r]` stores whether the interval `[l, r]` can be completely split according to the conditions. Iterate through interval lengths starting from 2 upwards, filling the table bottom-up by referencing already computed sub-interval values.
+
+```python
+from typing import List
+
+class Solution:
+    def canSplitArray(self, nums: List[int], m: int) -> bool:
+        n = len(nums)
+        if n == 1:
+            return True
+        
+        prefix_sum = [0] * (n + 1)
+        for i in range(n):
+            prefix_sum[i + 1] = prefix_sum[i] + nums[i]
+            
+        dp = [[False] * n for _ in range(n)]
+        for i in range(n):
+            dp[i][i] = True
+            
+        for length in range(2, n + 1):
+            for l in range(n - length + 1):
+                r = l + length - 1
+                for i in range(l, r):
+                    left_sum = prefix_sum[i + 1] - prefix_sum[l]
+                    right_sum = prefix_sum[r + 1] - prefix_sum[i + 1]
+                    
+                    left_good = (i == l) or (left_sum >= m)
+                    right_good = (i + 1 == r) or (right_sum >= m)
+                    
+                    if left_good and right_good and dp[l][i] and dp[i + 1][r]:
+                        dp[l][r] = True
+                        break
+                        
+        return dp[0][n - 1]
+```
+
+<StatGrid><Stat value="O(N^3)" label="Time Complexity" detail="Intervals O(N^2) × Split Points O(N)"></Stat><Stat value="O(N^2)" label="Space Complexity" detail="DP Table and Prefix Sum Array"></Stat></StatGrid>
+
+## Alternative Approaches
+
+A recursive search with memoization can be used. Define a function `solve(l, r)` to check if the current interval can be split, storing already computed `(l, r)` pairs in a dictionary to prevent re-exploration. The top-down approach yields more intuitive code and skips exploring unreachable intervals immediately, potentially resulting in shorter average execution time than DP. However, consider recursion depth limits, and the worst-case call count remains O(N^3). Implementing this as a brute-force search without memoization increases time complexity to O(2^N), making it infeasible under the given constraints.
+
+```python
+from typing import List
+
+class Solution:
+    def canSplitArray(self, nums: List[int], m: int) -> bool:
+        n = len(nums)
+        if n == 1:
+            return True
+            
+        prefix_sum = [0] * (n + 1)
+        for i in range(n):
+            prefix_sum[i + 1] = prefix_sum[i] + nums[i]
+            
+        memo = {}
+        
+        def solve(l: int, r: int) -> bool:
+            if l == r:
+                return True
+            if (l, r) in memo:
+                return memo[(l, r)]
+                
+            for i in range(l, r):
+                left_sum = prefix_sum[i + 1] - prefix_sum[l]
+                right_sum = prefix_sum[r + 1] - prefix_sum[i + 1]
+                
+                left_good = (i == l) or (left_sum >= m)
+                right_good = (i + 1 == r) or (right_sum >= m)
+                
+                if left_good and right_good and solve(l, i) and solve(i + 1, r):
+                    memo[(l, r)] = True
+                    return True
+                    
+            memo[(l, r)] = False
+            return False
+            
+        return solve(0, n - 1)
+```
+
+## Additional Notes
+
+If the array length is 1, no splitting process is needed, so return `True` immediately. Even if the sum of all elements is less than `m`, intervals of length 1 satisfy the good condition, so split failure depends on whether a bad condition occurs in intermediate intervals. Given the constraint that `n` is at most 100, the O(N^3) algorithm performs roughly 1 million operations, easily fitting within the time limit. Since all input values are positive, the prefix sum array values are monotonically increasing, eliminating the need to handle negative values or overflow during interval sum calculations.
+
+## Sources
+
+- LeetCode: [LeetCode 2811 - Check if it is Possible to Split Array](https://leetcode.com/problems/check-if-it-is-possible-to-split-array/)
