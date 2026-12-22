@@ -120,7 +120,7 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
     return () => {
       workerSubscribers.delete(subscriber);
     };
-  }, []);
+  }, [isEnglish, labels.noOutput, labels.runtimeError, labels.runtimeLoading, labels.timeout]);
 
   function updateSuggestions(nextCode, cursor, force = false) {
     const beforeCursor = nextCode.slice(0, cursor);
