@@ -1,0 +1,62 @@
+---
+title: "[Coding Test] LeetCode 2849 Reachability After Exactly t Seconds"
+publishedAt: "2026-12-22"
+summary: "Determines whether it is possible to reach a target coordinate from a starting coordinate in exactly t seconds by moving to one of the 8 adjacent cells each second."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Math"
+---
+
+## Problem
+
+Start at coordinates `(sx, sy)` on an infinite 2D grid. Each second, you must move to one of the 8 adjacent cells (including diagonals). Determine if you can reach the target coordinates `(fx, fy)` in exactly `t` seconds. You may visit the same cell multiple times. Coordinates and `t` are integers up to $10^9$, and `t` is non-negative. In Example 1, moving from `(2, 4)` to `(7, 7)` takes a minimum of 5 seconds, so `t=6` is reachable. In Example 2, moving from `(3, 1)` to `(7, 3)` requires a minimum of 4 seconds, so `t=3` is not reachable.
+
+## Approach
+
+Since 8-directional movement is allowed, the minimum time required is the Chebyshev distance, calculated as the maximum of the horizontal and vertical coordinate differences: `min_dist = max(abs(sx - fx), abs(sy - fy))`. If `t` is less than `min_dist`, you cannot reach the target, so return `False`. If `t >= min_dist`, you can generally reach it. However, if the start and target coordinates are identical, you must move every second and cannot stay in place for 1 second. In this specific case, only `t == 1` returns `False`; for `t >= 2`, you can move to an adjacent cell and return. Thus, the condition is `t >= min_dist`, with the sole exception being when start equals target and `t == 1`.
+
+- **Hint 1**: In an 8-directional grid, the minimum number of moves between two points is determined by the larger of the horizontal or vertical distance.
+- **Hint 2**: When the start and target coordinates match, you must move each second, so you cannot stay in place if `t == 1`.
+- **Solution Steps**:
+  1. Calculate the absolute differences between the start and target coordinates.
+  2. Set the minimum movement time to the maximum of these two differences.
+  3. Check if the given time `t` is less than the minimum movement time.
+  4. Handle the special case where start equals target and `t == 1`.
+  5. Return `True` or `False` based on the conditions.
+
+## Solution
+
+This can be solved in constant time using simple mathematical calculations. Compute the coordinate differences and use conditional statements to handle the time shortage and the edge case.
+
+```python
+class Solution:
+    def canReach(self, sx: int, sy: int, fx: int, fy: int, t: int) -> bool:
+        dx = abs(sx - fx)
+        dy = abs(sy - fy)
+        min_dist = max(dx, dy)
+        
+        if t < min_dist:
+            return False
+        if sx == fx and sy == fy and t == 1:
+            return False
+            
+        return True
+```
+
+<StatGrid>
+<Stat value="O(1)" label="Time Complexity" detail="Coordinate difference calculation and constant-time condition evaluation"></Stat>
+<Stat value="O(1)" label="Space Complexity" detail="Uses only 3 variables"></Stat>
+</StatGrid>
+
+## Alternative Approaches
+
+Using BFS (Breadth-First Search) to simulate possible moves each second. Store the current position and elapsed time in a queue, checking if the target is reached at exactly `t` seconds. However, since coordinates and `t` can reach up to $10^9$, BFS may cause memory and time limit exceeded errors. Given the simple movement rules on a grid, a mathematical approach is far more efficient than simulation.
+
+## Additional Notes
+
+The problem constraints allow coordinates and `t` up to $10^9$, so simulation-based algorithms like BFS or DFS must never be used. Python handles arbitrarily large integers, so overflow is not a concern when calculating large coordinate differences. If using other languages, explicitly use 64-bit integers for calculations. Additionally, the constraint that you must move every second serves as a useful exercise in translating geometric distance concepts into actual algorithmic conditions.
+
+## Sources
+
+- LeetCode: [LeetCode 2849 - Determine if a Cell Is Reachable at a Given Time](https://leetcode.com/problems/determine-if-a-cell-is-reachable-at-a-given-time/)
