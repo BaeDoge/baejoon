@@ -9,7 +9,7 @@ import ArticlePre from '@/components/ArticlePre';
 import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
 import {
   Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel,
-  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd,
+  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
 } from '@/components/ArticleBlocks';
 import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostTranslation } from '@/lib/posts';
 
