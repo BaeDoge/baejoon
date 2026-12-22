@@ -319,3 +319,13 @@
 .article-license-note a{color:#477744;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .article-context{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font:10px/1.6 var(--sans);color:#7b887f}
 .article-context span{display:inline-flex;padding:3px 8px;border-radius:6px;background:#f0f4ef}
+
+
+/* Inline Pyodide controls for algorithm solution blocks */
+.article-python-block{margin:22px 0 28px}
+.article-python-block>pre{margin-bottom:10px}
+.python-playground-trigger.is-compact{display:inline-flex;width:auto;min-height:34px;margin:0;padding:7px 11px;border:1px solid #d9e5d7;border-radius:8px;background:#f7fbf5;color:#3e6444;box-shadow:none;gap:8px}
+.python-playground-trigger.is-compact>span[aria-hidden="true"]{font-size:13px}
+.python-playground-trigger.is-compact strong{font-size:11px}
+.python-playground-trigger.is-compact small{display:none}
+.python-playground-trigger.is-compact .python-trigger-arrow{font-size:13px}
