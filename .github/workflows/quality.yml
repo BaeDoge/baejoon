@@ -1,6 +1,8 @@
 name: Quality checks
 
 on:
+  workflow_dispatch:
+
   pull_request:
     paths:
       - "app/**"
@@ -29,6 +31,10 @@ on:
       - "next.config.mjs"
       - "eslint.config.mjs"
       - ".github/workflows/quality.yml"
+
+concurrency:
+  group: site-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
