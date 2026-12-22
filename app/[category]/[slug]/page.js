@@ -91,7 +91,7 @@ function getArticleMdxComponents(post) {
     pre: (props) => {
       const code = Array.isArray(props.children) ? props.children[0] : props.children;
       const className = code?.props?.className || '';
-      const isPython = className.split(/\\s+/).some((name) =>
+      const isPython = className.split(/\s+/).some((name) =>
         ['language-python', 'language-python3', 'language-py'].includes(name)
       );
       const currentIndex = isPython ? pythonBlockIndex++ : undefined;
