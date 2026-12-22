@@ -21,6 +21,7 @@ function listFiles(directory) {
 function articleText(file, locale, category) {
   const raw = fs.readFileSync(file, 'utf8');
   const { data, content } = matter(raw);
+  if (data.draft === true || String(data.status || '').toLowerCase() === 'draft') return null;
   const slug = path.basename(file).replace(/\.mdx?$/, '');
   const cleanBody = content
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
@@ -76,7 +77,7 @@ async function main() {
         : path.join(CONTENT_ROOT, 'en', category);
       for (const file of listFiles(directory)) {
         const document = articleText(file, locale, category);
-        if (document.text.trim().length > 24) documents.push(document);
+        if (document && document.text.trim().length > 24) documents.push(document);
       }
     }
   }
