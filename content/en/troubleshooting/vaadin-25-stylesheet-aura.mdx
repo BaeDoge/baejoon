@@ -1,0 +1,46 @@
+---
+title: "[Troubleshooting] Vaadin 25 @StyleSheet Annotation Aura Class Not Resolved Error"
+publishedAt: "2026-12-22"
+summary: "How to resolve the Aura class not compiling when using the @StyleSheet annotation in Vaadin 25 by adding a missing Java import."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+In a Spring Boot-based Vaadin 25.0.2 application, applying the `@StyleSheet(Aura.STYLESHEET)` annotation to the main class implementing `AppShellConfigurator` causes the IDE and compiler to report a syntax error. As shown in the following code, even though the global CSS file exists normally within the dependency JAR, the class identifier is not recognized during the compilation phase.
+```java
+@SpringBootApplication
+@StyleSheet(Aura.STYLESHEET)
+@PWA(name = "PACKIT project", shortName = "PACKIT")
+public class PackitApplication implements AppShellConfigurator {
+    // ...
+}
+```
+```text
+Aura cannot be resolved to a variable
+```
+This causes the build process to halt or generates persistent warnings in the development environment.
+
+## Cause
+
+This error is not caused by incorrect resource path configuration or a build system flaw. The Java compiler cannot resolve the static constant of the `Aura` class because the explicit import statement for that class is missing. The framework validates types inside annotations at compile time, and without a package declaration, it does not treat it as a variable, returning a syntax error instead.
+
+## Solution
+
+Import the full package path of the `Aura` class at the top of the `PackitApplication` class file to proceed with normal compilation. Add the following code to your existing import list and rebuild the application.
+```java
+import com.vaadin.flow.theme.aura.Aura;
+```
+After applying the import, the `@StyleSheet(Aura.STYLESHEET)` annotation correctly loads the global CSS file from the dependency JAR. The IDE syntax error highlighting is removed, and the build process completes successfully.
+
+## Alternative Solutions
+
+The provided reference material does not specify any other programming approaches to bypass or replace this error. Due to the structure of Java and the Vaadin framework, using this annotation strictly requires importing the corresponding theme class, making adding the import the only official resolution procedure.
+
+## Additional Notes
+
+The `@StyleSheet` annotation is used to load global stylesheets when the application starts. The import path `com.vaadin.flow.theme.aura.Aura` provided in the reference material is the standard location for defining theme constants in a Vaadin 25 environment. Build tools and dependency management tools operate independently of this import omission, so it must be recognized as a limitation of the pure Java compilation phase.
+
+## Sources
+
+- StackOverflow: [Vaading 25 - Theme `@StyleSheet` annotation could not found the resources](https://stackoverflow.com/questions/79857988/vaading-25-theme-stylesheet-annotation-could-not-found-the-resources) — Author: Robbi Nespu(question), Tatu Lund(answer) (CC BY-SA)

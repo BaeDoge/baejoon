@@ -1,0 +1,46 @@
+---
+title: "[트러블슈팅] Vaadin 25 @StyleSheet 주석 Aura 클래스 미해결 오류"
+publishedAt: "2026-12-22"
+summary: "Vaadin 25에서 @StyleSheet 주석 사용 시 Aura 클래스가 컴파일되지 않는 현상을 Java import 누락으로 해결하는 방법입니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Spring Boot 기반 Vaadin 25.0.2 애플리케이션에서 `AppShellConfigurator`를 구현한 메인 클래스에 `@StyleSheet(Aura.STYLESHEET)` 주석을 적용하면 IDE 및 컴파일러가 구문 오류를 보고합니다. 다음 코드와 같이 의존성 JAR 내에 전역 CSS 파일이 정상적으로 존재함에도 불구하고, 컴파일 단계에서 클래스 식별자가 인식되지 않습니다.
+```java
+@SpringBootApplication
+@StyleSheet(Aura.STYLESHEET)
+@PWA(name = "PACKIT project", shortName = "PACKIT")
+public class PackitApplication implements AppShellConfigurator {
+    // ...
+}
+```
+```text
+Aura cannot be resolved to a variable
+```
+이로 인해 빌드 프로세스가 중단되거나 개발 환경에서 지속적 경고가 발생합니다.
+
+## 원인
+
+해당 오류는 리소스 경로 설정 오류나 빌드 시스템 결함이 아닙니다. Java 컴파일러가 `Aura` 클래스의 정적 상수를 해석할 수 없는 이유는 해당 클래스에 대한 명시적인 import 문이 누락되었기 때문입니다. 프레임워크는 주석 내부의 타입을 컴파일 시점에서 검증하며, 패키지 선언이 없으면 변수로 취급하지 않고 구문 오류를 반환합니다.
+
+## 해결 방법
+
+`PackitApplication` 클래스 파일 상단에 `Aura` 클래스의 전체 패키지 경로를 import하면 컴파일이 정상적으로 진행됩니다. 다음 코드를 기존 import 목록에 추가한 후 애플리케이션을 재빌드합니다.
+```java
+import com.vaadin.flow.theme.aura.Aura;
+```
+import 적용 후 `@StyleSheet(Aura.STYLESHEET)` 주석은 의존성 JAR 내의 전역 CSS 파일을 정상적으로 로드합니다. IDE의 구문 오류 표시가 제거되며 빌드 프로세스가 성공적으로 완료됩니다.
+
+## 다른 해결 방법
+
+제공된 참고 자료에는 이 오류를 우회하거나 대체하는 다른 프로그래밍 접근법이 명시되어 있지 않습니다. Java 및 Vaadin 프레임워크의 구조상 해당 주석을 사용하려면 반드시 대응하는 테마 클래스를 import해야 하므로, import 추가가 유일한 공식 해결 절차입니다.
+
+## 추가 참고사항
+
+`@StyleSheet` 주석은 애플리케이션 시작 시 전역 스타일시트를 로드하는 데 사용됩니다. 참고 자료에 제시된 import 경로인 `com.vaadin.flow.theme.aura.Aura`는 Vaadin 25 환경에서 테마 상수를 정의하는 표준 위치입니다. 빌드 도구나 의존성 관리 도구는 이 import 결함과 무관하게 동작하며, 순수한 Java 컴파일 단계의 제한 사항임을 확인해야 합니다.
+
+## 출처
+
+- StackOverflow: [Vaading 25 - Theme `@StyleSheet` annotation could not found the resources](https://stackoverflow.com/questions/79857988/vaading-25-theme-stylesheet-annotation-could-not-found-the-resources) — 작성자: Robbi Nespu(질문), Tatu Lund(답변) (CC BY-SA)
