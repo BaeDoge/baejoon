@@ -42,7 +42,7 @@ export async function generateMetadata({ params }) {
     openGraph: {
       type: 'article', locale: 'ko_KR', siteName: 'baejoon',
       title: post.title, description: post.summary, url: canonical,
-      publishedTime: post.publishedAt, modifiedTime: post.updatedAt,
+      publishedTime: post.publishedAt, modifiedTime: post.updatedAt || post.publishedAt,
       images: [{ url: imageUrl, width: 1200, height: 630, alt: post.title }],
     },
     twitter: { card: 'summary_large_image', title: post.title, description: post.summary, images: [imageUrl] },
@@ -62,7 +62,7 @@ function ArticleJsonLd({ post }) {
         articleSection: post.categoryLabel,
         inLanguage: 'ko',
         datePublished: post.publishedAt,
-        dateModified: post.updatedAt,
+        dateModified: post.updatedAt || post.publishedAt,
         mainEntityOfPage: url,
         author: { '@type': 'Person', name: '배승호', url: `${getSiteUrl()}/about` },
         publisher: { '@type': 'Organization', name: 'baejoon', url: getSiteUrl() },
