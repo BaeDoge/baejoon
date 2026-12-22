@@ -115,6 +115,11 @@ export default async function ArticlePage({ params }) {
       <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
         <article className="prose">
           <MDXRemote source={post.content} options={mdxOptions} components={mdxComponents} />
+          {post.contentLicense && <aside className="article-license-note">
+            <strong>외부 콘텐츠 라이선스</strong>
+            <p>이 글에는 Stack Overflow 게시물의 내용을 바탕으로 수정·확장한 부분이 포함되어 있습니다. 해당 파생 부분은 {post.contentLicense} 조건에 따릅니다.</p>
+            <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'Stack Overflow 원문 보기'}</a> · {post.contentLicense}</p>
+          </aside>}
           {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>읽다가 궁금한 코드를 직접 실행해 보세요.</p><small>작은 실험이 이해를 도와줄 수 있어요.</small></div>}
         </article>
         {hasCodePlayground && <aside className="article-sidebar">
