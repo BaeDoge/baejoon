@@ -4,7 +4,7 @@
 
 개발 과정에서 마주친 문제와 해결 방법, 알고리즘 풀이, 연구 논문, 오픈소스 프로젝트 분석을 기록하는 기술 학습 블로그입니다.
 
-![Baejoon 기술 학습 블로그](public/readme/main.png)
+![Baejoon 기술 학습 블로그](docs/readme/main.png)
 
 <details>
 <summary>화면 예시</summary>
@@ -12,17 +12,17 @@
 ### 트러블슈팅 오류 가이드
 오류 유형별로 관련 해결 글을 찾아볼 수 있는 화면입니다.
 
-![트러블슈팅 오류 가이드](public/readme/error-guide.png)
+![트러블슈팅 오류 가이드](docs/readme/error-guide.png)
 
 ### Python 실습 화면
 브라우저에서 Python 코드를 작성하고 실행해 볼 수 있는 실습 화면입니다.
 
-![Python 실습 화면](public/readme/python-playground.png)
+![Python 실습 화면](docs/readme/python-playground.png)
 
 ### 트러블슈팅 글 화면
 문제 상황과 해결 과정을 코드 예시와 함께 읽는 게시글 화면입니다.
 
-![트러블슈팅 글 화면](public/readme/troubleshooting-article.png)
+![트러블슈팅 글 화면](docs/readme/troubleshooting-article.png)
 
 </details>
 
