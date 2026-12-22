@@ -40,7 +40,15 @@ function terminateSharedWorker() {
   sharedWorker = null;
 }
 
-export default function PythonPlayground({ title = 'Python 실험실', initialOpen = false, locale = 'ko' }) {
+export default function PythonPlayground({
+  title = 'Python 실험실',
+  initialOpen = false,
+  locale = 'ko',
+  initialCode = DEFAULT_CODE,
+  storageKey,
+  triggerLabel,
+  compact = false,
+}) {
   const isEnglish = locale === 'en';
   const labels = isEnglish ? {
     trigger: 'Run code', triggerHelp: 'Run Python in your browser', dialog: 'Python playground',
@@ -70,7 +78,7 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
     copyError: '코드를 복사할 수 없어요. 편집기에서 직접 선택해 복사해 주세요.',
   };
   const [open, setOpen] = useState(initialOpen);
-  const [code, setCode] = useState(DEFAULT_CODE);
+  const [code, setCode] = useState(initialCode);
   const [output, setOutput] = useState('');
   const [status, setStatus] = useState('idle');
   const [hasRun, setHasRun] = useState(false);
@@ -80,12 +88,14 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
   const keyRef = useRef('python-playground:global');
 
   useEffect(() => {
-    keyRef.current = `python-playground:${title || 'global'}`;
+    keyRef.current = storageKey || `python-playground:${title || 'global'}`;
     try {
       const saved = window.localStorage.getItem(keyRef.current);
-      if (saved !== null) setCode(saved);
-    } catch {}
-  }, [title]);
+      setCode(saved !== null ? saved : initialCode);
+    } catch {
+      setCode(initialCode);
+    }
+  }, [title, storageKey, initialCode]);
 
   useEffect(() => {
     const subscriber = (event) => {
@@ -241,7 +251,7 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
 
   function resetCode() {
     if (status === 'loading' || status === 'running') return;
-    const next = DEFAULT_CODE;
+    const next = initialCode;
     saveCode(next);
     setOutput('');
     setStatus('idle');
@@ -261,9 +271,9 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
 
   return (
     <>
-      <button type="button" className="python-playground-trigger" onClick={() => setOpen(true)}>
+      <button type="button" className={`python-playground-trigger ${compact ? 'is-compact' : ''}`} onClick={() => setOpen(true)}>
         <span aria-hidden="true">⌘</span>
-        <span><strong>{labels.trigger}</strong><small>{labels.triggerHelp}</small></span>
+        <span><strong>{triggerLabel || labels.trigger}</strong><small>{labels.triggerHelp}</small></span>
         <span className="python-trigger-arrow" aria-hidden="true">↗</span>
       </button>
       {open && (
