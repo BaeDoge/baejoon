@@ -1,0 +1,64 @@
+---
+title: "[트러블슈팅] Laravel Eloquent Union 쿼리 기본 정렬 오류"
+publishedAt: "2026-12-22"
+summary: "Laravel 11에서 관계 모델의 `union()` 사용 시 생성된 테이블 한정자 정렬로 MySQL 1250 오류가 발생하는 문제와 해결 절차입니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+`union()` 메서드로 두 개의 Eloquent 관계를 결합할 때 MySQL에서 `SQLSTATE[42000]: Syntax error or access violation: 1250` 오류가 발생합니다. 조건부 플래그에 따라 `union()` 경로가 실행되면 다음과 같은 쿼리가 생성되며 실패합니다.
+```php
+public function expenses(): HasMany
+{
+    return $this->myflag ? 
+        $this->myExpenses()->union($this->mySpecialExpenses()) :
+        $this->myExpenses();
+}
+```
+실행 시 다음과 같은 오류 메시지가 출력됩니다.
+```text
+SQLSTATE[42000]: Syntax error or access violation: 1250 Table 'expenses' from one of the SELECTs cannot be used in global ORDER clause
+```
+
+## 원인
+
+Laravel 11의 `Eloquent/Builder.php`에 정의된 `enforceOrderBy()` 메서드는 명시적인 정렬 조건이 누락된 경우 `getQualifiedKeyName()`을 호출하여 기본 정렬을 자동 생성합니다. 이때 생성된 정렬 컬럼에 **테이블 한정자**가 포함되면 MySQL은 `UNION` 쿼리의 전역 `ORDER BY` 구문에서 해당 테이블 이름을 허용하지 않아 구문 오류를 발생시킵니다.
+<Callout type="warning" title="MySQL UNION 정렬 제한">
+MySQL은 `UNION` 결과 집합에 대한 전역 `ORDER BY` 구문에서 개별 `SELECT` 문에 사용된 테이블 이름을 직접 참조할 수 없습니다. Eloquent가 생성한 테이블 한정자 정렬은 이 제한을 위반하여 쿼리 실행을 차단합니다.
+</Callout>
+
+## 해결 방법
+
+`union()` 호출 직후 컬럼명을 명시적으로 지정하면 Eloquent의 자동 테이블 한정자 정렬 동작을 우회할 수 있습니다. 관련 수정 코드는 다음과 같습니다.
+<Steps>
+<Step title="union() 직후 orderBy() 적용">
+관계 정의 메서드에서 `union()` 체이닝 뒤에 `->orderBy('id')`를 추가하여 컬럼명을 명시합니다.
+</Step>
+<Step title="생성된 쿼리 검증">
+`->toSql()` 또는 데이터베이스 로그를 확인하여 `ORDER BY` 구문에서 테이블 한정자가 제거되었는지 확인합니다.
+</Step>
+</Steps>
+```php
+$this->myExpenses()
+    ->union($this->mySpecialExpenses())
+    ->orderBy('id');
+```
+이 처리를 적용하면 `ORDER BY` 절에 테이블 이름이 포함되지 않아 MySQL 오류가 해결됩니다.
+
+## 다른 해결 방법
+
+FilamentPHP 환경에서 동일한 문제가 발생한다면 프레임워크 수준의 기본 정렬 설정을 조정해야 합니다. Filament 4 이상에서는 `RelationManager` 테이블 구성에서 기본 키 정렬을 비활성화하고 커스텀 정렬을 적용할 수 있습니다.
+```php
+->defaultKeySort(false)
+->defaultSort(fn ($query) => $query->orderBy('id'))
+```
+이 설정은 Filament가 자동으로 추가하는 정렬 구문을 차단하고 개발자가 지정한 컬럼으로만 정렬되도록 제어합니다.
+
+## 추가 참고사항
+
+Tinker 환경에서는 정상 작동하지만 Filament 화면에서 오류가 발생한다면, 원인이 Eloquent가 아닌 Filament의 자동 정렬 기능일 가능성이 높습니다. `ORDER BY` 절을 완전히 제거하는 대신 **명시적인 컬럼 지정**이나 프레임워크 설정 변경을 우선 적용해야 합니다. 환경별 정렬 동작 차이를 확인하면 불필요한 쿼리 수정을 방지할 수 있습니다.
+
+## 출처
+
+- StackOverflow: [Query fails on union of 2 relationships because of generated default sorting](https://stackoverflow.com/questions/80022508/query-fails-on-union-of-2-relationships-because-of-generated-default-sorting) — 작성자: Edwin Krause(질문), Abdulla Nilam(답변) (CC BY-SA)
