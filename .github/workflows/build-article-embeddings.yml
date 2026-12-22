@@ -22,6 +22,10 @@ on:
       - ".github/workflows/build-article-embeddings.yml"
   workflow_dispatch:
 
+concurrency:
+  group: article-embeddings-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -67,4 +71,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add content-index/article-embeddings.json
           git commit -m "chore: refresh multilingual article embeddings"
-          git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
+          target_branch="${{ github.event.pull_request.head.ref || github.ref_name }}"
+          git fetch origin "$target_branch"
+          git rebase "origin/$target_branch"
+          git push origin "HEAD:$target_branch"
