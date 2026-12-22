@@ -20,8 +20,12 @@ function getKoreaDayNumber() {
 function getDailyPost(posts) {
   const algorithms = posts.filter((post) => post.category === 'algorithm');
   if (!algorithms.length) return null;
+
+  // Keep the daily challenge fresh while rotating predictably at Korea midnight.
+  const dailyPool = algorithms.slice(0, Math.min(30, algorithms.length));
   const dayNumber = getKoreaDayNumber();
-  return algorithms[((dayNumber % algorithms.length) + algorithms.length) % algorithms.length];
+  const index = ((dayNumber % dailyPool.length) + dailyPool.length) % dailyPool.length;
+  return dailyPool[index];
 }
 
 function extractProblem(content) {

@@ -42,7 +42,7 @@ export async function generateMetadata({ params }) {
     openGraph: {
       type: 'article', locale: 'ko_KR', siteName: 'baejoon',
       title: post.title, description: post.summary, url: canonical,
-      publishedTime: post.publishedAt, modifiedTime: post.updatedAt,
+      publishedTime: post.publishedAt, modifiedTime: post.updatedAt || post.publishedAt,
       images: [{ url: imageUrl, width: 1200, height: 630, alt: post.title }],
     },
     twitter: { card: 'summary_large_image', title: post.title, description: post.summary, images: [imageUrl] },
@@ -62,7 +62,7 @@ function ArticleJsonLd({ post }) {
         articleSection: post.categoryLabel,
         inLanguage: 'ko',
         datePublished: post.publishedAt,
-        dateModified: post.updatedAt,
+        dateModified: post.updatedAt || post.publishedAt,
         mainEntityOfPage: url,
         author: { '@type': 'Person', name: '배승호', url: `${getSiteUrl()}/about` },
         publisher: { '@type': 'Organization', name: 'baejoon', url: getSiteUrl() },
@@ -85,7 +85,7 @@ export default async function ArticlePage({ params }) {
   const post = getPost(category, slug);
   if (!post) notFound();
   const related = getRelatedPosts(post);
-  const hasCodePlayground = ['algorithm', 'troubleshooting'].includes(post.category);
+  const hasCodePlayground = post.category === 'algorithm';
 
   return (
     <>
@@ -104,12 +104,22 @@ export default async function ArticlePage({ params }) {
           <span><b>배승호</b><small>개발과 기술을 함께 공부하는 기록</small></span>
           <span className="byline-spacer" />
           <time dateTime={post.publishedAt}>{post.publishedAt}</time><span>·</span><span>{post.readingMinutes}분 읽기</span>
+          {post.updatedAt && post.updatedAt !== post.publishedAt && <><span>·</span><span>수정 {post.updatedAt}</span></>}
         </div>
+        {(post.appliesTo || post.reviewedAt) && <div className="post-meta article-context">
+          {post.appliesTo && <span>적용 범위: {post.appliesTo}</span>}
+          {post.reviewedAt && <span>문서 확인: {post.reviewedAt}</span>}
+        </div>}
       </header>
       <AdSlot className="ad-article-top" />
       <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
         <article className="prose">
           <MDXRemote source={post.content} options={mdxOptions} components={mdxComponents} />
+          {post.contentLicense && <aside className="article-license-note">
+            <strong>외부 콘텐츠 라이선스</strong>
+            <p>이 글에는 Stack Overflow 게시물의 내용을 바탕으로 수정·확장한 부분이 포함되어 있습니다. 해당 파생 부분은 {post.contentLicense} 조건에 따릅니다.</p>
+            <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'Stack Overflow 원문 보기'}</a> · <a href={`https://creativecommons.org/licenses/by-sa/${post.contentLicense.replace('CC BY-SA ', '')}/`} target="_blank" rel="noreferrer">{post.contentLicense} 라이선스 전문</a></p>
+          </aside>}
           {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>읽다가 궁금한 코드를 직접 실행해 보세요.</p><small>작은 실험이 이해를 도와줄 수 있어요.</small></div>}
         </article>
         {hasCodePlayground && <aside className="article-sidebar">

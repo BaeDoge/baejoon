@@ -3,6 +3,16 @@ import PythonPlayground from '@/components/PythonPlayground';
 export const metadata = {
   title: 'Python 실험실',
   description: '브라우저에서 Python 코드를 작성하고 즉시 실행해 보세요.',
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: 'baejoon',
+    title: '브라우저 Python 실험실 | baejoon',
+    description: '별도의 서버 설치 없이 브라우저에서 Python 코드를 작성하고 실행해 보세요.',
+    url: '/lab',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: '브라우저 Python 실험실 | baejoon' }],
+  },
+  twitter: { card: 'summary_large_image', title: '브라우저 Python 실험실 | baejoon', description: '별도의 서버 설치 없이 브라우저에서 Python 코드를 작성하고 실행해 보세요.', images: ['/opengraph-image'] },
   alternates: { canonical: '/lab', languages: { ko: '/lab', en: '/en/lab' } },
 };
 

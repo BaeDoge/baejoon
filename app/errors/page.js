@@ -5,6 +5,16 @@ import { getAllPosts, getTroubleshootingErrorGroups } from '@/lib/posts';
 export const metadata = {
   title: '오류 메시지 검색 및 오류별 해결 가이드',
   description: 'Python을 비롯한 개발 환경에서 자주 만나는 오류 메시지를 검색하고, 오류 유형별 원인과 해결 글을 찾아보세요.',
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: 'baejoon',
+    title: '오류 메시지 검색 및 오류별 해결 가이드 | baejoon',
+    description: '개발 중 만나는 오류 메시지를 검색하고 예외 유형별 원인과 해결 글을 찾아보세요.',
+    url: '/errors',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: '오류 메시지 검색 및 오류별 해결 가이드 | baejoon' }],
+  },
+  twitter: { card: 'summary_large_image', title: '오류 메시지 검색 및 오류별 해결 가이드 | baejoon', description: '개발 중 만나는 오류 메시지를 검색하고 예외 유형별 원인과 해결 글을 찾아보세요.', images: ['/opengraph-image'] },
   alternates: { canonical: '/errors', languages: { ko: '/errors', en: '/en/errors' } },
 };
 

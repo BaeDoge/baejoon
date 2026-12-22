@@ -11,13 +11,31 @@ export const metadata = {
     canonical: '/en',
     ...(getAllPosts('en').length ? { languages: { ko: '/', en: '/en' } } : {}),
   },
-  openGraph: { type: 'website', locale: 'en_US', siteName: 'baejoon', title: 'Learn, build, and share | baejoon', description: 'Practical notes on software development and engineering.' },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: 'baejoon',
+    title: 'Learn, build, and share | baejoon',
+    description: 'Practical notes on software development and engineering.',
+    url: '/en',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'baejoon technical learning blog' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Learn, build, and share | baejoon',
+    description: 'Practical notes on algorithms, troubleshooting, research papers, and open-source engineering.',
+    images: ['/opengraph-image'],
+  },
 };
 
 export default function EnglishHomePage() {
   const posts = getAllPosts('en');
   const searchPosts = posts.map(({ content, ...post }) => post);
   const featuredPosts = getFeaturedPosts('en');
+  const latestUpdate = posts.reduce((latest, post) => {
+    const date = post.updatedAt;
+    return date && date > latest ? date : latest;
+  }, '');
   return <>
     <section className="hero">
       <div className="hero-copy">
@@ -26,8 +44,8 @@ export default function EnglishHomePage() {
         <p>Practical notes from solving coding problems, debugging software, reading research, and exploring open source.</p>
         <div className="hero-search"><SearchBox posts={searchPosts} /></div>
         <div className="hero-stats">
-          <span><b>{featuredPosts.length.toString().padStart(2, '0')}</b> selected articles</span>
-          <span><b>{Object.keys(EN_CATEGORIES).length.toString().padStart(2, '0')}</b> topics</span>
+          <span><b>{posts.length.toString().padStart(2, '0')}</b> articles</span>
+          <span><b>{latestUpdate ? latestUpdate.replace(/-/g, '.') : 'Not recorded'}</b> latest update</span>
           <span>Always learning</span>
         </div>
       </div>

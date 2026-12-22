@@ -1,6 +1,16 @@
 export const metadata = {
   title: '배승호와 baejoon 소개',
   description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.',
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: 'baejoon',
+    title: 'About baejoon | 배우고 이해하고 나누는 기록',
+    description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.',
+    url: '/about',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'About baejoon | 배우고 이해하고 나누는 기록' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'About baejoon | 배우고 이해하고 나누는 기록', description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.', images: ['/opengraph-image'] },
   alternates: { canonical: '/about', languages: { ko: '/about', en: '/en/about' } },
 };
 
@@ -39,13 +49,21 @@ export default function AboutPage() {
       <h2>기록하는 원칙</h2>
       <p>
         단순히 내용을 요약하는 데서 끝나지 않고, 왜 그런 결과가 나오는지 설명하는 글을 지향합니다.
-        코드 예제는 실행 가능성과 예외 상황을 확인하고, 외부 자료를 참고했다면 출처를 남기며,
-        버전이나 환경에 따라 달라질 수 있는 내용은 그 조건을 구분해 기록하려고 합니다.
+        알고리즘 글 중 <code>ALGORITHM_TESTS</code> 테스트 매니페스트를 제공한 코드는 GitHub Actions에서
+        공통 실행 검증기로 확인합니다. 이 검증은 매니페스트가 연결된 지원 대상 코드 블록에 한정되며,
+        모든 알고리즘 글이나 다른 카테고리의 예제까지 자동 실행한다는 뜻은 아닙니다.
       </p>
       <p>
-        모든 글이 완벽할 수는 없지만, 틀린 부분을 발견하면 수정하고 더 나은 설명으로 업데이트하겠습니다.
-        함께 공부하고 성장하는 공간이 되었으면 합니다.
+        트러블슈팅과 오픈소스 분석 글의 코드는 공식 문서와 저장소, 관련 질의응답을 참고해 정리합니다.
+        이해를 돕기 위해 일부 코드를 발췌하거나 생략해 제시할 수 있으며, 모든 예제가 CI에서 실행 검증된 것은 아닙니다.
+        적용 버전과 환경에 따라 결과가 달라질 수 있으므로 본문에 범위와 확인 조건을 함께 기록하려고 합니다.
       </p>
+      <p>
+        자료 탐색과 글의 구조를 잡는 과정에는 AI 도구를 보조적으로 활용합니다.
+        다만 출처와 구현 내용을 다시 대조하고, 최종 설명과 수정 책임은 작성자가 맡습니다.
+        틀린 부분을 발견하면 근거를 확인해 업데이트하겠습니다.
+      </p>
+      <p>함께 공부하고 성장하는 공간이 되었으면 합니다.</p>
     </section>
   );
 }

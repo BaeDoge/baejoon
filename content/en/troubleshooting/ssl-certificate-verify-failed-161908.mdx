@@ -1,21 +1,29 @@
 ---
-title: "[Troubleshooting] SSL CERTIFICATE_VERIFY_FAILED in Python requests"
+title: "[Troubleshooting] SSL certificate verification on legacy Windows 7"
 publishedAt: "2026-11-26"
-summary: "Diagnoses TLS certificate verification failures in requests and pip, and explains how to configure a trusted CA bundle without disabling verification."
+updatedAt: "2026-12-22"
+reviewedAt: "2026-12-22"
+appliesTo: "Windows 7 SP1 legacy environment; not a currently supported setup"
+summary: "A historical troubleshooting note for requests and pip certificate errors on Windows 7, with safer CA bundle checks and migration guidance."
 tag: "Troubleshooting"
 ---
+
+## Legacy environment notice
+
+<Callout type="warning" title="Windows 7 is no longer supported">
+This article is retained for readers diagnosing an older Windows 7 SP1 environment. Microsoft support for Windows 7 ended on January 14, 2020. It should not be treated as a recommendation for a current production setup. Prefer a supported Windows release and a maintained Python version.
+</Callout>
 
 ## Symptom
 
 A request to an HTTPS endpoint may fail with an error similar to:
 
 ```text
-requests.exceptions.SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed
+requests.exceptions.SSLError:
+[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed
 ```
 
-This generally means the client cannot build a trusted certificate chain for the server. The cause may be in the operating system, Python environment, CA bundle, server configuration, or network proxy.
-
-![Symptom screenshot](/blogs/ssl-certificate-verify-failed-161908-1.jpg)
+The cause may be in the operating system, Python environment, CA bundle, server configuration, or network proxy.
 
 ## Cause
 
@@ -24,76 +32,57 @@ Common causes include:
 1. The CA bundle used by `requests` is missing or outdated.
 2. An HTTPS-inspecting corporate proxy re-signs certificates, but its organization-managed CA is not trusted by the Python environment.
 3. The server omits an intermediate certificate or has an expired or misconfigured certificate.
-4. An old operating system or Python build does not have an up-to-date trust store or TLS support.
+4. An older operating system or Python build does not have an up-to-date trust store or TLS support.
 
 `requests` normally uses the CA bundle provided by `certifi`. A browser and Python may therefore behave differently if they use different certificate stores.
 
-## Solution: Check and update the CA bundle
+## Solution: Check the CA bundle
 
 Check the certificate bundle paths used by `requests` and `certifi`.
 
 ```python
-import certifi
 import requests
+import certifi
 
 print("requests CA bundle:", requests.certs.where())
 print("certifi CA bundle:", certifi.where())
 ```
 
-Update the packages in the same Python environment that runs the application.
+If the packages can still be updated in the legacy environment, use the same Python interpreter that runs the application:
 
 ```bash
 python -m pip install --upgrade requests certifi
 ```
 
-If your organization requires a private CA, obtain the CA bundle from your IT or security team and pass its path to `verify`.
+If your organization requires a private CA, obtain the CA bundle from your IT or security team and set `REQUESTS_CA_BUNDLE` to that trusted file. Do not download an arbitrary server certificate and treat it as a trusted CA.
 
-```python
-import requests
-
-response = requests.get(
-    "https://internal.example.com",
-    verify="/path/to/organization-ca-bundle.pem",
-    timeout=15,
-)
-response.raise_for_status()
-```
-
-You can also configure a persistent CA bundle path with `REQUESTS_CA_BUNDLE`.
-
-```bash
-# Linux/macOS
-export REQUESTS_CA_BUNDLE=/path/to/organization-ca-bundle.pem
-
-# Windows CMD
+```cmd
 set REQUESTS_CA_BUNDLE=C:\certs\company-ca.pem
 ```
 
-## pip Installation Errors
+## pip installation errors
 
-pip has its own certificate configuration. To use an organization-managed CA bundle for an installation, specify `--cert`.
+pip has its own certificate configuration. To use an organization-managed CA bundle for an installation, specify `--cert`:
 
-```bash
+```cmd
 python -m pip install --cert C:\certs\company-ca.pem package-name
 ```
 
-Alternatively, set the `PIP_CERT` environment variable to the trusted CA bundle path. Do not download an arbitrary server certificate and treat it as a trusted CA.
+Or set `PIP_CERT` to the same trusted CA bundle.
 
-## Methods to Avoid
+## Methods to avoid
 
-`requests.get(..., verify=False)` disables server certificate verification. pip’s `--trusted-host` option bypasses normal host verification for the specified host. These options may make a connection succeed, but they remove important protection against man-in-the-middle attacks. Do not use them as a routine fix. Configure the correct CA certificate or have the server administrator repair the certificate chain.
+`requests.get(..., verify=False)` disables server certificate verification. pip's `--trusted-host` option weakens normal host verification for the specified host. These options may make a connection succeed, but remove important protection against man-in-the-middle attacks. Do not use them as a routine fix. Configure the correct CA certificate or have the server administrator repair the certificate chain.
 
-## Additional Checks
+## Additional checks
 
-- Call `ssl.get_default_verify_paths()` to inspect the default CA paths used by Python’s SSL module.
+- Call `ssl.get_default_verify_paths()` to inspect the default CA paths used by Python's SSL module.
 - If a browser also reports a certificate warning for the same endpoint, check the server certificate chain and expiration date.
-- If an unsupported operating system cannot receive root-certificate updates, consider migrating to a supported OS and Python version.
-- If the server certificate is expired or its chain is incomplete, the server operator must correct the server configuration.
-
-![Solution screenshot](/blogs/ssl-certificate-verify-failed-161908-2.png)
+- If the operating system cannot receive root-certificate updates, migrate to a supported operating system rather than relying on unmaintained TLS components.
 
 ## Sources
 
+- Microsoft Lifecycle: [Windows 7](https://learn.microsoft.com/en-us/lifecycle/products/windows-7) — support ended January 14, 2020.
 - Requests documentation: [SSL Certificate Verification](https://requests.readthedocs.io/en/stable/user/advanced/#ssl-cert-verification)
 - pip documentation: [HTTPS Certificates](https://pip.pypa.io/en/stable/topics/https-certificates/)
 - Python documentation: [ssl — TLS/SSL wrapper](https://docs.python.org/3/library/ssl.html)

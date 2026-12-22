@@ -310,3 +310,12 @@
   .error-other-list{grid-template-columns:1fr}
   .error-hub-promo{align-items:flex-start;flex-direction:column;gap:12px}
 }
+
+
+/* Article-level third-party licence attribution */
+.article-license-note{margin-top:34px;padding:18px 20px;border:1px solid #dfe8dc;border-radius:12px;background:#f8fbf6;color:#627064;font-size:11px;line-height:1.8}
+.article-license-note strong{display:block;margin-bottom:5px;color:#405442;font-size:12px}
+.article-license-note p{margin:5px 0}
+.article-license-note a{color:#477744;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.article-context{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font:10px/1.6 var(--sans);color:#7b887f}
+.article-context span{display:inline-flex;padding:3px 8px;border-radius:6px;background:#f0f4ef}

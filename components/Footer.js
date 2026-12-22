@@ -19,8 +19,12 @@ export default function Footer() {
           <Link href={isEnglish ? '/en/about' : '/about'}>{isEnglish ? 'About' : '사이트 소개'}</Link>
           <Link href={isEnglish ? '/en/contact' : '/contact'}>{isEnglish ? 'Contact' : '문의'}</Link>
           <Link href={isEnglish ? '/en/privacy' : '/privacy'}>{isEnglish ? 'Privacy policy' : '개인정보 처리방침'}</Link>
+          <a href="/rss.xml" rel="alternate" type="application/rss+xml">RSS</a>
+          <a href="https://github.com/BaeDoge/baejoon/blob/main/CONTENT-LICENSING.md" target="_blank" rel="noreferrer">{isEnglish ? 'Content licensing' : '라이선스 안내'}</a>
         </nav>
-        <small>© {new Date().getFullYear()} baejoon. All rights reserved.</small>
+        <small>{isEnglish
+          ? `© ${new Date().getFullYear()} baejoon. Original content is reserved unless a separate licence is stated; third-party materials retain their own terms.`
+          : `© ${new Date().getFullYear()} baejoon. 별도 라이선스가 표시된 자료를 제외한 원본 콘텐츠의 권리는 작성자에게 있습니다.`}</small>
       </div>
     </footer>
   );
