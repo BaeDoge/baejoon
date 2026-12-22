@@ -1,0 +1,56 @@
+---
+title: "[트러블슈팅] PyTorch 데이터와 모델 가중치 타입 불일치 오류"
+publishedAt: "2026-12-22"
+summary: "PyTorch에서 입력 데이터의 float64 타입과 모델의 기본 float32 타입이 충돌할 때 발생하는 런타임 오류를 해결하는 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+CSV 파일이나 NumPy 배열을 `torch.Tensor`로 변환하여 데이터셋을 구성할 때, 생성된 텐서의 데이터 타입이 `torch.float64`로 자동 설정됩니다. 이 데이터를 `nn.Linear` 레이어가 포함된 신경망 모델에 전달하면 실행 중 오류가 발생합니다.
+
+```python
+import torch
+import numpy as np
+from torch.utils.data import Dataset
+
+class ParamData(Dataset):
+    def __init__(self, file_name):
+        self.data = torch.Tensor(np.loadtxt(file_name, delimiter=','))
+
+dataset = ParamData('data1.txt')
+net = torch.nn.Linear(100, 1)
+net.forward(dataset[0])
+```
+
+```text
+RuntimeError: Expected object of scalar type Double but got scalar type Float for argument #2 'mat2' in call to _th_mm
+```
+
+## 원인
+
+PyTorch의 `nn.Linear` 레이어 및 관련 연산자는 기본적으로 `float32` 가중치를 사용합니다. 사용자가 직접 생성한 데이터 텐서가 `double`(`float64`) 타입으로 유지된 채 모델로 전달되면, 내부 `matmul` 연산 시 입력값과 가중치의 스칼라 타입이 일치하지 않아 실행이 중단됩니다. 이는 데이터 로딩 과정에서 타입을 명시하지 않았기 때문에 기본 64비트 부동소수점 형식으로 저장되었기 때문에 발생합니다.
+
+## 해결 방법
+
+입력 데이터 텐서를 모델에 전달하기 전 명시적으로 `float32` 타입으로 변환해야 합니다. `torch.Tensor` 또는 `torch.from_numpy`로 생성된 객체에 `.float()` 메서드를 호출하면 데이터 타입이 정상적으로 변경됩니다.
+
+```python
+self.data = torch.Tensor(np.loadtxt(file_name, delimiter=',')).float()
+```
+
+변환 후 텐서를 모델의 `forward` 함수에 전달하면 타입 충돌 없이 연산이 진행됩니다.
+
+## 다른 해결 방법
+
+모델의 가중치와 편향을 `double` 타입으로 변경하여 입력 데이터의 타입과 일치시키는 방법도 있습니다. `net.double()` 메서드를 호출하면 전체 모델의 파라미터가 `float64`로 변환되어 입력 데이터와 호환됩니다. 이 방법은 메모리 사용량이 증가할 수 있으므로, 일반적으로 입력 데이터의 타입을 `float32`로 맞추는 것이 권장됩니다.
+
+## 추가 참고사항
+
+PyTorch는 딥러닝 연산 시 `Float32`를 기준으로 처리하므로, `DataFrame`이나 `NumPy`에서 불러온 데이터는 대부분 `Double` 또는 `Int` 타입으로 초기화될 수 있습니다. 데이터 로딩 단계에서 타입을 명시하거나, `.float()` 호출을 통해 일관된 타입을 유지하는 것이 안정성 확보에 필요합니다. 버전이나 환경에 따라 기본 타입이 변경될 수 있으므로, 실제 적용 시에는 텐서의 `dtype` 속성을 반드시 확인해야 합니다.
+
+## 출처
+
+- StackOverflow: [pytorch RuntimeError: Expected object of scalar type Double but got scalar type Float](https://stackoverflow.com/questions/60239051/pytorch-runtimeerror-expected-object-of-scalar-type-double-but-got-scalar-type) — 작성자: ihdv(질문), ihdv(답변) (CC BY-SA)
+- Tistory: [\[Tensor 오류\] RuntimeError : expected scalar type Double but found Float](https://limitsinx.tistory.com/210) — 작성자: Engineering insight
+- Tistory: [에러 해결: Expected object of scalar type Float but got scalar type Double for argument #2 'mat1' in call to _th_addmm](https://qlsenddl-lab.tistory.com/38) — 작성자: 놀고 싶은 빈둥이의 coding 연구소

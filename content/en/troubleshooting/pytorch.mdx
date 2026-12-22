@@ -1,0 +1,56 @@
+---
+title: "[Troubleshooting] PyTorch Data and Model Weight Type Mismatch Error"
+publishedAt: "2026-12-22"
+summary: "This guide resolves the runtime error caused by a type mismatch between float64 input data and the default float32 model weights in PyTorch."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When constructing a dataset by converting CSV files or NumPy arrays into `torch.Tensor`, the resulting tensor's data type is automatically set to `torch.float64`. Passing this data to a neural network model containing an `nn.Linear` layer triggers a runtime error.
+
+```python
+import torch
+import numpy as np
+from torch.utils.data import Dataset
+
+class ParamData(Dataset):
+    def __init__(self, file_name):
+        self.data = torch.Tensor(np.loadtxt(file_name, delimiter=','))
+
+dataset = ParamData('data1.txt')
+net = torch.nn.Linear(100, 1)
+net.forward(dataset[0])
+```
+
+```text
+RuntimeError: Expected object of scalar type Double but got scalar type Float for argument #2 'mat2' in call to _th_mm
+```
+
+## Cause
+
+PyTorch's `nn.Linear` layer and related operators use `float32` weights by default. If a user-generated data tensor remains in the `double` (`float64`) type when passed to the model, execution halts during internal `matmul` operations due to a scalar type mismatch between the input and weights. This occurs because the type was not explicitly specified during data loading, causing it to be saved in the default 64-bit floating-point format.
+
+## Solution
+
+Explicitly convert the input data tensor to the `float32` type before passing it to the model. Calling the `.float()` method on objects created with `torch.Tensor` or `torch.from_numpy` correctly changes the data type.
+
+```python
+self.data = torch.Tensor(np.loadtxt(file_name, delimiter=',')).float()
+```
+
+After conversion, passing the tensor to the model's `forward` function allows operations to proceed without type conflicts.
+
+## Alternative Solutions
+
+Alternatively, you can change the model's weights and biases to the `double` type to match the input data type. Calling `net.double()` converts all model parameters to `float64`, making them compatible with the input data. However, this approach may increase memory usage, so it is generally recommended to align the input data type to `float32`.
+
+## Additional Notes
+
+Since PyTorch processes deep learning operations based on `Float32`, data loaded from `DataFrame` or `NumPy` is often initialized as `Double` or `Int`. Ensuring stability requires explicitly specifying the type during the data loading stage or maintaining a consistent type via `.float()` calls. Because default types may vary by version or environment, you must always verify the tensor's `dtype` attribute before implementation.
+
+## Sources
+
+- StackOverflow: [pytorch RuntimeError: Expected object of scalar type Double but got scalar type Float](https://stackoverflow.com/questions/60239051/pytorch-runtimeerror-expected-object-of-scalar-type-double-but-got-scalar-type) — Author: ihdv(question), ihdv(answer) (CC BY-SA)
+- Tistory: [\[Tensor 오류\] RuntimeError : expected scalar type Double but found Float](https://limitsinx.tistory.com/210) — Author: Engineering insight
+- Tistory: [에러 해결: Expected object of scalar type Float but got scalar type Double for argument #2 'mat1' in call to _th_addmm](https://qlsenddl-lab.tistory.com/38) — Author: 놀고 싶은 빈둥이의 coding 연구소
