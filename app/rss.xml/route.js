@@ -16,7 +16,8 @@ export async function GET() {
   const posts = getAllPosts('ko').slice(0, 50);
   const items = posts.map((post) => {
     const url = base + '/' + post.category + '/' + post.slug;
-    const date = new Date((post.updatedAt || post.publishedAt) + 'T00:00:00+09:00').toUTCString();
+    const date = new Date(post.publishedAt + 'T00:00:00+09:00').toUTCString();
+    const updated = new Date((post.updatedAt || post.publishedAt) + 'T00:00:00+09:00').toISOString();
     return [
       '<item>',
       '<title>' + escapeXml(post.title) + '</title>',
@@ -25,6 +26,7 @@ export async function GET() {
       '<description>' + escapeXml(post.summary) + '</description>',
       '<category>' + escapeXml(post.categoryLabel) + '</category>',
       '<pubDate>' + date + '</pubDate>',
+      '<atom:updated>' + updated + '</atom:updated>',
       '</item>',
     ].join('');
   }).join('\n');
