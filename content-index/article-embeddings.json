@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "model": "Xenova/multilingual-e5-small",
+  "revision": "761b726",
+  "dimensions": 384,
+  "generatedAt": null,
+  "embeddings": {}
+}
