@@ -1,0 +1,113 @@
+---
+title: "[Coding Test] LeetCode 2817 Finding the Minimum Absolute Difference"
+publishedAt: "2026-12-22"
+summary: "Efficiently finds the minimum absolute difference between two elements satisfying an index distance constraint."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Binary Search"
+  - "Ordered Set"
+---
+
+## Problem
+
+Given a zero-indexed integer array `nums` and an integer `x`, return the minimum value of `abs(nums[i] - nums[j])` for two elements where the index difference is at least `x`. The array length is at most 10^5, and each element can be up to 10^9. Under the constraints, `x` is between 0 and less than the array length. In Example 1, the value difference at indices 0 and 3 is 0, which is the minimum. Examples 2 and 3 also yield the minimum difference among pairs satisfying the index distance condition.
+
+## Approach
+
+Brute-force checking all index pairs takes O(N^2) time and exceeds the time limit. We can solve this efficiently by iterating through the current position `j` while maintaining previous elements that satisfy `i <= j - x` in a sorted structure. By binary searching for `nums[j]` in the sorted data structure and comparing it with values near the insertion point, we can find the minimum difference at that position in O(log N) time. Repeating this at each step optimizes the overall search to O(N log N).
+
+> **Hint 1**: You only need to consider previous elements that are at least x indices away from the current index. Managing them in a sorted state reduces the search space.
+> **Hint 2**: To find the value closest to the target in a sorted array or set, use binary search. Comparing the elements immediately before and after the insertion point reveals the minimum difference.
+> **Solution Steps**:
+> 1. Map element values to integer indices using coordinate compression.
+> 2. Initialize a segment tree to manage the maximum and minimum values inserted into each range.
+> 3. Iterate through index j from 0 to the end of the array.
+> 4. When j is at least x, update the segment tree with the value at index j-x.
+> 5. Binary search for the current nums[j] to find its insertion position.
+> 6. Query the maximum value in the left range and the minimum value in the right range relative to the insertion position to update the minimum difference.
+
+## Solution
+
+This solution guarantees O(N log N) time complexity using only Python's standard library. Since `bisect.insort` takes O(N) time for list insertion, leading to an overall O(N^2) timeout, we use coordinate compression and a segment tree. Coordinate compression reduces large element values into a manageable index range, while the segment tree efficiently manages the maximum and minimum values of inserted elements. This allows querying the closest value to the target in O(log N) time.
+
+```python
+import bisect
+from typing import List
+
+class Solution:
+    def minAbsoluteDifference(self, nums: List[int], x: int) -> int:
+        # Coordinate compression: sort unique elements to map indices
+        sorted_unique = sorted(set(nums))
+        val_to_idx = {val: i for i, val in enumerate(sorted_unique)}
+        n_unique = len(sorted_unique)
+        
+        # Segment tree: store max and min values inserted into each range at each node
+        tree_max = [-1] * (4 * n_unique)
+        tree_min = [float('inf')] * (4 * n_unique)
+        
+        def update(node, start, end, idx, val):
+            if start == end:
+                tree_max[node] = max(tree_max[node], val)
+                tree_min[node] = min(tree_min[node], val)
+                return
+            
+            mid = (start + end) // 2
+            if idx <= mid:
+                update(2 * node, start, mid, idx, val)
+            else:
+                update(2 * node + 1, mid + 1, end, idx, val)
+                
+            tree_max[node] = max(tree_max[2 * node], tree_max[2 * node + 1])
+            tree_min[node] = min(tree_min[2 * node], tree_min[2 * node + 1])
+            
+        def query(node, start, end, l, r):
+            if r < start or end < l:
+                return -1, float('inf')
+            if l <= start and end <= r:
+                return tree_max[node], tree_min[node]
+            
+            mid = (start + end) // 2
+            max_val_left, min_val_left = query(2 * node, start, mid, l, r)
+            max_val_right, min_val_right = query(2 * node + 1, mid + 1, end, l, r)
+            
+            return max(max_val_left, max_val_right), min(min_val_left, min_val_right)
+
+        min_diff = float('inf')
+        
+        for j in range(len(nums)):
+            if j >= x:
+                idx = val_to_idx[nums[j - x]]
+                update(1, 0, n_unique - 1, idx, nums[j - x])
+            
+            # Binary search to find the value closest to the current nums[j]
+            pos = bisect.bisect_left(sorted_unique, nums[j])
+            
+            # Find max value in [0, pos] range (largest value <= nums[j])
+            if pos > 0:
+                max_val, _ = query(1, 0, n_unique - 1, 0, pos)
+                if max_val != -1:
+                    min_diff = min(min_diff, abs(max_val - nums[j]))
+                    
+            # Find min value in [pos, n_unique-1] range (smallest value >= nums[j])
+            _, min_val = query(1, 0, n_unique - 1, pos, n_unique - 1)
+            if min_val != float('inf'):
+                min_diff = min(min_diff, abs(min_val - nums[j]))
+
+        return min_diff
+```
+Time complexity: O(N log N). Coordinate compression takes O(N log N), and the loop performs binary search and segment tree updates/queries, each O(log N), N times.
+Space complexity: O(N). The coordinate compression array and segment tree store up to N elements.
+
+## Alternative Approaches
+
+Using `SortedList` from Python's `sortedcontainers` library allows for concise code, as it supports both O(log N) insertion and O(log N) search. This eliminates the need for a custom segment tree implementation. Instead, we use the `bisect` module to find the insertion position and compare differences with adjacent elements to determine the minimum absolute difference. This approach offers higher development efficiency in environments that permit external libraries.
+
+## Additional Notes
+
+The problem constraints allow `x` to be 0, in which case all index pairs satisfy the condition. The algorithm only adds previous elements to the data structure when `j >= x` is met, so even when `x=0`, it compares the current element with itself, correctly yielding a minimum difference of 0. Since the minimum absolute difference is always non-negative, initializing the value to infinity is safe. Given that input array elements can range up to 10^9, applying coordinate compression ensures consistent performance regardless of value magnitude.
+
+## Sources
+
+- LeetCode: [LeetCode 2817 - Minimum Absolute Difference Between Elements With Constraint](https://leetcode.com/problems/minimum-absolute-difference-between-elements-with-constraint/)
