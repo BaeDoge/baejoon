@@ -20,8 +20,8 @@ export default function HomePage() {
   const searchPosts = posts.map(({ content, ...post }) => post);
   const featuredPosts = getFeaturedPosts();
   const latestUpdate = posts.reduce((latest, post) => {
-    const date = post.updatedAt || post.publishedAt;
-    return date > latest ? date : latest;
+    const date = post.updatedAt;
+    return date && date > latest ? date : latest;
   }, '');
 
   return <>
@@ -31,7 +31,7 @@ export default function HomePage() {
         <h1>함께<br/><span>공부합시다.</span></h1>
         <p>알고리즘부터 논문과 오픈소스까지, 개발하며 배운 내용을 기록합니다.</p>
         <div className="hero-search"><SearchBox posts={searchPosts} /></div>
-        <div className="hero-stats"><span><b>{posts.length.toString().padStart(2, '0')}</b>편의 전체 글</span><span><b>{latestUpdate.replace(/-/g, '.')}</b>최근 갱신</span><span>함께 공부하는 중</span></div>
+        <div className="hero-stats"><span><b>{posts.length.toString().padStart(2, '0')}</b>편의 전체 글</span><span><b>{latestUpdate ? latestUpdate.replace(/-/g, '.') : '미기록'}</b>최근 갱신</span><span>함께 공부하는 중</span></div>
       </div>
       <div className="hero-visual" aria-hidden="true"><div className="code-window"><div className="window-top"><i/><i/><i/><span>study.py</span></div><pre><span className="code-purple">def</span> <span className="code-blue">learn</span>(problem):<br/>    <span className="code-muted"># 한 단계씩 이해하기</span><br/>    idea = <span className="code-yellow">think</span>(problem)<br/>    answer = <span className="code-green">practice</span>(idea)<br/><br/>    <span className="code-purple">return</span> answer<br/><br/><span className="code-muted"># learn · share · grow</span></pre><div className="code-status"><span/> LEARNING TOGETHER</div></div><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/></div>
     </section>
