@@ -1,0 +1,55 @@
+---
+title: "[트러블슈팅] Spring Boot 4 Kotlin POST 역직렬화 오류"
+publishedAt: "2026-12-22"
+summary: "Spring Boot 4 환경에서 Kotlin 컨트롤러의 POST 요청 파라미터에 `@RequestBody` 어노테이션 누락으로 인해 역직렬화 실패와 403 응답이 발생하는 문제를 해결합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Spring Boot 4.0과 Kotlin 기반 API 서버에서 GET 요청은 정상 동작하나, POST 요청 시 403 Forbidden 오류가 발생합니다. JSON 페이로드를 Kotlin 데이터 클래스로 매핑하는 과정에서 실패하며, 실제 값이 포함된 JSON을 역직렬화할 때 생성자에 null 값이 전달되는 것과 같은 오류가 기록됩니다.
+```kotlin
+@PostMapping("/user/login")
+fun login(req: AuthenticationRequest): UserLoginResponse {
+    val userDetails = userDetailsService.loadUserByUsername(req.username)
+    // ...
+}
+```
+```text
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+{"timestamp": "...", "status": 403, "error": "Forbidden"}
+```
+
+## 원인
+
+컨트롤러 메서드의 파라미터에 `@RequestBody` 어노테이션을 명시하지 않으면 Spring MVC는 HTTP 요청 본문을 데이터 클래스 인스턴스로 매핑하지 않습니다. 프레임워크는 요청 바디를 인식하지 못하여 역직렬화 프로세스를 올바르게 시작하지 않으며, Kotlin 데이터 클래스의 필수 생성자 인자에 빈 값이나 null을 전달하려 시도합니다. 이로 인해 Jackson 역직렬화가 실패하고 Spring Security가 403 응답을 반환하게 됩니다.
+
+## 해결 방법
+
+컨트롤러의 POST 메서드 파라미터 앞에 `@RequestBody` 어노테이션을 추가하여 HTTP 요청 바디를 명시적으로 역직렬화 대상지로 지정합니다.
+```kotlin
+@PostMapping("/user/login")
+fun login(@RequestBody req: AuthenticationRequest): UserLoginResponse {
+    val userDetails = userDetailsService.loadUserByUsername(req.username)
+    if (userDetails != null && passwordEncoder.matches(req.password, userDetails.password)) {
+        // 인증 성공 로직
+    }
+    return UserLoginResponse.Error()
+}
+```
+Spring MVC의 메시지 컨버터가 요청 바디를 인식하고 Jackson 모듈을 통해 Kotlin 데이터 클래스의 필드에 정확히 매핑합니다. POST 요청은 정상적인 역직렬화를 거쳐 정의된 응답 코드를 반환합니다.
+
+## 다른 해결 방법
+
+Spring Boot 4는 기본값으로 Jackson 3.x를 사용하며, 기존 Jackson 2.x와 패키지 경로가 `com.fasterxml.jackson.*`에서 `tools.jackson.*`로 변경되었습니다. 서드파티 라이브러리에서 Jackson 2.x를 참조할 경우 `NoClassDefFoundError`가 발생할 수 있으므로 `build.gradle.kts`에서 의존성 버전을 명시적으로 강제하거나 Boot 4 전용 모듈로 교체해야 합니다. 또한 Kotlin 데이터 클래스 역직렬화를 안정적으로 처리하려면 `com.fasterxml.jackson.module:jackson-module-kotlin` 의존성이 프로젝트에 포함되어야 합니다.
+
+## 추가 참고사항
+
+Spring Boot 4는 Jakarta EE 10/11 네임스페이스를 따르므로 기존 javax.* 패키지를 사용하는 검증 또는 영속성 라이브러리는 jakarta.* 기반으로 업데이트해야 합니다. POST 요청 시 403 오류 외에도 400 Bad Request나 415 Unsupported Media Type 오류가 발생하면 요청 헤더에 Content-Type: application/json이 명시되어 있는지 확인합니다. SpringDoc과 Querydsl은 Spring Boot 4.x의 내부 구조 변화에 완벽히 대응하지 못할 수 있으므로, 필요시 application.yml에서 관련 기능을 일시적으로 비활성화하거나 안정성이 검증된 하위 버전으로 조정할 수 있습니다.
+
+## 출처
+
+- StackOverflow: [Spring Boot 4 with Kotlin - Jackson deserialization problems](https://stackoverflow.com/questions/79864649/spring-boot-4-with-kotlin-jackson-deserialization-problems) — 작성자: Jules(질문), dkb(답변) (CC BY-SA)
+- Velog: [spring Boot 4.x(Pre-release)에서 3.x로 다운그레이드하며 겪은 삽질기](https://velog.io/@tofha054/spring-Boot-4.xPre-release%EC%97%90%EC%84%9C-3.x%EB%A1%9C-%EB%8B%A4%EC%9A%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EB%93%9C%ED%95%98%EB%A9%B0-%EA%B2%AA%EC%9D%80-%EC%82%BD%EC%A7%88%EA%B8%B0) — 작성자: 말하는 감자
+- Velog: [Spring Boot 4와 Resilience4j 의존성 지뢰밭 탈출하기 이야기](https://velog.io/@sleekydevzero86/spring-boot-4-resilience4j-migration) — 작성자: 궁금하면 500원

@@ -1,0 +1,55 @@
+---
+title: "[Troubleshooting] Spring Boot 4 Kotlin POST Deserialization Error"
+publishedAt: "2026-12-22"
+summary: "Resolves deserialization failure and 403 responses caused by missing `@RequestBody` annotations on POST request parameters in Kotlin controllers within a Spring Boot 4 environment."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+GET requests work normally on a Spring Boot 4.0 and Kotlin-based API server, but POST requests return a 403 Forbidden error. Mapping JSON payloads to Kotlin data classes fails, and errors are logged indicating that null values are being passed to constructors when deserializing JSON containing actual values.
+```kotlin
+@PostMapping("/user/login")
+fun login(req: AuthenticationRequest): UserLoginResponse {
+    val userDetails = userDetailsService.loadUserByUsername(req.username)
+    // ...
+}
+```
+```text
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+{"timestamp": "...", "status": 403, "error": "Forbidden"}
+```
+
+## Cause
+
+If the `@RequestBody` annotation is not explicitly specified on a controller method parameter, Spring MVC will not map the HTTP request body to a data class instance. The framework fails to recognize the request body, does not properly initiate the deserialization process, and attempts to pass empty values or nulls to the required constructor arguments of the Kotlin data class. Consequently, Jackson deserialization fails, and Spring Security returns a 403 response.
+
+## Solution
+
+Add the `@RequestBody` annotation before the POST method parameter in the controller to explicitly designate the HTTP request body as the deserialization target.
+```kotlin
+@PostMapping("/user/login")
+fun login(@RequestBody req: AuthenticationRequest): UserLoginResponse {
+    val userDetails = userDetailsService.loadUserByUsername(req.username)
+    if (userDetails != null && passwordEncoder.matches(req.password, userDetails.password)) {
+        // 인증 성공 로직
+    }
+    return UserLoginResponse.Error()
+}
+```
+The Spring MVC message converter recognizes the request body and accurately maps it to the Kotlin data class fields via the Jackson module. POST requests undergo normal deserialization and return the defined response code.
+
+## Alternative Solutions
+
+Spring Boot 4 uses Jackson 3.x by default, and the package path has changed from `com.fasterxml.jackson.*` to `tools.jackson.*` compared to Jackson 2.x. If third-party libraries reference Jackson 2.x, a `NoClassDefFoundError` may occur, so you must explicitly enforce dependency versions in `build.gradle.kts` or replace them with Boot 4-specific modules. Additionally, the `com.fasterxml.jackson.module:jackson-module-kotlin` dependency must be included in the project to reliably handle Kotlin data class deserialization.
+
+## Additional Notes
+
+Spring Boot 4 follows the Jakarta EE 10/11 namespace, so validation or persistence libraries using existing `javax.*` packages must be updated to the `jakarta.*` base. If you encounter 400 Bad Request or 415 Unsupported Media Type errors in addition to 403 errors during POST requests, verify that `Content-Type: application/json` is explicitly set in the request headers. SpringDoc and Querydsl may not fully adapt to internal structural changes in Spring Boot 4.x, so you can temporarily disable related features in `application.yml` or adjust to a verified stable sub-version if necessary.
+
+## Sources
+
+- StackOverflow: [Spring Boot 4 with Kotlin - Jackson deserialization problems](https://stackoverflow.com/questions/79864649/spring-boot-4-with-kotlin-jackson-deserialization-problems) — Author: Jules(question), dkb(answer) (CC BY-SA)
+- Velog: [spring Boot 4.x(Pre-release)에서 3.x로 다운그레이드하며 겪은 삽질기](https://velog.io/@tofha054/spring-Boot-4.xPre-release%EC%97%90%EC%84%9C-3.x%EB%A1%9C-%EB%8B%A4%EC%9A%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EB%93%9C%ED%95%98%EB%A9%B0-%EA%B2%AA%EC%9D%80-%EC%82%BD%EC%A7%88%EA%B8%B0) — Author: 말하는 감자
+- Velog: [Spring Boot 4와 Resilience4j 의존성 지뢰밭 탈출하기 이야기](https://velog.io/@sleekydevzero86/spring-boot-4-resilience4j-migration) — Author: 궁금하면 500원
