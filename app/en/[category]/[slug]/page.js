@@ -95,7 +95,7 @@ export default async function EnglishArticlePage({ params }) {
       {(post.appliesTo || post.reviewedAt) && <div className="post-meta article-context">
         {post.appliesTo && <span>Applies to: {post.appliesTo}</span>}
         {post.reviewedAt && <span>Reviewed: {post.reviewedAt}</span>}
-      </div>
+      </div>}
     </header>
     <AdSlot className="ad-article-top" />
     <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
