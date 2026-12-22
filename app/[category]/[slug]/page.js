@@ -85,7 +85,7 @@ export default async function ArticlePage({ params }) {
   const post = getPost(category, slug);
   if (!post) notFound();
   const related = getRelatedPosts(post);
-  const hasCodePlayground = ['algorithm', 'troubleshooting'].includes(post.category);
+  const hasCodePlayground = post.category === 'algorithm';
 
   return (
     <>
@@ -104,7 +104,12 @@ export default async function ArticlePage({ params }) {
           <span><b>배승호</b><small>개발과 기술을 함께 공부하는 기록</small></span>
           <span className="byline-spacer" />
           <time dateTime={post.publishedAt}>{post.publishedAt}</time><span>·</span><span>{post.readingMinutes}분 읽기</span>
+          {post.updatedAt && post.updatedAt !== post.publishedAt && <><span>·</span><span>수정 {post.updatedAt}</span></>}
         </div>
+        {(post.appliesTo || post.reviewedAt) && <div className="post-meta article-context">
+          {post.appliesTo && <span>적용 범위: {post.appliesTo}</span>}
+          {post.reviewedAt && <span>문서 확인: {post.reviewedAt}</span>}
+        </div>}
       </header>
       <AdSlot className="ad-article-top" />
       <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
