@@ -33,7 +33,7 @@ export async function generateMetadata({ params }) {
   return {
     title: post.title, description: post.summary,
     alternates: { canonical, languages: { ko: `/${category}/${slug}`, en: canonical } },
-    openGraph: { type: 'article', locale: 'en_US', siteName: 'baejoon', title: post.title, description: post.summary, url: canonical, publishedTime: post.publishedAt, modifiedTime: post.updatedAt, images: [{ url: imageUrl, width: 1200, height: 630, alt: post.title }] },
+    openGraph: { type: 'article', locale: 'en_US', siteName: 'baejoon', title: post.title, description: post.summary, url: canonical, publishedTime: post.publishedAt, modifiedTime: post.updatedAt || post.publishedAt, images: [{ url: imageUrl, width: 1200, height: 630, alt: post.title }] },
     twitter: { card: 'summary_large_image', title: post.title, description: post.summary, images: [imageUrl] },
   };
 }
@@ -50,7 +50,7 @@ function ArticleJsonLd({ post }) {
         image: `${getSiteUrl()}${post.coverImage}`,
         articleSection: post.categoryLabel,
         datePublished: post.publishedAt,
-        dateModified: post.updatedAt,
+        dateModified: post.updatedAt || post.publishedAt,
         inLanguage: 'en',
         mainEntityOfPage: url,
         author: { '@type': 'Person', name: 'Seungho Bae', url: `${getSiteUrl()}/en/about` },
@@ -85,18 +85,27 @@ export default async function EnglishArticlePage({ params }) {
   }
 
   const related = getRelatedPosts(post, 3, 'en');
-  const hasCodePlayground = ['algorithm', 'troubleshooting'].includes(post.category);
+  const hasCodePlayground = post.category === 'algorithm';
   return <>
     <ArticleJsonLd post={post} />
     <div className="article-breadcrumb"><Link href="/en">Home</Link><span>/</span><Link href={`/en/category/${category}`}>{EN_CATEGORIES[category].label}</Link><span>/</span><span>{post.title}</span></div>
     <header className="article-header">
       <span className="post-category">{post.categoryLabel}</span><h1>{post.title}</h1><p className="article-summary">{post.summary}</p>
-      <div className="article-byline"><span className="author-avatar">S</span><span><b>Seungho Bae</b><small>Developer and editor of baejoon</small></span><span className="byline-spacer" /><time dateTime={post.publishedAt}>{post.publishedAt}</time><span>·</span><span>{post.readingMinutes} min read</span></div>
+      <div className="article-byline"><span className="author-avatar">S</span><span><b>Seungho Bae</b><small>Developer and editor of baejoon</small></span><span className="byline-spacer" /><time dateTime={post.publishedAt}>{post.publishedAt}</time><span>·</span><span>{post.readingMinutes} min read</span>{post.updatedAt && post.updatedAt !== post.publishedAt && <><span>·</span><span>Updated {post.updatedAt}</span></>}</div>
+      {(post.appliesTo || post.reviewedAt) && <div className="post-meta article-context">
+        {post.appliesTo && <span>Applies to: {post.appliesTo}</span>}
+        {post.reviewedAt && <span>Reviewed: {post.reviewedAt}</span>}
+      </div>
     </header>
     <AdSlot className="ad-article-top" />
     <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
       <article className="prose">
         <MDXRemote source={post.content} options={mdxOptions} components={mdxComponents} />
+        {post.contentLicense && <aside className="article-license-note">
+          <strong>Third-party content licence</strong>
+          <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
+          <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'View the original Stack Overflow post'}</a> · {post.contentLicense}</p>
+        </aside>}
         {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
       {hasCodePlayground && <aside className="article-sidebar"><PythonPlayground title={post.title} locale="en" /><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
