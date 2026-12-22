@@ -5,7 +5,6 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
-import PythonPlayground from '@/components/PythonPlayground';
 import ArticlePre from '@/components/ArticlePre';
 import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
 import {
@@ -156,7 +155,6 @@ export default async function ArticlePage({ params }) {
           {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>읽다가 궁금한 코드를 직접 실행해 보세요.</p><small>작은 실험이 이해를 도와줄 수 있어요.</small></div>}
         </article>
         {hasCodePlayground && <aside className="article-sidebar">
-          <PythonPlayground title={post.title} />
           <div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>본문의 제목을 활용해 필요한 부분을 빠르게 찾아보세요.</p><a href="#top">맨 위로 ↑</a></div>
           <AdSlot className="ad-sidebar" />
         </aside>}
