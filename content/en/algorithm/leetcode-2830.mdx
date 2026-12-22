@@ -1,0 +1,60 @@
+---
+title: "[Coding Test] LeetCode 2830 Maximize Sales Revenue"
+publishedAt: "2026-12-22"
+summary: "This problem asks you to find the maximum profit using dynamic programming by selecting non-overlapping intervals."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Hash Table"
+  - "Binary Search"
+  - "Dynamic Programming"
+  - "Sorting"
+---
+
+## Problem
+
+There are n houses numbered from 0 to n-1 along a street. Each house can be sold at most once, and some houses may remain unsold. You are given a list of offers from buyers, where each offer is formatted as [start, end, gold], representing the starting index, ending index, and payment amount. The goal is to return the maximum profit achievable by selecting non-overlapping offers. The number of houses and the length of the offers list are each at most 10^5, and the payment amount is at most 10^3.
+
+## Approach
+
+This problem shares the same structure as the weighted interval scheduling problem. To apply dynamic programming, define dp[i] as the maximum profit obtainable considering indices from 0 to i-1. Set the array size to n+1 to simplify index handling, and iterate from 1 to n. First, assign dp[i-1] to dp[i] to set the base state where the current index is not included, then iterate through all offers ending at the current index. Compare the sum of the maximum profit up to just before each offer's start index plus the offer's payment with the existing value, and update it to the maximum. The time complexity is O(N + M), and the space complexity is O(N + M).
+
+## Solution
+
+> Hint 1: Interval selection problems are typically solved by sorting or grouping by end point and then applying dynamic programming.
+> Hint 2: Since you only need to check offers ending at the current index, you can reduce the search space by using a hash map or array bucket keyed by the end index.
+> Solution steps: 1. Group offers by their ending house number. 2. Initialize the dynamic programming array. 3. Copy the previous state's profit based on the current index. 4. Check offers ending at the current index and update the profit. 5. Return the last value of the final array.
+
+```python
+from typing import List
+
+class Solution:
+    def maxProfit(self, n: int, offers: List[List[int]]) -> int:
+        offers_by_end = [[] for _ in range(n)]
+        for start, end, gold in offers:
+            offers_by_end[end].append((start, gold))
+
+        dp = [0] * (n + 1)
+
+        for i in range(1, n + 1):
+            dp[i] = dp[i - 1]
+            for start, gold in offers_by_end[i - 1]:
+                if dp[start] + gold > dp[i]:
+                    dp[i] = dp[start] + gold
+
+        return dp[n]
+```
+This code takes O(M) time to group offers, and processes each house and offer exactly once in the dynamic programming loop, resulting in a total time complexity of O(N + M). The space complexity is O(N + M) due to the array for grouping offers and the dynamic programming array.
+
+## Alternative Approaches
+
+You can also sort the offers by their ending position and then apply dynamic programming. Iterate through the sorted offers and use binary search to find the maximum profit from previous non-overlapping offers for each offer's start index. This approach is more memory-efficient when the number of houses n is very large and the number of offers M is relatively small. The time complexity becomes O(M log M) due to sorting, and the space complexity is O(M). However, given the constraints of this problem where both n and M are up to 10^5, the bucket-based dynamic programming approach is more intuitive and performs better.
+
+## Additional Notes
+
+When handling indices in the dynamic programming array, clearly distinguish that dp[start] references the state just before the offer's start index. An offer's start and end indices can be the same. In this case, dp[start] becomes 0, so only the payment amount is correctly accumulated. Under the given constraints, the sum of payments stays within the integer range, so no special large number handling is required. If memory limits are extremely strict, it is advantageous to use a sorted list with binary search instead of the offer grouping array.
+
+## Sources
+
+- LeetCode: [LeetCode 2830 - Maximize the Profit as the Salesman](https://leetcode.com/problems/maximize-the-profit-as-the-salesman/)
