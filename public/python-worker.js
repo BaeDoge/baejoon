@@ -2,16 +2,16 @@ let pyodidePromise;
 let pyodideInstance;
 let running = false;
 
-async function getPyodide() {
+async function getPyodide(clientId) {
   if (!pyodidePromise) {
-    self.postMessage({ type: "loading-runtime" });
+    self.postMessage({ type: "loading-runtime", clientId });
     pyodidePromise = (async () => {
       importScripts("https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide.js");
       pyodideInstance = await loadPyodide({
         indexURL: "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/",
       });
       pyodideInstance.runPython("__playground_globals = {'__name__': '__main__'}");
-      self.postMessage({ type: "ready" });
+      self.postMessage({ type: "ready", clientId });
       return pyodideInstance;
     })().catch((error) => {
       pyodidePromise = null;
@@ -24,10 +24,11 @@ async function getPyodide() {
 self.onmessage = async (event) => {
   if (event.data?.type !== "run" || running) return;
   running = true;
+  const clientId = String(event.data.clientId || '');
   try {
-    const pyodide = await getPyodide();
+    const pyodide = await getPyodide(clientId);
     pyodide.globals.set("__playground_user_code", String(event.data.code || ""));
-    self.postMessage({ type: "started" });
+    self.postMessage({ type: "started", clientId });
     await pyodide.runPythonAsync(`
 import sys, io, traceback
 __playground_stdout = io.StringIO()
@@ -45,9 +46,9 @@ __playground_error = __playground_stderr.getvalue()
 `);
     const output = pyodide.globals.get("__playground_output");
     const error = pyodide.globals.get("__playground_error");
-    self.postMessage({ type: "result", output: output || "", error: error || "" });
+    self.postMessage({ type: "result", output: output || "", error: error || "", clientId });
   } catch (error) {
-    self.postMessage({ type: "fatal", error: error?.message || String(error) });
+    self.postMessage({ type: "fatal", error: error?.message || String(error), clientId });
   } finally {
     running = false;
   }

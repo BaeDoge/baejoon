@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 const DEFAULT_CODE = 'cookies = [1, 3, 2]\ncookies.sort()\nprint(cookies)';
 const PYTHON_COMPLETIONS = [
@@ -14,20 +14,49 @@ const PYTHON_COMPLETIONS = [
 let sharedWorker = null;
 const workerSubscribers = new Set();
 let sharedExecutionTimeout = null;
+let activeRunClientId = null;
+const sharedRunQueue = [];
+
+function dispatchNextSharedRun() {
+  if (activeRunClientId || !sharedRunQueue.length) return;
+  const next = sharedRunQueue.shift();
+  activeRunClientId = next.clientId;
+  getSharedWorker().postMessage({ type: 'run', code: next.code, clientId: next.clientId });
+}
+
+function finishSharedRun(clientId) {
+  if (!clientId || activeRunClientId !== clientId) return;
+  if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
+  sharedExecutionTimeout = null;
+  activeRunClientId = null;
+  Promise.resolve().then(dispatchNextSharedRun);
+}
+
+function queueSharedRun(clientId, code) {
+  sharedRunQueue.push({ clientId, code });
+  dispatchNextSharedRun();
+}
 
 function getSharedWorker() {
   if (!sharedWorker) {
     sharedWorker = new Worker('/python-worker.js');
     sharedWorker.onmessage = (event) => {
+      const data = event.data || {};
+      if (data.type === 'result' || data.type === 'fatal') {
+        finishSharedRun(data.clientId);
+      }
       workerSubscribers.forEach((subscriber) => subscriber(event));
     };
     sharedWorker.onerror = () => {
-      const errorEvent = { data: { type: 'fatal', error: 'runtime-load-error' } };
-      workerSubscribers.forEach((subscriber) => subscriber(errorEvent));
+      const clientId = activeRunClientId;
+      const errorEvent = { data: { type: 'fatal', error: 'runtime-load-error', clientId } };
       if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
       sharedExecutionTimeout = null;
+      activeRunClientId = null;
+      workerSubscribers.forEach((subscriber) => subscriber(errorEvent));
       sharedWorker?.terminate();
       sharedWorker = null;
+      Promise.resolve().then(dispatchNextSharedRun);
     };
   }
   return sharedWorker;
@@ -40,8 +69,17 @@ function terminateSharedWorker() {
   sharedWorker = null;
 }
 
-export default function PythonPlayground({ title = 'Python 실험실', initialOpen = false, locale = 'ko' }) {
+export default function PythonPlayground({
+  title = 'Python 실험실',
+  initialOpen = false,
+  locale = 'ko',
+  initialCode = DEFAULT_CODE,
+  storageKey,
+  triggerLabel,
+  compact = false,
+}) {
   const isEnglish = locale === 'en';
+  const instanceId = useId();
   const labels = isEnglish ? {
     trigger: 'Run code', triggerHelp: 'Run Python in your browser', dialog: 'Python playground',
     heading: 'Python Playground', intro: 'Code runs directly in your browser.',
@@ -70,7 +108,7 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
     copyError: '코드를 복사할 수 없어요. 편집기에서 직접 선택해 복사해 주세요.',
   };
   const [open, setOpen] = useState(initialOpen);
-  const [code, setCode] = useState(DEFAULT_CODE);
+  const [code, setCode] = useState(initialCode);
   const [output, setOutput] = useState('');
   const [status, setStatus] = useState('idle');
   const [hasRun, setHasRun] = useState(false);
@@ -80,16 +118,19 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
   const keyRef = useRef('python-playground:global');
 
   useEffect(() => {
-    keyRef.current = `python-playground:${title || 'global'}`;
+    keyRef.current = storageKey || `python-playground:${title || 'global'}`;
     try {
       const saved = window.localStorage.getItem(keyRef.current);
-      if (saved !== null) setCode(saved);
-    } catch {}
-  }, [title]);
+      setCode(saved !== null ? saved : initialCode);
+    } catch {
+      setCode(initialCode);
+    }
+  }, [title, storageKey, initialCode]);
 
   useEffect(() => {
     const subscriber = (event) => {
       const data = event.data || {};
+      if (data.clientId && data.clientId !== instanceId) return;
       if (data.type === 'loading-runtime') {
         setStatus('loading');
         setOutput(labels.runtimeLoading);
@@ -100,8 +141,10 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
         if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
         sharedExecutionTimeout = setTimeout(() => {
           terminateSharedWorker();
-          const timeoutEvent = { data: { type: 'fatal', error: labels.timeout } };
+          const timeoutEvent = { data: { type: 'fatal', error: labels.timeout, clientId: instanceId } };
+          activeRunClientId = null;
           workerSubscribers.forEach((listener) => listener(timeoutEvent));
+          Promise.resolve().then(dispatchNextSharedRun);
         }, 5000);
       } else if (data.type === 'result') {
         if (sharedExecutionTimeout) clearTimeout(sharedExecutionTimeout);
@@ -120,7 +163,7 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
     return () => {
       workerSubscribers.delete(subscriber);
     };
-  }, []);
+  }, [instanceId, isEnglish, labels.noOutput, labels.runtimeError, labels.runtimeLoading, labels.timeout]);
 
   function updateSuggestions(nextCode, cursor, force = false) {
     const beforeCursor = nextCode.slice(0, cursor);
@@ -236,12 +279,12 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
     setHasRun(true);
     setOutput(isEnglish ? 'Preparing execution...' : '실행 준비 중...');
     setStatus('loading');
-    getSharedWorker().postMessage({ type: 'run', code });
+    queueSharedRun(instanceId, code);
   }
 
   function resetCode() {
     if (status === 'loading' || status === 'running') return;
-    const next = DEFAULT_CODE;
+    const next = initialCode;
     saveCode(next);
     setOutput('');
     setStatus('idle');
@@ -261,9 +304,9 @@ export default function PythonPlayground({ title = 'Python 실험실', initialOp
 
   return (
     <>
-      <button type="button" className="python-playground-trigger" onClick={() => setOpen(true)}>
+      <button type="button" className={`python-playground-trigger ${compact ? 'is-compact' : ''}`} onClick={() => setOpen(true)}>
         <span aria-hidden="true">⌘</span>
-        <span><strong>{labels.trigger}</strong><small>{labels.triggerHelp}</small></span>
+        <span><strong>{triggerLabel || labels.trigger}</strong><small>{labels.triggerHelp}</small></span>
         <span className="python-trigger-arrow" aria-hidden="true">↗</span>
       </button>
       {open && (

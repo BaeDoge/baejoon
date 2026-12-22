@@ -1,0 +1,77 @@
+name: Build multilingual article embeddings
+
+on:
+  push:
+    branches:
+      - main
+      - quality-audit/critical-content-fixes
+    paths:
+      - "content/**/*.mdx"
+      - "content/**/*.md"
+      - "scripts/build-article-embeddings.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-article-embeddings.yml"
+  pull_request:
+    paths:
+      - "content/**/*.mdx"
+      - "content/**/*.md"
+      - "scripts/build-article-embeddings.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-article-embeddings.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: article-embeddings-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the article branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Cache multilingual embedding model
+        uses: actions/cache@v4
+        with:
+          path: .cache/huggingface
+          key: multilingual-e5-small-761b726-${{ runner.os }}
+          restore-keys: |
+            multilingual-e5-small-761b726-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate article vectors
+        run: npm run embeddings:generate
+
+      - name: Commit the generated index
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if git diff --quiet -- content-index/article-embeddings.json; then
+            echo "Article embedding index is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content-index/article-embeddings.json
+          git commit -m "chore: refresh multilingual article embeddings"
+          target_branch="${{ github.event.pull_request.head.ref || github.ref_name }}"
+          git fetch origin "$target_branch"
+          git rebase "origin/$target_branch"
+          git push origin "HEAD:$target_branch"

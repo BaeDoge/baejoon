@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import SearchBox from '@/components/SearchBox';
+import ErrorMessageSearch from '@/components/ErrorMessageSearch';
+import { buildErrorSearchIndex } from '@/lib/error-search';
 import { getAllPosts, getTroubleshootingErrorGroups } from '@/lib/posts';
 
 export const metadata = {
@@ -23,7 +24,7 @@ export const metadata = {
 
 export default function EnglishErrorHubPage() {
   const posts = getAllPosts('en').filter((post) => post.category === 'troubleshooting');
-  const searchPosts = posts.map(({ content, ...post }) => post);
+  const searchIndex = buildErrorSearchIndex(posts);
   const { groups, otherPosts, totalPosts } = getTroubleshootingErrorGroups('en');
 
   return (
@@ -32,7 +33,7 @@ export default function EnglishErrorHubPage() {
         <span className="eyebrow">TROUBLESHOOTING / ERROR GUIDE</span>
         <h1>Find a fix by<br /><span>searching the error</span></h1>
         <p>Search an error name or paste the message as it appears. The search also checks error examples mentioned inside article content.</p>
-        <div className="error-hub-search"><SearchBox posts={searchPosts} /></div>
+        <div className="error-hub-search"><ErrorMessageSearch index={searchIndex} locale="en" /></div>
         <div className="error-hub-meta"><span>{totalPosts} troubleshooting articles</span><span>Browse by error type</span></div>
       </section>
 
@@ -40,7 +41,7 @@ export default function EnglishErrorHubPage() {
         <h2>How to search</h2>
         <ol>
           <li><strong>Start with the error name</strong><span>For example: ModuleNotFoundError or IndexError</span></li>
-          <li><strong>Paste the full message when possible</strong><span>For example: No module named 'pandas'</span></li>
+          <li><strong>Paste the full message when possible</strong><span>For example: No module named &apos;pandas&apos;</span></li>
           <li><strong>Check the environment</strong><span>Compare the Python version, operating system, and installation method.</span></li>
         </ol>
       </section>

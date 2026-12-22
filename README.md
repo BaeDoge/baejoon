@@ -37,20 +37,22 @@ Read problem descriptions, causes, and practical fixes.
 - Article search, related posts, and estimated reading time
 - Code examples and visual components for technical explanations
 - SEO metadata, canonical URLs, sitemap, robots.txt, structured article data, and generated Open Graph images
-- Error-message hub that groups troubleshooting articles by exception type and searches article content
-- Daily algorithm selection and a browser-based Python playground
+- Error-message hub with normalized traceback matching and up to three article recommendations
+- Daily algorithm challenge with difficulty/topic filters, solved tracking, and local study streaks
+- Inline Pyodide execution for algorithm solutions, reusing the same browser runtime as the Python lab
+- Collapsible hints and solution steps in supported algorithm articles
+- Related-article ranking using multilingual E5 embeddings and explicit topic/tag overlap
+- Automatic article freshness notices for overdue reviews and explicitly marked end-of-life environments
 - Anonymous guestbook with basic moderation checks and a per-IP-hash posting cooldown
 - Korean and English routes with language-aware metadata and article links
 - RSS feed at [`/rss.xml`](https://www.baejoon.com/rss.xml)
-- GitHub Actions checks for category consistency and supported algorithm test manifests
-
-The article reaction component is currently inactive and is not presented as a live feature.
+- GitHub Actions checks for category consistency, supported algorithm test manifests, embeddings, lint, and production builds
 
 ## Architecture
 
 ![Content and deployment architecture](docs/diagrams/content-platform-architecture.svg)
 
-The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). Vercel builds preview deployments for proposed changes and deploys the configured production branch. The guestbook API reads and writes the `guestbook_messages` table in Supabase through a server-side secret.
+The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The guestbook API reads and writes the `guestbook_messages` table in Supabase through a server-side secret.
 
 ## Technology
 
@@ -127,15 +129,15 @@ Keep code examples reproducible, state the applicable version and verification d
 
 ## Editorial approach and AI assistance
 
-The site focuses on observed problems, root causes, practical explanations, and cited sources. AI tools may assist research, outlining, and drafting. Sources and technical details are checked against the referenced material, and the author is responsible for the final explanation and corrections.
+Automation and AI tools support topic discovery, source collection, first-draft preparation, and translation. Before publication, the author reviews source material and checks key claims, figures, version details, code, algorithm test cases, and article structure, then edits the final text.
 
-Only supported algorithm snippets listed in test manifests are executed in CI. Troubleshooting and open-source examples may be excerpts or simplified snippets and are not all automatically tested.
+Algorithm articles use test manifests with official examples and edge cases. Supported Python solution blocks referenced by those manifests are executed in GitHub Actions and can be opened in the inline Pyodide runner. Troubleshooting articles are checked for exception type, reproduction conditions, environment details, and consistency between the diagnosis and proposed fix. Paper and open-source articles are reviewed against the paper, official documentation, repository structure, and implementation.
 
 ## Licensing
 
-Application source code and article content have separate terms. The repository currently has no root code `LICENSE` file, so no open-source code licence is granted. Original articles are reserved unless stated otherwise. Articles that adapt Stack Overflow contributions identify the applicable CC BY-SA version, source URL, and attribution in the article metadata.
+The application source code and original articles are **All Rights Reserved**. No open-source licence is granted for repository code. Articles that adapt Stack Overflow contributions identify the applicable CC BY-SA version, source URL, and attribution for that adapted material only.
 
-See [CONTENT-LICENSING.md](CONTENT-LICENSING.md) for details. A source citation does not imply that third-party screenshots or images are available for reuse.
+See [LICENSE](LICENSE) and [CONTENT-LICENSING.md](CONTENT-LICENSING.md) for details. Third-party dependencies, screenshots, and other cited materials remain subject to their own terms.
 
 ## Contributing
 
