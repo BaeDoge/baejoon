@@ -2,6 +2,16 @@ import PythonPlayground from '@/components/PythonPlayground';
 export const metadata = {
   title: 'Python Playground',
   description: 'Write and run Python snippets directly in your browser.',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: 'baejoon',
+    title: 'Browser Python Playground | baejoon',
+    description: 'Write and run Python snippets in your browser without setting up a local server.',
+    url: '/en/lab',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Browser Python Playground | baejoon' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'Browser Python Playground | baejoon', description: 'Write and run Python snippets in your browser without setting up a local server.', images: ['/opengraph-image'] },
   alternates: {
     canonical: '/en/lab',
     languages: { ko: '/lab', en: '/en/lab' },
