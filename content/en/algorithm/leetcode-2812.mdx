@@ -1,0 +1,115 @@
+---
+title: "[Coding Test] LeetCode 2812 Find the Safest Path"
+publishedAt: "2026-12-22"
+summary: "This problem asks you to find a path that maximizes the minimum Manhattan distance to any thief in a grid."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Binary Search"
+  - "Breadth-First Search"
+  - "Union-Find"
+  - "Heap (Priority Queue)"
+  - "Matrix"
+---
+
+## Problem
+
+You are given an n x n grid consisting of 0s and 1s. A 1 represents a cell with a thief, and a 0 represents an empty cell. The starting position is (0, 0), and the target position is (n - 1, n - 1). You can move to adjacent cells up, down, left, or right in one step, and you can pass through cells containing thieves. The safety factor of a path is defined as the minimum Manhattan distance to any thief among all cells included in the path. You must return the maximum safety factor among all paths from (0, 0) to (n - 1, n - 1). The grid size is at most 400, and there is at least one thief.
+
+## Approach
+
+This is a classic 'Minimax' problem that maximizes the minimum value along a path. The safety factor of the entire path is determined by the distance to the most dangerous cell on the path (the cell with the shortest distance to a thief), so verifying path existence based on a specific safety factor threshold is efficient.
+
+First, you need to calculate the minimum distance from every cell to the nearest thief. Using Multi-source BFS allows you to enqueue all thieves simultaneously and run the search to build a global distance map in O(N^2) time.
+
+Once the distance map is complete, apply Binary Search over the candidate range for the safety factor, [0, n-1]. Using a midpoint `mid` as the threshold, assume only cells with a distance of `mid` or greater are passable, and verify reachability from (0, 0) to (n - 1, n - 1) using BFS. The verification function takes O(N^2) time, and since the binary search range halves log N times, the total time complexity becomes O(N^2 log N). The space complexity is O(N^2) for storing the distance map and visited array.
+
+### Learning Steps
+- Since the safety factor represents the maximum of the minimum distances along a path, a binary search structure that runs a verification function on candidate answers is applicable.
+- Because there are multiple thieves, using Multi-source BFS to calculate the shortest distance to each cell allows you to efficiently compute all distances in a single traversal.
+- The implementation proceeds by immediately returning 0 if the start or end point contains a thief, generating the distance map via Multi-source BFS, and then combining binary search with a verification BFS to find the maximum safety factor.
+
+## Solution
+
+The following code generates a distance map using Multi-source BFS, then combines binary search with a verification BFS to find the maximum safety factor.
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def maximumSafenessFactor(self, grid: List[List[int]]) -> int:
+        n = len(grid)
+        if grid[0][0] == 1 or grid[n - 1][n - 1] == 1:
+            return 0
+
+        # 1. 다중 출발점 BFS: 모든 칸의 도둑까지 최소 거리 계산
+        dist = [[-1] * n for _ in range(n)]
+        q = deque()
+        for r in range(n):
+            for c in range(n):
+                if grid[r][c] == 1:
+                    dist[r][c] = 0
+                    q.append((r, c))
+
+        directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+        while q:
+            r, c = q.popleft()
+            for dr, dc in directions:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < n and 0 <= nc < n and dist[nr][nc] == -1:
+                    dist[nr][nc] = dist[r][c] + 1
+                    q.append((nr, nc))
+
+        # 2. 검증 함수: 특정 안전 계수 기준 경로 존재 여부 확인
+        def can_reach(threshold: int) -> bool:
+            if dist[0][0] < threshold:
+                return False
+            
+            visited = [[False] * n for _ in range(n)]
+            q = deque([(0, 0)])
+            visited[0][0] = True
+            
+            while q:
+                r, c = q.popleft()
+                if r == n - 1 and c == n - 1:
+                    return True
+                
+                for dr, dc in directions:
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < n and 0 <= nc < n and not visited[nr][nc] and dist[nr][nc] >= threshold:
+                        visited[nr][nc] = True
+                        q.append((nr, nc))
+            return False
+
+        # 3. 이진 탐색
+        left, right = 0, n - 1
+        ans = 0
+        while left <= right:
+            mid = (left + right) // 2
+            if can_reach(mid):
+                ans = mid
+                left = mid + 1
+            else:
+                right = mid - 1
+                
+        return ans
+```
+
+**Time Complexity**: Multi-source BFS visits each cell once, taking O(N^2). The verification function `can_reach` also processes each cell at most once via BFS in O(N^2), and since the binary search range iterates log N times, the total time complexity is O(N^2 log N).  
+**Space Complexity**: The distance map `dist`, visited array `visited`, and queue each store up to N^2 elements, resulting in O(N^2) space.
+
+## Alternative Approaches
+
+You can also adapt Dijkstra's algorithm to use a Max-Heap. Starting from (0, 0), store the current safety factor and coordinates in the heap. At each step, extract the cell with the highest safety factor, and when moving to an adjacent cell, update the new safety factor to `min(current safety factor, adjacent cell's thief distance)`. Re-insert it into the heap if this value improves upon the existing one. The search terminates when the destination is reached or the queue empties, maintaining the same O(N^2 log N) time and O(N^2) space complexity.
+
+Another approach uses Union-Find. Sort all cells in descending order of their distance to the nearest thief, then activate cells from highest to lowest distance until the start and end points belong to the same set. Sorting takes O(N^2 log N), and union operations run in nearly constant time, yielding a total time complexity of O(N^2 log N).
+
+## Additional Notes
+
+Since the grid size is at most 400, algorithms with O(N^3) or higher complexity may exceed the time limit. Multi-source BFS aligns perfectly with the structural properties of Manhattan distance (shortest path on a grid graph), allowing you to generate an accurate safety factor map using only hierarchical traversal without a separate distance calculation function. The exception handling that immediately returns 0 when the start or end point contains a thief prevents unnecessary verification computations and clarifies the answer condition.
+
+## Sources
+
+- LeetCode: [LeetCode 2812 - Find the Safest Path in a Grid](https://leetcode.com/problems/find-the-safest-path-in-a-grid/)
