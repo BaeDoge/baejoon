@@ -40,7 +40,7 @@ export default function EnglishErrorHubPage() {
         <h2>How to search</h2>
         <ol>
           <li><strong>Start with the error name</strong><span>For example: ModuleNotFoundError or IndexError</span></li>
-          <li><strong>Paste the full message when possible</strong><span>For example: No module named 'pandas'</span></li>
+          <li><strong>Paste the full message when possible</strong><span>For example: No module named &apos;pandas&apos;</span></li>
           <li><strong>Check the environment</strong><span>Compare the Python version, operating system, and installation method.</span></li>
         </ol>
       </section>
