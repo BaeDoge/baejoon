@@ -24,6 +24,15 @@ export function Callout({ type = 'info', title, children }) {
   </aside>;
 }
 
+export function Spoiler({ title = '힌트 보기', children }) {
+  return (
+    <details className="mdx-spoiler">
+      <summary>{title}</summary>
+      <div className="mdx-spoiler-content">{children}</div>
+    </details>
+  );
+}
+
 export function Badge({ children, tone = 'neutral' }) {
   const allowed = new Set(['neutral', 'green', 'blue', 'amber', 'red']);
   const color = allowed.has(tone) ? tone : 'neutral';
