@@ -1,30 +1,41 @@
 ---
-title: "[Troubleshooting] Resolving TensorFlow 2.0 Session API Error"
+title: "[Troubleshooting] Resolving the TensorFlow Session API AttributeError"
 publishedAt: "2026-12-02"
-summary: "Explains the cause of the AttributeError when calling tf.Session() in TensorFlow 2.0 and provides compatibility solutions."
+updatedAt: "2026-12-22"
+reviewedAt: "2026-12-22"
+appliesTo: "TensorFlow 2.x code that calls the TensorFlow 1.x-style tf.Session() API"
+errorTypes:
+  - "AttributeError"
+contentLicense: "CC BY-SA 4.0"
+contentLicenseUrl: "https://stackoverflow.com/questions/55142951/tensorflow-2-0-attributeerror-module-tensorflow-has-no-attribute-session"
+contentLicenseAttribution: "Atul Kamble (question), MPękalski (answer)"
+summary: "Explains why tf.Session() is unavailable on the default TensorFlow 2.x module and how to migrate or use the v1 compatibility API."
 tag: "Troubleshooting"
 ---
 
 ## Symptom
 
-In TensorFlow 2.0 or later environments, execution stops when `tf.Session()` is called after importing the default module.
+In TensorFlow 2.x, calling `tf.Session()` after importing the default module raises an error:
+
 ```python
 import tensorflow as tf
 sess = tf.Session()
 ```
+
 ```text
 AttributeError: module 'tensorflow' has no attribute 'Session'
 ```
-This error frequently occurs when running existing TensorFlow 1.x-style tutorials or legacy code as-is.
+
+This commonly appears when older TensorFlow 1.x tutorials or legacy code are run without migration.
 
 ## Cause
 
-TensorFlow 2.0 changed its default execution mode to **Eager Execution** and officially removed the static graph-based session management approach. Consequently, `tf.Session()` has been completely removed from the module. If existing code explicitly initializes sessions and executes operations, a compatibility error will occur.
-<Callout type="warning" title="Key Changes">Since TensorFlow 2.0, Eager Execution mode is the default, and explicit session management is no longer required.</Callout>
+TensorFlow 2 changed the default execution model to **Eager Execution**. The TensorFlow 1.x top-level session API is not available as `tf.Session()` on the default TensorFlow 2 module. However, the v1 compatibility API remains available for migration; it is not correct to say that every session-related API was removed.
 
 ## Solution
 
-You must modify the code to utilize TensorFlow 2.0's Eager Execution mode. Replacing the existing logic that creates a session and calls `run()` with `tf.print()` or direct operation calls resolves the error.
+For new TensorFlow 2 code, use eager operations directly rather than creating a session:
+
 ```python
 import tensorflow as tf
 
@@ -32,37 +43,45 @@ node1 = tf.constant(3.0, dtype=tf.float32)
 node2 = tf.constant(4.0)
 tf.print(node1, node2)
 ```
-After modification, the code executes immediately without a separate session context and provides the same output as before.
 
-## Alternative Solutions
+## Alternative: use the v1 compatibility API during migration
 
-If you must keep existing TensorFlow 1.x code unchanged, you can enable 1.x behavior through the compatibility module.
+When legacy graph/session code must be kept temporarily, use `tensorflow.compat.v1`. The compatibility mode should be enabled before creating tensors, graphs, or devices in the process.
+
 ```python
 import tensorflow.compat.v1 as tf
+
 tf.disable_v2_behavior()
 
 node1 = tf.constant(3.0, dtype=tf.float32)
 node2 = tf.constant(4.0)
-sess = tf.Session()
-print(sess.run([node1, node2]))
+
+with tf.Session() as sess:
+    print(sess.run([node1, node2]))
 ```
-This method works similarly to using `tf.compat.v1.Session()` directly.
+
+This is a migration aid, not a recommendation for new TensorFlow 2 projects. Prefer updating the code to TensorFlow 2 APIs and review the official migration guide for behavioural differences.
+
 <Compare>
-<ComparePanel title="Eager Execution Mode" tone="good">Fully leverages TensorFlow 2.0's performance and features, resulting in cleaner code. Recommended for new projects or learning.</ComparePanel>
-<ComparePanel title="1.x Compatibility Mode" tone="neutral">Useful when you need to quickly migrate existing 1.x code, but does not support 2.x enhanced features and automatic differentiation.</ComparePanel>
+<ComparePanel title="TensorFlow 2 eager execution" tone="good">
+Recommended for new code. Operations execute directly without manually creating a session.
+</ComparePanel>
+<ComparePanel title="TensorFlow 1 compatibility mode" tone="neutral">
+Useful as a temporary bridge for older graph/session code. Compatibility mode must be enabled early and may preserve legacy behaviour that is not ideal for new projects.
+</ComparePanel>
 </Compare>
 
 ## Additional Notes
 
-To check the currently installed TensorFlow version, run `tf.__version__`.
+Check the installed version before following an older tutorial:
+
 ```python
 import tensorflow as tf
 print(tf.__version__)
 ```
-Depending on the environment, the default version installed via `pip install tensorflow` may be 2.x, so you must verify version matching before running legacy code. If session-related errors occur, it is more efficient to first review the **Eager Execution-based API changes**.
 
 ## Sources
 
-- StackOverflow: [TensorFlow 2.0 - AttributeError: module 'tensorflow' has no attribute 'Session'](https://stackoverflow.com/questions/55142951/tensorflow-2-0-attributeerror-module-tensorflow-has-no-attribute-session) — Author: Atul Kamble(question), MPękalski(answer) (CC BY-SA)
-- Tistory: [파이썬 텐서플로우 에러해결 :: AttributeError: module 'tensorflow' has no attribute 'Session' / RuntimeError: The Session graph is empty.  Add operations to the graph before calling run().](https://kongnamool.tistory.com/20) — Author: 콩나물들의 개발새발
-- Tistory: [파이썬 텐서플로우 에러해결 :: AttributeError: module 'tensorflow' has no attribute 'Session' / RuntimeError: The Session graph is empty. Add operations to the graph before calling run().](https://s-y-130.tistory.com/18) — Author: About SY
+- TensorFlow guide: [Migrate TensorFlow 1 code to TensorFlow 2](https://www.tensorflow.org/guide/migrate?hl=en)
+- TensorFlow API: [tf.compat.v1.disable_v2_behavior](https://www.tensorflow.org/api_docs/python/tf/compat/v1/disable_v2_behavior)
+- Stack Overflow: [TensorFlow 2.0 - AttributeError: module 'tensorflow' has no attribute 'Session'](https://stackoverflow.com/questions/55142951/tensorflow-2-0-attributeerror-module-tensorflow-has-no-attribute-session) — Atul Kamble (question), MPękalski (answer).
