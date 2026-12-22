@@ -1,6 +1,16 @@
 export const metadata = {
   title: '배승호와 baejoon 소개',
   description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.',
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: 'baejoon',
+    title: 'About baejoon | 배우고 이해하고 나누는 기록',
+    description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.',
+    url: '/about',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'About baejoon | 배우고 이해하고 나누는 기록' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'About baejoon | 배우고 이해하고 나누는 기록', description: '배승호가 운영하는 기술 학습 공간 baejoon의 이름과 운영 방향을 소개합니다.', images: ['/opengraph-image'] },
   alternates: { canonical: '/about', languages: { ko: '/about', en: '/en/about' } },
 };
 
