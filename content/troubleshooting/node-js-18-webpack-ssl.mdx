@@ -1,0 +1,72 @@
+---
+title: "[트러블슈팅] Node.js 18 Webpack SSL 호환 오류 해결"
+publishedAt: "2026-12-22"
+summary: "Node.js 18 이상 환경에서 레거시 SSL 프로바이더를 의존하는 빌드 도구의 암호화 오류 발생 원인과 해결 절차를 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+IntelliJ IDEA에서 생성한 기본 React 프로젝트에서 `npm start` 명령을 실행하면 빌드 과정이 즉시 중단됩니다. `react-scripts` 또는 `webpack` 기반의 빌드 도구가 내부 암호화 모듈을 호출할 때 예외가 발생하며, 최종적으로 스크립트 실행 중 오류가 전파됩니다. 이 현상은 기존 의존성 패키지가 최신 Node.js 환경의 보안 강화된 암호화 라우틴과 호환되지 않을 때 나타납니다.
+```bash
+npm start
+```
+```text
+Error: error:0308010C:digital envelope routines::unsupported
+    at new Hash (node:internal/crypto/hash:67:19)
+    at Object.createHash (node:crypto:130:10)
+    at module.exports (/Users/user/.../node_modules/webpack/lib/util/createHash.js:135:53)
+    at NormalModule._initBuildHash (/Users/user/.../node_modules/webpack/lib/NormalModule.js:417:16)
+    ...
+    at /Users/user/.../node_modules/react-scripts/scripts/start.js:19
+      throw err;
+      ^
+```
+
+## 원인
+
+이 오류의 근본 원인은 **Node.js 18 이상 버전에서 기본 OpenSSL 프로바이더가 레거시 모드를 제거**했기 때문입니다. 기존 빌드 도구 또는 의존성 패키지가 구버전 SSL 알고리즘을 호출할 경우, Node.js의 보안 강화된 암호화 모듈이 해당 작업을 차단합니다. 결과적으로 `digital envelope routines::unsupported` 오류가 발생하며 프로젝트 빌드 또는 개발 서버 시작이 실패합니다.
+<Callout type="warning" title="보안 프로바이더 변경">Node.js 18은 레거시 OpenSSL 프로바이더를 기본값에서 제거하여 보안 취약점을 원천 차단했습니다. 이에 따라 구버전 암호화 모듈을 호출하는 도구는 호환성 오류를 발생시킵니다.</Callout>
+
+## 해결 방법
+
+가장 권장되는 해결 절차는 프로젝트 의존성 패키지를 최신 버전으로 업데이트하는 것입니다. **의존성 패키지 업데이트**를 통해 Node.js 18 LTS 호환성을 지원하는 버전으로 변경하면 레거시 SSL 오류가 자연스럽게 해결됩니다. 의존성 업데이트 후 기존 모듈 폴더를 삭제하고 새로 설치하면 빌드 환경이 정상화됩니다.
+<Steps>
+<Step title="기존 모듈 폴더 삭제">프로젝트 루트에서 node_modules 디렉토리를 제거합니다.</Step>
+<Step title="의존성 재설치">터미널에서 npm install 명령을 실행하여 최신 패키지를 설치합니다.</Step>
+</Steps>
+<Terminal title="의존성 초기화 명령">
+```bash
+rm -rf node_modules && npm install
+```
+</Terminal>
+
+## 다른 해결 방법
+
+의존성 업데이트가 어려운 경우 환경 변경이나 레거시 프로바이더 활성화가 대안으로 제시되나, 보안 및 유지보수 측면에서 권장되지 않습니다. 의존성 재설치는 빌드 캐시 충돌로 인해 간헐적으로 오류가 발생할 때 임시 조치로 시도해 볼 수 있으나, 근본적인 해결을 보장하지는 않습니다.
+<Compare>
+<ComparePanel title="Node.js 버전 다운그레이드" tone="bad">Node.js 16 이하로 내려가면 기존 LibSSL을 사용하므로 오류가 해결됩니다. 하지만 레거시 암호화 라이브러리는 보안 취약점이 존재하므로 장기 프로젝트에는 적합하지 않습니다.</ComparePanel>
+<ComparePanel title="레거시 OpenSSL 프로바이더 활성화" tone="bad">환경 변수에 NODE_OPTIONS=--openssl-legacy-provider를 설정하면 구버전 암호화 모듈을 강제로 실행할 수 있습니다. 다만 최신 Node.js 버전에서는 해당 플래그가 지원되지 않아 점차 사용이 제한됩니다.</ComparePanel>
+</Compare>
+
+## 추가 참고사항
+
+Node.js 18이 LTS로 확정된 시점 이후로는 레거시 프로바이더 및 버전 다운그레이드가 공식적으로 권장되지 않으므로, 가능한 한 **의존성 마이그레이션**을 우선 고려해야 합니다. 환경 변수 설정 시 운영체제별 구문이 다르므로 정확한 셸 문법을 적용해야 합니다.
+<Terminal title="운영체제별 환경 변수 설정">
+```bash
+# Linux, macOS, Git Bash
+export NODE_OPTIONS=--openssl-legacy-provider
+```
+```cmd
+# Windows Command Prompt
+set NODE_OPTIONS=--openssl-legacy-provider
+```
+```powershell
+# PowerShell
+$env:NODE_OPTIONS = "--openssl-legacy-provider"
+```
+</Terminal>
+
+## 출처
+
+- StackOverflow: [Error message "error:0308010C:digital envelope routines::unsupported"](https://stackoverflow.com/questions/69692842/error-message-error0308010cdigital-envelope-routinesunsupported) — 작성자: a1cd(질문), Ajoy Karmakar(답변) (CC BY-SA)
