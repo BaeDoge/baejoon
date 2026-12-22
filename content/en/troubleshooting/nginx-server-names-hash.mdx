@@ -1,0 +1,50 @@
+---
+title: "[Troubleshooting] Nginx server_names_hash Build Failure"
+publishedAt: "2026-12-22"
+summary: "Resolves an issue where Nginx fails to start due to an inability to construct the server name hash caused by long domain names."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+After adding a new virtual host domain to the configuration file, executing `systemctl restart nginx` causes the service start to fail. An example of the applied configuration is as follows:
+```nginx
+server { listen 80; server_name very-long-subdomain.example-domain-name.com; }
+```
+```bash
+systemctl restart nginx
+```
+The error output and service status logs are displayed separately as follows:
+```text
+nginx: [emerg] could not build the server_names_hash, you should increase server_names_hash_bucket_size
+Process: 14242 ExecStartPre=/usr/sbin/nginx -t -q ... (code=exited, status=1/FAILURE)
+Active: failed (Result: exit-code)
+```
+This error occurs only when a virtual host with a long domain name is added to an environment that was previously operating normally.
+
+## Cause
+
+Nginx internally manages the value of the `server_name` directive as a hash table. With the default settings, the hash bucket size is limited, so if the string length of the domain name exceeds a certain threshold, memory allocation fails. Consequently, hash table creation fails during the `nginx -t` syntax check phase, halting the service start process. The primary cause is the impact of the total domain name length on the bucket size limit, rather than hyphens or special characters.
+
+## Solution
+
+Extend the bucket size by adding the `server_names_hash_bucket_size` directive to the top of the `http` block in the Nginx configuration file (`/etc/nginx/nginx.conf`). According to the official documentation, this value must be a power of two, so specify 64, which is larger than the default.
+```nginx
+http {
+    server_names_hash_bucket_size 64;
+    # 기존 설정 유지
+}
+```
+After modification, run `nginx -t` to perform a syntax check. If it returns a successful response, restart the service with `systemctl restart nginx`. This configuration allows the service to start normally by correctly constructing the hash table even with long domain names.
+
+## Alternative Solutions
+
+If the current bucket size is insufficient and the same error persists, you can incrementally increase the value to 128 or 256. This method applies when domain names are extremely long or multiple `server_name` directives are defined, making the default 64 insufficient for the buffer. Note that each increase must comply with the power-of-two rule, and setting an unnecessarily large value may only increase memory usage, so choose the minimum required size.
+
+## Additional Notes
+
+This error is unrelated to special characters or hyphens in domain names; it occurs solely due to the combination of hash bucket size and domain name length. When modifying settings, the directive must be placed inside the `http` block. Placing it in a `server` or `events` block will result in an invalid directive error. When editing configuration files in a production environment, always back up the file beforehand and run `nginx -t` checks to minimize service downtime.
+
+## Sources
+
+- StackOverflow: [nginx: \[emerg\] could not build the server_names_hash, you should increase server_names_hash_bucket_size](https://stackoverflow.com/questions/13895933/nginx-emerg-could-not-build-the-server-names-hash-you-should-increase-server) — Author: oengelha(question), Jap Mul(answer) (CC BY-SA)
