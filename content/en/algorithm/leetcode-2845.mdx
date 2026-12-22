@@ -1,0 +1,68 @@
+---
+title: "[Coding Test] LeetCode 2845 - Number of Interesting Subarrays"
+publishedAt: "2026-12-22"
+summary: "Calculates the number of subarrays satisfying the condition in linear time by leveraging prefix sums and properties of modular arithmetic."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Hash Table"
+  - "Prefix Sum"
+---
+
+## Problem
+
+Given an integer array `nums`, an integer `modulo`, and an integer `k`, return the total number of subarrays that satisfy `cnt % modulo == k`. Here, `cnt` is the count of indices `i` in the subarray `nums[l..r]` such that `nums[i] % modulo == k`. A subarray refers to a contiguous, non-empty sequence of elements. The input array length is at most 100,000, and element values and `modulo` can be up to 1 billion. `k` is strictly less than `modulo`.
+
+## Approach
+
+To efficiently count subarrays satisfying the condition, we need the prefix sum technique for fast range sum queries. By converting each element to 1 if `nums[i] % modulo == k` and 0 otherwise, the number of valid indices in a subarray equals the count of 1s in that range. Expressed as prefix sums, this becomes `prefix_sum[r + 1] - prefix_sum[l]`, making the condition `(prefix_sum[r + 1] - prefix_sum[l]) % modulo == k`. Using modular arithmetic properties, we can rearrange this to `prefix_sum[l] % modulo == (prefix_sum[r + 1] - k) % modulo`. Thus, for a fixed right endpoint, the number of valid left endpoints corresponds to how many times the required remainder has appeared in previous prefix sums.
+
+### Learning Steps
+- Express the subarray condition as a difference of prefix sums and rearrange it to compare remainders of left and right endpoints using modular arithmetic properties.
+- Iterate through the array once, storing the current prefix sum remainder in a hash map, and accumulate the count of previous remainders that satisfy the condition.
+- Initialize the count for an empty prefix sum remainder (0) to 1, then iterate through the array, incrementing the current prefix sum by 1 whenever an element satisfies the condition.
+- Calculate the remainder of `(current_prefix_sum - k) % modulo` and add the frequency of that remainder from the hash map to the result.
+- Record the current prefix sum remainder in the hash map for use in subsequent index lookups.
+
+## Solution
+
+This implementation uses prefix sums and a hash map. Since it iterates through the array once to accumulate valid cases, the time complexity is O(N). The maximum size of the hash map is proportional to the smaller of the array length and `modulo`, resulting in a space complexity of O(min(N, modulo)).
+
+```python
+from collections import defaultdict
+
+def countInterestingSubarrays(nums: list[int], modulo: int, k: int) -> int:
+    freq = defaultdict(int)
+    freq[0] = 1
+    
+    current_prefix_sum = 0
+    count = 0
+    
+    for num in nums:
+        if num % modulo == k:
+            current_prefix_sum += 1
+            
+        target_rem = (current_prefix_sum - k) % modulo
+        count += freq.get(target_rem, 0)
+        freq[current_prefix_sum % modulo] += 1
+        
+    return count
+```
+
+<StatGrid>
+<Stat value="O(N)" label="Time Complexity" detail="Performs constant-time operations during a single array pass"></Stat>
+<Stat value="O(min(N, modulo))" label="Space Complexity" detail="Number of remainder values stored in the hash map"></Stat>
+</StatGrid>
+
+## Alternative Approaches
+
+Instead of a hash map, you can use an array of size `modulo` to directly index remainder values. When `modulo` is very small relative to the array length, direct array access reduces hash computation overhead and can improve constant-time performance. However, if `modulo` reaches 1 billion, memory allocation may become inefficient or restricted, making a hash map the safer choice in general scenarios. A brute-force approach checks all subarrays, resulting in O(N^2) time complexity, which causes timeouts under the given constraints.
+
+## Additional Notes
+
+Python's modulo operator `%` returns a mathematically correct non-negative remainder even for negative numbers, so no special negative handling is needed when calculating `(current_prefix_sum - k) % modulo`. Since the input array can be up to 100,000 elements long, O(N^2) approaches must be avoided. The core of the solution lies in correctly applying modular arithmetic properties to compare prefix sum differences as remainders.
+
+## Sources
+
+- LeetCode: [LeetCode 2845 - Count of Interesting Subarrays](https://leetcode.com/problems/count-of-interesting-subarrays/)
