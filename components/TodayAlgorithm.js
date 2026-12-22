@@ -8,7 +8,7 @@ import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Ter
 import { getAllPosts } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } };
-const mdxComponents = { pre: ArticlePre, Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
+const mdxComponents = { pre: ArticlePre, Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
 function getKoreaDayNumber() {
   const parts = new Intl.DateTimeFormat('en-US', {
