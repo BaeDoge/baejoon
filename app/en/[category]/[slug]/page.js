@@ -104,7 +104,7 @@ export default async function EnglishArticlePage({ params }) {
         {post.contentLicense && <aside className="article-license-note">
           <strong>Third-party content licence</strong>
           <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
-          <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'View the original Stack Overflow post'}</a> · {post.contentLicense}</p>
+          <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'View the original Stack Overflow post'}</a> · <a href={`https://creativecommons.org/licenses/by-sa/${post.contentLicense.replace('CC BY-SA ', '')}/`} target="_blank" rel="noreferrer">{post.contentLicense} terms</a></p>
         </aside>}
         {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
