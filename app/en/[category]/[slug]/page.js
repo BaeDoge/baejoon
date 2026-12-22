@@ -8,7 +8,7 @@ import AdSlot from '@/components/AdSlot';
 import ArticlePre from '@/components/ArticlePre';
 import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
 import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler } from '@/components/ArticleBlocks';
-import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl } from '@/lib/posts';
+import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
 
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
 const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd };
@@ -118,6 +118,7 @@ export default async function EnglishArticlePage({ params }) {
 
   const related = getRelatedPosts(post, 3, 'en');
   const hasCodePlayground = post.category === 'algorithm';
+  const freshness = getArticleFreshness(post);
   const articleMdxComponents = getArticleMdxComponents(post);
   return <>
     <ArticleJsonLd post={post} />
@@ -133,6 +134,10 @@ export default async function EnglishArticlePage({ params }) {
     <AdSlot className="ad-article-top" />
     <div className={`article-layout ${hasCodePlayground ? '' : 'article-layout--single'}`}>
       <article className="prose">
+        {freshness.hasNotice && <Callout type="warning" title="Review this environment">
+          {freshness.versionEnded && <p>Support for the applicable environment has ended{freshness.supportEndDate ? ` (end date: ${freshness.supportEndDate})` : ''}. Check a supported replacement before using it in a current deployment.</p>}
+          {freshness.reviewOverdue && <p>More than 12 months have passed since the last review. Recheck the applicable version and current documentation.</p>}
+        </Callout>}
         <MDXRemote source={post.content} options={mdxOptions} components={articleMdxComponents} />
         {post.contentLicense && <aside className="article-license-note">
           <strong>Third-party content licence</strong>
