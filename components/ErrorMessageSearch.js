@@ -69,7 +69,7 @@ export default function ErrorMessageSearch({ index = [], locale = 'ko' }) {
               >
                 <span className="error-message-result-title">{post.title}</span>
                 <span className="error-message-result-summary">{post.summary}</span>
-                <span className="error-message-result-meta">{post.publishedAt} · {post.matchScore}% match · {labels.open} ↗</span>
+                <span className="error-message-result-meta">{post.publishedAt} · {labels.open} ↗</span>
               </Link>
             ))
           ) : <p className="error-message-no-results">{labels.empty}</p>}
