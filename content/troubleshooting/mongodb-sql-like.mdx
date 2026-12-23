@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] MongoDB에서 SQL LIKE 연산자 대체 방법"
 publishedAt: "2026-12-15"
+updatedAt: "2026-12-23"
 summary: "MongoDB에서 SQL의 LIKE 연산자 대신 정규표현식을 활용하여 부분 문자열 검색을 수행하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 SQL의 `SELECT ... WHERE name LIKE '%m%'` 구문을 MongoDB 환경에서 적용하려고 시도했으나, 공식 문서에서 `like` 연산자를 찾을 수 없습니다. 데이터베이스 쿼리에서 특정 문자열이 포함된 레코드를 필터링하는 표준 SQL 구문이 MongoDB에서 직접 동작하지 않습니다. 개발자는 패턴 매칭을 위한 대체 연산자 검색 과정에서 혼란을 겪습니다.
