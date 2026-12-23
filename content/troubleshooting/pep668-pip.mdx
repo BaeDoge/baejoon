@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] PEP 668 외부 관리 환경 pip 설치 오류"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Debian·Ubuntu 계열의 외부 관리 Python 환경에서 pip 설치가 차단될 때 가상환경과 pipx로 해결하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Ubuntu 등 Debian 계열 Linux에서 시스템 Python에 `pip install` 또는 `pip install --user`를 실행하면 설치가 차단되고 `externally-managed-environment` 오류가 발생할 수 있습니다.
@@ -58,19 +58,19 @@ python -m pip install requests
 
 <Compare>
   <ComparePanel title="venv" tone="good">
-    **프로젝트 라이브러리**
+**프로젝트 라이브러리**
 
-    프로젝트별로 독립된 패키지 환경을 만들 때 적합합니다. Python 표준 라이브러리만으로 사용할 수 있습니다.
+프로젝트별로 독립된 패키지 환경을 만들 때 적합합니다. Python 표준 라이브러리만으로 사용할 수 있습니다.
   </ComparePanel>
   <ComparePanel title="pipx" tone="info">
-    **CLI 애플리케이션**
+**CLI 애플리케이션**
 
-    `black`, `ruff` 같은 Python 기반 명령행 도구를 각각 격리된 환경에 설치할 때 적합합니다.
+`black`, `ruff` 같은 Python 기반 명령행 도구를 각각 격리된 환경에 설치할 때 적합합니다.
   </ComparePanel>
   <ComparePanel title="pyenv" tone="neutral">
-    **Python 버전 관리**
+**Python 버전 관리**
 
-    프로젝트나 사용자별로 Python 인터프리터 버전을 전환해야 할 때 사용합니다. 패키지 격리는 여전히 venv 등으로 구성합니다.
+프로젝트나 사용자별로 Python 인터프리터 버전을 전환해야 할 때 사용합니다. 패키지 격리는 여전히 venv 등으로 구성합니다.
   </ComparePanel>
 </Compare>
 
