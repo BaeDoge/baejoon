@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Keras String List One-Hot Encoding Error"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "This note explains how to resolve the integer conversion error that occurs when passing a string list directly to Keras's `to_categorical` function."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Passing a list of strings directly to Keras's `to_categorical` function causes an integer conversion error. Running the code below raises the `ValueError: invalid literal for int() with base 10: '&lt;s&gt;'` exception.
