@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] SettingWithCopyWarning with Pandas .loc"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "Understand why filtering a DataFrame can trigger SettingWithCopyWarning and choose a safe mutation pattern for each pandas version."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 After filtering rows with `dropna()` and adding a column, pandas 2.x may emit `SettingWithCopyWarning`. Even if `.loc` is used, the warning can remain. The key question is whether the code intends to modify the original DataFrame or an independent result.
