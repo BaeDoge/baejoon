@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 2812 Find the Safest Path"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "This problem asks you to find a path that maximizes the minimum Manhattan distance to any thief in a grid."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -12,10 +13,15 @@ topics:
   - "Heap (Priority Queue)"
   - "Matrix"
 ---
-
 ## Problem
 
-You are given an n x n grid consisting of 0s and 1s. A 1 represents a cell with a thief, and a 0 represents an empty cell. The starting position is (0, 0), and the target position is (n - 1, n - 1). You can move to adjacent cells up, down, left, or right in one step, and you can pass through cells containing thieves. The safety factor of a path is defined as the minimum Manhattan distance to any thief among all cells included in the path. You must return the maximum safety factor among all paths from (0, 0) to (n - 1, n - 1). The grid size is at most 400, and there is at least one thief.
+You are given an n x n grid consisting of 0s and 1s. A 1 represents a cell with a thief, and a 0 represents an empty cell.
+
+The starting position is (0, 0), and the target position is (n - 1, n - 1). You can move to adjacent cells up, down, left, or right in one step, and you can pass through cells containing thieves.
+
+The safety factor of a path is defined as the minimum Manhattan distance to any thief among all cells included in the path. You must return the maximum safety factor among all paths from (0, 0) to (n - 1, n - 1).
+
+The grid size is at most 400, and there is at least one thief.
 
 ## Approach
 
@@ -23,7 +29,9 @@ This is a classic 'Minimax' problem that maximizes the minimum value along a pat
 
 First, you need to calculate the minimum distance from every cell to the nearest thief. Using Multi-source BFS allows you to enqueue all thieves simultaneously and run the search to build a global distance map in O(N^2) time.
 
-Once the distance map is complete, apply Binary Search over the candidate range for the safety factor, [0, n-1]. Using a midpoint `mid` as the threshold, assume only cells with a distance of `mid` or greater are passable, and verify reachability from (0, 0) to (n - 1, n - 1) using BFS. The verification function takes O(N^2) time, and since the binary search range halves log N times, the total time complexity becomes O(N^2 log N). The space complexity is O(N^2) for storing the distance map and visited array.
+Once the distance map is complete, apply Binary Search over the candidate range for the safety factor, [0, n-1]. Using a midpoint `mid` as the threshold, assume only cells with a distance of `mid` or greater are passable, and verify reachability from (0, 0) to (n - 1, n - 1) using BFS.
+
+The verification function takes O(N^2) time, and since the binary search range halves log N times, the total time complexity becomes O(N^2 log N). The space complexity is O(N^2) for storing the distance map and visited array.
 
 ### Learning Steps
 - Since the safety factor represents the maximum of the minimum distances along a path, a binary search structure that runs a verification function on candidate answers is applicable.
@@ -66,16 +74,16 @@ class Solution:
         def can_reach(threshold: int) -> bool:
             if dist[0][0] < threshold:
                 return False
-            
+
             visited = [[False] * n for _ in range(n)]
             q = deque([(0, 0)])
             visited[0][0] = True
-            
+
             while q:
                 r, c = q.popleft()
                 if r == n - 1 and c == n - 1:
                     return True
-                
+
                 for dr, dc in directions:
                     nr, nc = r + dr, c + dc
                     if 0 <= nr < n and 0 <= nc < n and not visited[nr][nc] and dist[nr][nc] >= threshold:
@@ -93,7 +101,7 @@ class Solution:
                 left = mid + 1
             else:
                 right = mid - 1
-                
+
         return ans
 ```
 
@@ -102,7 +110,11 @@ class Solution:
 
 ## Alternative Approaches
 
-You can also adapt Dijkstra's algorithm to use a Max-Heap. Starting from (0, 0), store the current safety factor and coordinates in the heap. At each step, extract the cell with the highest safety factor, and when moving to an adjacent cell, update the new safety factor to `min(current safety factor, adjacent cell's thief distance)`. Re-insert it into the heap if this value improves upon the existing one. The search terminates when the destination is reached or the queue empties, maintaining the same O(N^2 log N) time and O(N^2) space complexity.
+You can also adapt Dijkstra's algorithm to use a Max-Heap. Starting from (0, 0), store the current safety factor and coordinates in the heap.
+
+At each step, extract the cell with the highest safety factor, and when moving to an adjacent cell, update the new safety factor to `min(current safety factor, adjacent cell's thief distance)`. Re-insert it into the heap if this value improves upon the existing one.
+
+The search terminates when the destination is reached or the queue empties, maintaining the same O(N^2 log N) time and O(N^2) space complexity.
 
 Another approach uses Union-Find. Sort all cells in descending order of their distance to the nearest thief, then activate cells from highest to lowest distance until the start and end points belong to the same set. Sorting takes O(N^2 log N), and union operations run in nearly constant time, yielding a total time complexity of O(N^2 log N).
 
