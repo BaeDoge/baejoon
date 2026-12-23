@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] 케라스 문자열 리스트 원핫인코딩 에러"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "케라스의 to_categorical 함수에 문자열 리스트를 직접 전달할 때 발생하는 정수 변환 오류를 해결하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 문자열로 구성된 리스트를 케라스의 `to_categorical` 함수에 직접 전달하면 정수 변환 오류가 발생합니다. 아래 코드와 같이 실행할 때 `ValueError: invalid literal for int() with base 10: '&lt;s&gt;'` 예외가 출력됩니다.
