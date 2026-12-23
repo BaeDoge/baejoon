@@ -1,13 +1,17 @@
 ---
 title: "[Coding Test] ..."
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "one sentence"
 tag: "Algorithm"
 ---
-
 ## Problem
 
-A 2D grid of size `row x col` is given, where 0 represents water and 1 represents land. Grid cells are connected horizontally and vertically, and the entire grid is surrounded by water. There is exactly one island, and any internal lakes are not connected to the outside water. Since each cell is a square with a side length of 1, calculate and return the total perimeter of the island. The number of rows and columns is at most 100, and cell values are either 0 or 1.
+A 2D grid of size `row x col` is given, where 0 represents water and 1 represents land. Grid cells are connected horizontally and vertically, and the entire grid is surrounded by water.
+
+There is exactly one island, and any internal lakes are not connected to the outside water. Since each cell is a square with a side length of 1, calculate and return the total perimeter of the island.
+
+The number of rows and columns is at most 100, and cell values are either 0 or 1.
 
 <Callout type="tip" title="Input/Output Characteristics">
 The input grid always contains a single connected land area, and the grid boundaries are always water. The return value represents the integer perimeter length.
@@ -35,7 +39,7 @@ def islandPerimeter(grid: List[List[int]]) -> int:
     perimeter = 0
     rows = len(grid)
     cols = len(grid[0])
-    
+
     for i in range(rows):
         for j in range(cols):
             if grid[i][j] == 1:
@@ -44,7 +48,7 @@ def islandPerimeter(grid: List[List[int]]) -> int:
                     perimeter -= 2
                 if j > 0 and grid[i][j - 1] == 1:
                     perimeter -= 2
-                    
+
     return perimeter
 ```
 
@@ -70,13 +74,13 @@ def islandPerimeter_dfs(grid: List[List[int]]) -> int:
     rows = len(grid)
     cols = len(grid[0])
     visited = set()
-    
+
     def dfs(r: int, c: int) -> int:
         if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 0:
             return 1
         if (r, c) in visited:
             return 0
-            
+
         visited.add((r, c))
         perimeter = 0
         perimeter += dfs(r + 1, c)
@@ -84,7 +88,7 @@ def islandPerimeter_dfs(grid: List[List[int]]) -> int:
         perimeter += dfs(r, c + 1)
         perimeter += dfs(r, c - 1)
         return perimeter
-    
+
     for i in range(rows):
         for j in range(cols):
             if grid[i][j] == 1:
