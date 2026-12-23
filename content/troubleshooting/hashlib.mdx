@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] hashlib 문자열 입력 시 인코딩 오류"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "hashlib에 Python 문자열을 전달할 때 발생하는 bytes 타입 오류를 해결하고 텍스트·바이너리 파일 처리 방식을 비교합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Python 3에서 `hashlib`의 `update` 메서드에 문자열을 직접 전달하면 `TypeError`가 발생합니다. 다음 코드는 문자열인 `line`을 해시 객체에 전달하는 최소 예시입니다.
@@ -69,10 +69,10 @@ print(digest.hexdigest())
 
 <Compare>
   <ComparePanel title="텍스트 모드" tone="good">
-    `open(..., "r", encoding="utf-8")`와 `encode("utf-8")`를 함께 사용합니다. 줄 단위 문자열 처리나 텍스트 정규화가 필요할 때 적합합니다.
+`open(..., "r", encoding="utf-8")`와 `encode("utf-8")`를 함께 사용합니다. 줄 단위 문자열 처리나 텍스트 정규화가 필요할 때 적합합니다.
   </ComparePanel>
   <ComparePanel title="바이너리 모드" tone="info">
-    `open(..., "rb")`로 원본 바이트를 읽습니다. 파일의 바이트 내용을 그대로 해싱해야 할 때 적합합니다.
+`open(..., "rb")`로 원본 바이트를 읽습니다. 파일의 바이트 내용을 그대로 해싱해야 할 때 적합합니다.
   </ComparePanel>
 </Compare>
 
