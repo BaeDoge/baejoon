@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 3115 Maximum Prime Index Distance"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "This problem asks you to calculate the difference between the first and last occurrence indices of a prime number in an integer array."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -21,23 +22,12 @@ Since the value range of elements is very small (up to 100), primality testing c
 
 <StatGrid><Stat value="O(N)" label="Time Complexity" detail="Single array pass"></Stat><Stat value="O(1)" label="Space Complexity" detail="Prime set and index variables"></Stat></StatGrid>
 
-<details>
-<summary>Hint 1</summary>
-You only need to track the positions where primes appear, without checking all array combinations.
-</details>
+### Implementation steps
 
-<details>
-<summary>Hint 2</summary>
-Since element values are at most 100, you can predefine a prime set or use a simple check to avoid looping every time.
-</details>
-
-<details>
-<summary>Solution Steps</summary>
 1. Prepare a set of primes up to 100.
 2. Initialize variables to store the first and last prime indices.
 3. Iterate through the array, check for primes, and update the indices.
 4. Return the difference between the two indices.
-</details>
 
 ## Solution
 
