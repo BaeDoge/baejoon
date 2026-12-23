@@ -1,17 +1,25 @@
 ---
 title: "[Coding Test] LeetCode 3342 Find Minimum Time to Reach Last Room II"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "Explains how to extend Dijkstra's algorithm to find the minimum arrival time in a grid shortest path problem where movement costs alternate between 1 and 2 seconds."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-In an `n x m` dungeon grid, each room `(i, j)` has a minimum time `moveTime[i][j]` at which you can start moving into it. Starting at `(0, 0)` at `t = 0`, you move to adjacent up, down, left, or right rooms. Movement costs alternate: 1 second for the first move, 2 seconds for the second, and so on. Return the minimum time to reach `(n - 1, m - 1)`. Constraints: grid dimensions are between 2 and 750, and `moveTime` values range from 0 to `10^9`.
+In an `n x m` dungeon grid, each room `(i, j)` has a minimum time `moveTime[i][j]` at which you can start moving into it. Starting at `(0, 0)` at `t = 0`, you move to adjacent up, down, left, or right rooms.
+
+Movement costs alternate: 1 second for the first move, 2 seconds for the second, and so on. Return the minimum time to reach `(n - 1, m - 1)`.
+
+Constraints: grid dimensions are between 2 and 750, and `moveTime` values range from 0 to `10^9`.
 
 ## Approach
 
-Since movement costs alternate between 1 and 2 seconds, you must apply **Dijkstra's algorithm**, the shortest path algorithm for static weighted graphs. Unlike standard Dijkstra, the cost for the next move depends on the current state, so the state is expanded to `(현재 시간, 행 좌표, 열 좌표, 이동 횟수 홀짝성)`. `이동 횟수 홀짝성` is represented as 0 or 1, where 0 means the next move costs 1 second and 1 means it costs 2 seconds. Each time the minimum time is extracted from the priority queue, calculate the earliest time you can move to an adjacent room as the maximum of the current time and the destination room's `moveTime`, then update the new time. The algorithm's time complexity is O(NM log(NM)), and space complexity is O(NM).
+Since movement costs alternate between 1 and 2 seconds, you must apply **Dijkstra's algorithm**, the shortest path algorithm for static weighted graphs. Unlike standard Dijkstra, the cost for the next move depends on the current state, so the state is expanded to `(현재 시간, 행 좌표, 열 좌표, 이동 횟수 홀짝성)`.
+
+`이동 횟수 홀짝성` is represented as 0 or 1, where 0 means the next move costs 1 second and 1 means it costs 2 seconds. Each time the minimum time is extracted from the priority queue, calculate the earliest time you can move to an adjacent room as the maximum of the current time and the destination room's `moveTime`, then update the new time.
+
+The algorithm's time complexity is O(NM log(NM)), and space complexity is O(NM).
 <StatGrid>
   <Stat value="O(NM log(NM))" label="Time Complexity" detail="Queue operations relative to visitable state space size"></Stat>
   <Stat value="O(NM)" label="Space Complexity" detail="Two-dimensional array storing coordinates and move count parity"></Stat>
@@ -19,7 +27,9 @@ Since movement costs alternate between 1 and 2 seconds, you must apply **Dijkstr
 
 ## Solution
 
-Implement Dijkstra's algorithm using the expanded state. The initial state is `(0, 0, 0, 0)`, and extracting the arrival time at the destination room guarantees the minimum time. For each move, check the `moveTime` constraint, account for wait time, and push the next state into the queue. The implemented code has a time complexity of O(NM log(NM)) and a space complexity of O(NM).
+Implement Dijkstra's algorithm using the expanded state. The initial state is `(0, 0, 0, 0)`, and extracting the arrival time at the destination room guarantees the minimum time.
+
+For each move, check the `moveTime` constraint, account for wait time, and push the next state into the queue. The implemented code has a time complexity of O(NM log(NM)) and a space complexity of O(NM).
 
 ```python
 import heapq
