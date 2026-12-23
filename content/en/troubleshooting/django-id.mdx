@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Django Migration id Field Integer Conversion Error"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Resolve an issue where integer conversion fails during Django migration because a string default value is assigned to the id field."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 A `ValueError` occurs when running Django migrations. Specifically, string conversion fails when `int(value)` is called inside the `get_prep_value` method in `django/db/models/fields/__init__.py`. The error is output during the application of the `ccapp.0009_auto_20191207_2148` migration.
