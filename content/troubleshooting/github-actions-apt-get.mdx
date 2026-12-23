@@ -1,14 +1,15 @@
 ---
 title: "[트러블슈팅] GitHub Actions apt-get 권한 오류"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "GitHub Actions 실행기에서 apt 패키지 설치 시 발생하는 권한 거부 오류를 sudo 명령어로 해결하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
-GitHub Actions 워크플로우에서 ubuntu-latest 환경에 apt-get install libxml2-utils 명령을 실행하면 설치 과정이 즉시 중단됩니다. 실행기는 비-root 일반 사용자 환경에서 구동되므로, 시스템 패키지 매니저가 데이터베이스 잠금 파일을 생성하지 못해 권한 오류를 발생시킵니다. 원문의 재현 조건과 실제 오류 로그는 다음과 같습니다.
-```yaml
+GitHub Actions 워크플로우에서 ubuntu-latest 환경에 apt-get install libxml2-utils 명령을 실행하면 설치 과정이 즉시 중단됩니다. 실행기는 비-root 일반 사용자 환경에서 구동되므로, 시스템 패키지 매니저가 데이터베이스 잠금 파일을 생성하지 못해 권한 오류를 발생시킵니다.
+
+원문의 재현 조건과 실제 오류 로그는 다음과 같습니다. ```yaml
 - name: Install xmllint
   run: apt-get install libxml2-utils
 ```
@@ -17,6 +18,7 @@ GitHub Actions 워크플로우에서 ubuntu-latest 환경에 apt-get install lib
 E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
 E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
 ##[error]Process completed with exit code 100.
+
 ```
 </Terminal>
 
@@ -44,7 +46,9 @@ GitHub Actions 공식 실행기 환경은 비밀번호 없는 sudo 권한을 기
 
 ## 다른 해결 방법
 
-단순 시스템 패키지가 아닌 특정 언어 런타임이나 도구가 필요한 경우, apt-get 수동 설치를 피하는 것이 좋습니다. GitHub Actions는 주요 개발 환경에 대한 전용 설정 액션을 공식으로 제공합니다. 예를 들어 Python, Node.js, Java 등을 설치할 때는 각 언어별 공식 액션을 사용하면 버전 관리와 환경 변수 설정이 자동으로 처리됩니다. 만약 컨테이너 격리 환경이 필수적이거나 복잡한 시스템 의존성 처리가 필요할 경우, 원문에서 언급된 것처럼 Docker 기반 커스텀 실행기를 구성할 수 있으나, 일반 패키지 설치에는 sudo apt 방식이 가장 효율적입니다.
+단순 시스템 패키지가 아닌 특정 언어 런타임이나 도구가 필요한 경우, apt-get 수동 설치를 피하는 것이 좋습니다. GitHub Actions는 주요 개발 환경에 대한 전용 설정 액션을 공식으로 제공합니다.
+
+예를 들어 Python, Node.js, Java 등을 설치할 때는 각 언어별 공식 액션을 사용하면 버전 관리와 환경 변수 설정이 자동으로 처리됩니다. 만약 컨테이너 격리 환경이 필수적이거나 복잡한 시스템 의존성 처리가 필요할 경우, 원문에서 언급된 것처럼 Docker 기반 커스텀 실행기를 구성할 수 있으나, 일반 패키지 설치에는 sudo apt 방식이 가장 효율적입니다.
 <Compare>
 <ComparePanel title="sudo apt install" tone="good">권한 승급이 간단하며, 대부분의 시스템 유틸리티 설치에 적합합니다.</ComparePanel>
 <ComparePanel title="Docker 컨테이너 실행기" tone="neutral">격리된 환경이 필요하거나 복잡한 의존성 관리가 필요할 때 사용합니다.</ComparePanel>
