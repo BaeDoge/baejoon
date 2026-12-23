@@ -1,18 +1,24 @@
 ---
 title: "[코딩테스트] LeetCode 886 Possible Bipartition"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "싫어하는 관계 그래프를 두 개의 그룹으로 분할 가능한지 판별하는 이분 그래프 검사를 구현합니다."
 tag: "Algorithm"
 ---
-
 ## 문제
 
-n명의 사람(1부터 n까지 라벨링)을 두 개의 그룹으로 나누어야 합니다. dislikes 배열은 서로 싫어하는 사람 쌍을 나타내며, dislike 관계가 있는 두 사람은 같은 그룹에 속할 수 없습니다. 가능한 분할이 존재하면 true를 반환하고, 그렇지 않으면 false를 반환합니다. 제약 조건은 n의 범위가 1 이상 2000 이하이며, dislikes 배열의 길이는 최대 10^4입니다. 모든 dislike 쌍은 고유하며 ai &lt; bi를 만족합니다.
-<Callout type="warning" title="문제의 핵심">이 문제는 그래프 이론에서 **이분 그래프(Bipartite Graph)** 검사와 동일합니다. 인접한 노드가 서로 다른 두 가지 색상으로 칠해질 수 있는지 확인하는 문제입니다.</Callout>
+n명의 사람(1부터 n까지 라벨링)을 두 개의 그룹으로 나누어야 합니다. dislikes 배열은 서로 싫어하는 사람 쌍을 나타내며, dislike 관계가 있는 두 사람은 같은 그룹에 속할 수 없습니다. 가능한 분할이 존재하면 true를 반환하고, 그렇지 않으면 false를 반환합니다.
+
+제약 조건은 n의 범위가 1 이상 2000 이하이며, dislikes 배열의 길이는 최대 10^4입니다. 모든 dislike 쌍은 고유하며 ai &lt; bi를 만족합니다.
+<Callout type="warning" title="문제의 핵심">이 문제는 그래프 이론에서 **이분 그래프(Bipartite Graph)** 검사와 동일합니다.
+
+인접한 노드가 서로 다른 두 가지 색상으로 칠해질 수 있는지 확인하는 문제입니다.</Callout>
 
 ## 접근 방법
 
-그래프의 각 노드(사람)를 방문하며 두 가지 색상 중 하나로 표시합니다. 인접한 노드는 반드시 서로 다른 색상을 가져야 하므로, 색상 충돌이 발생하면 즉시 false를 반환합니다. 연결 요소가 여러 개일 수 있으므로 1부터 n까지 모든 노드를 순회하며 미방문 노드가 있으면 해당 노드부터 탐색을 시작해야 합니다.
+그래프의 각 노드(사람)를 방문하며 두 가지 색상 중 하나로 표시합니다. 인접한 노드는 반드시 서로 다른 색상을 가져야 하므로, 색상 충돌이 발생하면 즉시 false를 반환합니다.
+
+연결 요소가 여러 개일 수 있으므로 1부터 n까지 모든 노드를 순회하며 미방문 노드가 있으면 해당 노드부터 탐색을 시작해야 합니다.
 <StatGrid>
   <Stat value="O(N + E)" label="시간 복잡도" detail="모든 사람과 dislike 관계 한 번씩 방문"></Stat>
   <Stat value="O(N + E)" label="공간 복잡도" detail="인접 리스트와 방문 상태 배열"></Stat>
@@ -31,9 +37,9 @@ class Solution:
         for a, b in dislikes:
             graph[a].append(b)
             graph[b].append(a)
-        
+
         colors = [0] * (n + 1)
-        
+
         def dfs(node: int, color: int) -> bool:
             colors[node] = color
             for neighbor in graph[node]:
@@ -42,7 +48,7 @@ class Solution:
                 if colors[neighbor] == 0 and not dfs(neighbor, -color):
                     return False
             return True
-        
+
         for i in range(1, n + 1):
             if colors[i] == 0:
                 if not dfs(i, 1):
@@ -53,24 +59,25 @@ class Solution:
 
 ## 다른 풀이 방법
 
-Union-Find(서로소 집합) 구조를 활용하여 그룹을 관리할 수도 있습니다. 각 사람 i에 대해 자신과 `i + n`을 구분하여 저장합니다. dislike 관계가 있는 두 사람 a와 b는 서로 다른 그룹에 속해야 하므로, a의 그룹은 b의 반대 그룹(`b + n`)과 합쳐지고, b의 그룹은 a의 반대 그룹(`a + n`)과 합쳐집니다. 만약 탐색 과정에서 `find(a) == find(b)`가 발생하면 두 사람이 같은 그룹에 속하게 되어 조건을 위반하므로 false를 반환합니다.
-```python
+Union-Find(서로소 집합) 구조를 활용하여 그룹을 관리할 수도 있습니다. 각 사람 i에 대해 자신과 `i + n`을 구분하여 저장합니다. dislike 관계가 있는 두 사람 a와 b는 서로 다른 그룹에 속해야 하므로, a의 그룹은 b의 반대 그룹(`b + n`)과 합쳐지고, b의 그룹은 a의 반대 그룹(`a + n`)과 합쳐집니다.
+
+만약 탐색 과정에서 `find(a) == find(b)`가 발생하면 두 사람이 같은 그룹에 속하게 되어 조건을 위반하므로 false를 반환합니다. ```python
 from typing import List
 
 class Solution:
     def possibleBipartition(self, n: int, dislikes: List[List[int]]) -> bool:
         parent = list(range(2 * n + 1))
-        
+
         def find(x: int) -> int:
             if parent[x] != x:
                 parent[x] = find(parent[x])
             return parent[x]
-        
+
         def union(x: int, y: int) -> None:
             root_x, root_y = find(x), find(y)
             if root_x != root_y:
                 parent[root_x] = root_y
-        
+
         for a, b in dislikes:
             if find(a) == find(b):
                 return False
@@ -87,7 +94,9 @@ Union-Find 방식은 경로 압축을 적용하여 평균 시간 복잡도 `O(E 
 ## 추가 참고사항
 
 그래프에 **홀수 사이클(Odd Cycle)**이 존재하면 이분 그래프로 분할할 수 없습니다. 홀수 개의 노드로 이루어진 닫힌 경로에서는 시작 노드와 끝 노드가 동일해지며, 이는 결국 인접한 두 노드가 같은 색상을 갖게 만드는 충돌을 유발합니다.
-<Callout type="tip" title="실전 팁">연결 요소가 여러 개일 때 모든 노드를 루프로 순회하는 과정이 필수적입니다. 특정 노드부터 탐색을 시작하면 도달할 수 없는 나머지 연결 요소는 검사를 건너뛰게 되어 오답을 낼 수 있습니다.</Callout>
+<Callout type="tip" title="실전 팁">연결 요소가 여러 개일 때 모든 노드를 루프로 순회하는 과정이 필수적입니다.
+
+특정 노드부터 탐색을 시작하면 도달할 수 없는 나머지 연결 요소는 검사를 건너뛰게 되어 오답을 낼 수 있습니다.</Callout>
 제약 조건이 `n <= 2000`이므로 DFS 재귀 호출은 충분히 안정적으로 동작합니다. 하지만 매우 깊은 재귀가 예상되는 경우 명시적인 스택이나 큐를 사용한 반복문 기반 구현을 권장합니다.
 
 ## 출처
