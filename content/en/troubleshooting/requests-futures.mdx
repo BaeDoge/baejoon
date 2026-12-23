@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Performance degradation in requests_futures-based asynchronous downloads"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Resolves the bottleneck caused by `requests_futures` lazy evaluation and sequential file saving using `concurrent.futures`-based parallel processing."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Initial connection requests to multiple URLs using `requests_futures.sessions.FuturesSession` are distributed in parallel, but reading actual data chunks and saving them to disk runs sequentially on the main thread. As a result, saving the second file waits for the first file's chunk reading and writing to complete, causing the overall download speed to degrade to levels similar to synchronous execution.
