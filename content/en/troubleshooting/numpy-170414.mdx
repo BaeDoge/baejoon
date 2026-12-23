@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Sequence Length Mismatch Error When Creating NumPy Arrays"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Summarizes the causes and solutions for errors occurring when converting lists of different lengths or incompatible data types into NumPy arrays."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Passing nested lists of different lengths to NumPy's `array` function, or mixing data types that differ from the specified type, causes an error at runtime.
@@ -20,11 +20,16 @@ ValueError: setting an array element with a sequence.
 
 ## Cause
 
-This error occurs because NumPy requires a regular rectangular structure and homogeneous data types. The first cause is when the sub-sequence lengths of the input lists differ. NumPy requires all dimensions to match when allocating a multi-dimensional array in memory, so passing lists of different lengths fails during structural conversion. The second cause is when the specified `dtype` is incompatible with the actual data types. Specifying a `float` type while including strings makes type conversion impossible, triggering an error.
+This error occurs because NumPy requires a regular rectangular structure and homogeneous data types. The first cause is when the sub-sequence lengths of the input lists differ.
+
+NumPy requires all dimensions to match when allocating a multi-dimensional array in memory, so passing lists of different lengths fails during structural conversion. The second cause is when the specified `dtype` is incompatible with the actual data types.
+
+Specifying a `float` type while including strings makes type conversion impossible, triggering an error.
 
 ## Solution
 
 Verify the data structure and types before creating the array and adjust them to a regular format. If list lengths differ, adjusting all sub-lists to the same length resolves the error.
+
 ```python
 import numpy as np
 data = [[1, 2], [2, 3]]
@@ -34,8 +39,7 @@ np.array(data)
 array([[1, 2],
        [2, 3]])
 ```
-If a type conflict occurs, convert the data to types compatible with the specified `dtype`, or remove the `dtype` parameter to let NumPy automatically infer the type.
-```python
+If a type conflict occurs, convert the data to types compatible with the specified `dtype`, or remove the `dtype` parameter to let NumPy automatically infer the type. ```python
 import numpy as np
 data = [1.2, 3.4]
 np.array(data, dtype=float)
@@ -58,9 +62,11 @@ Object-type arrays may have lower performance for multi-dimensional operations o
 
 ## Additional Notes
 
-In recent NumPy versions, more detailed array dimension information may be displayed alongside this error.
-```text
-ValueError: setting an array element with a sequence. The requested array has an inhomogeneous shape after 1 dimensions. The detected shape was (9969,) + inhomogeneous part.
+In recent NumPy versions, more detailed array dimension information may be displayed alongside this error. ```text
+ValueError: setting an array element with a sequence.
+
+The requested array has an inhomogeneous shape after 1 dimensions. The detected shape was (9969,) + inhomogeneous part.
+
 ```
 This provides explicit additional information indicating a mismatch in the lengths of lists generated during data conversion. When handling complex data structures, it is advisable to first inspect the data shape using a list or pandas.
 
