@@ -1,17 +1,25 @@
 ---
 title: "[Coding Test] LeetCode 771 Jewels and Stones"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "This note outlines an algorithm to count the number of stones that are also jewels from two input strings, strictly distinguishing case."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-Given a string `jewels` representing the types of jewels and a string `stones` representing the types of stones you have, each character in `stones` represents one stone. You need to find the total number of stones that are also jewels. Character comparison is case-sensitive, meaning `a` and `A` are treated as different types. The lengths of both strings are between 1 and 50, and all characters consist of English uppercase and lowercase letters. All characters in `jewels` are unique.
+Given a string `jewels` representing the types of jewels and a string `stones` representing the types of stones you have, each character in `stones` represents one stone. You need to find the total number of stones that are also jewels.
+
+Character comparison is case-sensitive, meaning `a` and `A` are treated as different types. The lengths of both strings are between 1 and 50, and all characters consist of English uppercase and lowercase letters.
+
+All characters in `jewels` are unique.
 
 ## Approach
 
-Iterate through each character in `stones` and check if it is in the list of jewels. Storing the jewel list in a hash set reduces the lookup time for each stone to constant time, improving search efficiency. Building the hash set takes time proportional to the length of `jewels`, and iterating through `stones` involves repeated constant-time operations. Therefore, the overall time complexity is linear, proportional to the sum of the lengths of the two strings. The space complexity occupies constant space proportional to the number of unique jewel characters.
+Iterate through each character in `stones` and check if it is in the list of jewels. Storing the jewel list in a hash set reduces the lookup time for each stone to constant time, improving search efficiency.
+
+Building the hash set takes time proportional to the length of `jewels`, and iterating through `stones` involves repeated constant-time operations. Therefore, the overall time complexity is linear, proportional to the sum of the lengths of the two strings.
+
+The space complexity occupies constant space proportional to the number of unique jewel characters.
 
 ## Solution
 
@@ -45,7 +53,9 @@ The time complexity is O(J * S), and the space complexity is O(1). Since both J 
 
 ## Additional Notes
 
-Python's `str.count` method scans the entire string even when searching for a single character, which can lead to redundant searches. Since the constraints specify that all characters in `jewels` are unique, deduplication logic can be omitted. During testing, you must verify case sensitivity and the minimum length constraint. In the LeetCode execution environment, the function signature is defined as `def numJewelsInStones(self, jewels: str, stones: str) -> int:`, so you must add the `self` argument when implementing it inside a class.
+Python's `str.count` method scans the entire string even when searching for a single character, which can lead to redundant searches. Since the constraints specify that all characters in `jewels` are unique, deduplication logic can be omitted.
+
+During testing, you must verify case sensitivity and the minimum length constraint. In the LeetCode execution environment, the function signature is defined as `def numJewelsInStones(self, jewels: str, stones: str) -> int:`, so you must add the `self` argument when implementing it inside a class.
 
 ## Sources
 
