@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Nginx server_names_hash Build Failure"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Resolves an issue where Nginx fails to start due to an inability to construct the server name hash caused by long domain names."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 After adding a new virtual host domain to the configuration file, executing `systemctl restart nginx` causes the service start to fail. An example of the applied configuration is as follows:
@@ -24,7 +24,9 @@ This error occurs only when a virtual host with a long domain name is added to a
 
 ## Cause
 
-Nginx internally manages the value of the `server_name` directive as a hash table. With the default settings, the hash bucket size is limited, so if the string length of the domain name exceeds a certain threshold, memory allocation fails. Consequently, hash table creation fails during the `nginx -t` syntax check phase, halting the service start process. The primary cause is the impact of the total domain name length on the bucket size limit, rather than hyphens or special characters.
+Nginx internally manages the value of the `server_name` directive as a hash table. With the default settings, the hash bucket size is limited, so if the string length of the domain name exceeds a certain threshold, memory allocation fails.
+
+Consequently, hash table creation fails during the `nginx -t` syntax check phase, halting the service start process. The primary cause is the impact of the total domain name length on the bucket size limit, rather than hyphens or special characters.
 
 ## Solution
 
@@ -43,7 +45,9 @@ If the current bucket size is insufficient and the same error persists, you can 
 
 ## Additional Notes
 
-This error is unrelated to special characters or hyphens in domain names; it occurs solely due to the combination of hash bucket size and domain name length. When modifying settings, the directive must be placed inside the `http` block. Placing it in a `server` or `events` block will result in an invalid directive error. When editing configuration files in a production environment, always back up the file beforehand and run `nginx -t` checks to minimize service downtime.
+This error is unrelated to special characters or hyphens in domain names; it occurs solely due to the combination of hash bucket size and domain name length. When modifying settings, the directive must be placed inside the `http` block.
+
+Placing it in a `server` or `events` block will result in an invalid directive error. When editing configuration files in a production environment, always back up the file beforehand and run `nginx -t` checks to minimize service downtime.
 
 ## Sources
 
