@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Spring Boot 4 Kotlin POST Deserialization Error"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Resolves deserialization failure and 403 responses caused by missing `@RequestBody` annotations on POST request parameters in Kotlin controllers within a Spring Boot 4 environment."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 GET requests work normally on a Spring Boot 4.0 and Kotlin-based API server, but POST requests return a 403 Forbidden error. Mapping JSON payloads to Kotlin data classes fails, and errors are logged indicating that null values are being passed to constructors when deserializing JSON containing actual values.
