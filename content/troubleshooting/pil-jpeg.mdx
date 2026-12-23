@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] PIL JPEG 디코더 사용 불가 오류 해결"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "시스템의 libjpeg 개발 라이브러리 누락으로 인해 PIL 또는 Pillow에서 JPEG 이미지 처리 시 발생하는 오류를 해결하는 방법을 안내합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 `from PIL import Image` 모듈을 사용하여 JPEG 파일을 로드할 때 `IOError` 예외가 발생합니다. `PIL/Image.py` 파일의 `_getdecoder` 함수에서 디코더를 로드할 수 없을 때 이 오류가 나타납니다.
