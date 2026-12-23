@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Terraform EBS 볼륨 연결 방식 선택"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "Terraform에서 EC2 인스턴스에 EBS 볼륨을 연결하는 두 가지 설정 방식의 실제 차이와 선택 기준을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Terraform으로 AWS EC2 인스턴스를 구성할 때 `ebs_block_device` 매개변수와 `aws_ebs_volume` 리소스 조합이 동일한 결과를 내는 것으로 관찰됩니다. 인프라 관리 관점에서 두 방식의 미세한 차이점이나 사용 시 주의사항을 명확히 구분하지 못해 설정 선택에 어려움을 겪습니다.
@@ -13,7 +13,7 @@ Terraform으로 AWS EC2 인스턴스를 구성할 때 `ebs_block_device` 매개�
 resource "aws_instance" "example" {
   ami           = "ami-12345678"
   instance_type = "t2.micro"
-  
+
   ebs_block_device {
     device_name = "/dev/sda1"
     volume_size = 20
@@ -44,7 +44,7 @@ resource "aws_volume_attachment" "example" {
 resource "aws_instance" "primary" {
   ami           = "ami-12345678"
   instance_type = "t2.micro"
-  
+
   ebs_block_device {
     device_name = "/dev/sda1"
     volume_size = 20
