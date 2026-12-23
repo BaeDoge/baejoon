@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 310 Minimum Height Trees"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "This note explains the algorithm and implementation for finding the root node labels that yield the minimum height in a tree structure."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -10,19 +11,25 @@ topics:
   - "Graph Theory"
   - "Topological Sort"
 ---
-
 ## Problem
 
-You must return all root node labels that minimize the tree height when a root is selected. Height is defined as the number of edges on the longest path from the root to a leaf. The input consists of the number of vertices `n` and an edge list `edges`. The input is guaranteed to be a connected acyclic graph, with vertex labels assigned from `0` to `n - 1`. The constraint allows `n` up to 20,000, requiring an efficient solution within the time limit.
+You must return all root node labels that minimize the tree height when a root is selected. Height is defined as the number of edges on the longest path from the root to a leaf.
+
+The input consists of the number of vertices `n` and an edge list `edges`. The input is guaranteed to be a connected acyclic graph, with vertex labels assigned from `0` to `n - 1`.
+
+The constraint allows `n` up to 20,000, requiring an efficient solution within the time limit.
 
 ## Approach
 
 Iteratively removing leaf nodes (nodes with degree 1) thins the tree structure layer by layer, leaving exactly 1 or 2 nodes at the end that become the tree's center. Selecting these center nodes as roots minimizes the maximum tree height, yielding the minimum height tree solution. Implementing the simultaneous removal of all current leaf nodes via a queue enables efficient, BFS-like traversal.
 <StatGrid><Stat value="O(N)" label="Time Complexity" detail="Single pass over vertices and edges"></Stat><Stat value="O(N)" label="Space Complexity" detail="Adjacency list and queue"></Stat></StatGrid>
 
-> **Hint 1:** Instead of trying every node as a root, approach the problem by finding the center of the tree structure.
-> **Hint 2:** Removing leaf nodes (degree 1) thins the tree by one layer. Implement an iterative process that removes all leaves simultaneously.
-> **Solution Steps:** 1. Initialize the adjacency list and degree array. 2. Insert nodes with a degree of 1 into the queue. 3. Remove all nodes from the queue and decrement the degree of their neighbors. 4. Repeat the process until the number of remaining nodes is 2 or less. 5. Return the nodes remaining in the queue.
+### Implementation steps
+1. Initialize the adjacency list and degree array
+2. Insert nodes with a degree of 1 into the queue
+3. Remove all nodes from the queue and decrement the degree of their neighbors
+4. Repeat the process until the number of remaining nodes is 2 or less
+5. Return the nodes remaining in the queue
 
 ## Solution
 
@@ -64,11 +71,17 @@ class Solution:
 
 ## Alternative Approaches
 
-This method assumes every node as a root and calculates depth using DFS or BFS. By traversing the tree for each node to measure the longest path to a leaf, the minimum height can be found. The implementation is relatively intuitive, but requires `O(N)` traversal per node when there are `N` vertices, increasing the overall time complexity to `O(N^2)`. Given the constraint allows `N` up to 20,000, this approach may cause a time limit exceeded error. However, it remains a viable alternative for understanding basic algorithm behavior or handling limited input sizes.
+This method assumes every node as a root and calculates depth using DFS or BFS. By traversing the tree for each node to measure the longest path to a leaf, the minimum height can be found.
+
+The implementation is relatively intuitive, but requires `O(N)` traversal per node when there are `N` vertices, increasing the overall time complexity to `O(N^2)`. Given the constraint allows `N` up to 20,000, this approach may cause a time limit exceeded error.
+
+However, it remains a viable alternative for understanding basic algorithm behavior or handling limited input sizes.
 
 ## Additional Notes
 
-Due to mathematical properties of trees, there will always be exactly 1 or 2 center nodes. These correspond to the midpoint of the tree's diameter, which is why the leaf-removal technique is designed to systematically locate them. Since the input is guaranteed to be a tree, it is safe to omit cycle detection or connectivity verification code. During implementation, ensure the queue initialization condition and the remaining node counter decrement logic align precisely to prevent infinite loops.
+Due to mathematical properties of trees, there will always be exactly 1 or 2 center nodes. These correspond to the midpoint of the tree's diameter, which is why the leaf-removal technique is designed to systematically locate them.
+
+Since the input is guaranteed to be a tree, it is safe to omit cycle detection or connectivity verification code. During implementation, ensure the queue initialization condition and the remaining node counter decrement logic align precisely to prevent infinite loops.
 
 ## Sources
 
