@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] PyTorch Data and Model Weight Type Mismatch Error"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "This guide resolves the runtime error caused by a type mismatch between float64 input data and the default float32 model weights in PyTorch."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When constructing a dataset by converting CSV files or NumPy arrays into `torch.Tensor`, the resulting tensor's data type is automatically set to `torch.float64`. Passing this data to a neural network model containing an `nn.Linear` layer triggers a runtime error.
