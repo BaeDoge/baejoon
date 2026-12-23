@@ -1,0 +1,97 @@
+---
+title: "[코딩테스트] 예측 승자 - 최소최대 알고리즘"
+publishedAt: "2026-10-22"
+summary: "두 플레이어가 배열 양끝에서 숫자를 선택하는 게임에서 선공이 이길 수 있는지 판단하는 문제입니다."
+tag: "Algorithm"
+---
+
+{/* ALGORITHM_TESTS { "solutions": [ { "section": "풀이", "block_index": 0, "entrypoint": "Solution.predictTheWinner", "cases": [ { "args": [[1,5,2]], "expected": false, "comparison": "exact", "source_example": true }, { "args": [[1,5,233,7]], "expected": true, "comparison": "exact", "source_example": true }, { "args": [[0]], "expected": true, "comparison": "exact" }, { "args": [[1,5]], "expected": true, "comparison": "exact" }, { "args": [[3,9,6,2]], "expected": true, "comparison": "exact" } ] }, { "section": "다른 풀이 방법", "block_index": 0, "entrypoint": "Solution.predictTheWinner", "cases": [ { "args": [[1,5,2]], "expected": false, "comparison": "exact", "source_example": true }, { "args": [[1,5,233,7]], "expected": true, "comparison": "exact", "source_example": true }, { "args": [[0]], "expected": true, "comparison": "exact" }, { "args": [[1,5]], "expected": true, "comparison": "exact" }, { "args": [[3,9,6,2]], "expected": true, "comparison": "exact" } ] } ] } */}
+
+## 문제
+
+정수 배열 `nums`가 주어집니다. 두 플레이어는 배열의 양끝(`nums[0]` 또는 `nums[nums.length - 1]`)에 있는 숫자 중 하나를 선택하여 점수에 추가하고, 해당 숫자는 배열에서 제거됩니다. Player 1이 먼저 시작하며, 두 플레이어 모두 최적으로 행동할 때 Player 1의 최종 점수가 Player 2의 점수보다 크거나 같으면 `true`, 그렇지 않으면 `false`를 반환합니다. 동점은 Player 1의 승리로 간주합니다. 배열의 길이는 최대 20이며, 각 숫자는 0 이상 10^7 이하입니다.
+
+
+## 접근 방법
+
+이 문제는 제로섬 게임의 성질을 가지며, 두 플레이어의 점수 차이를 최대화하는 관점에서 접근할 수 있습니다. 현재 차례인 플레이어가 왼쪽 끝 또는 오른쪽 끝 숫자를 선택하면, 상대방은 남은 구간에서 자신의 점수 차이를 극대화하도록 선택하게 됩니다. 따라서 `dp[left][right]`를 `nums[left]`부터 `nums[right]`까지의 부분 배열에서 현재 차례인 플레이어가 얻을 수 있는 최대 점수 차이로 정의할 수 있습니다. 현재 플레이어의 선택지에 따라 상대방의 최적 반응이 결정되므로, 두 선택지 중 최대값을 취하는 점화식으로 구간을 확장하여 채워나갈 수 있습니다.
+
+> **힌트 1:** 두 플레이어의 점수 차이를 기준으로 접근하면, 상대방의 선택을 고려하는 최소최대 구조를 자연스럽게 구현할 수 있습니다.
+> **힌트 2:** 구간의 길이를 1부터 n까지 증가시키며 2차원 DP 테이블을 채우는 방식이 중복 계산을 제거하는 데 효율적입니다.
+> **풀이 순서:** 구간 길이가 1인 경우를 초기화합니다. 구간 길이를 2부터 n까지 증가시키며 왼쪽과 오른쪽 끝 숫자를 선택하는 두 가지 경우를 비교합니다. 상대방의 최대 이득을 빼고 현재 선택의 이득을 더하여 DP 테이블을 업데이트합니다. 전체 구간의 값이 0 이상인지 확인합니다.
+
+
+## 풀이
+
+2차원 DP 테이블을 활용하여 구간을 확장하는 방식으로 구현합니다. 길이가 1인 구간부터 시작해 점화식을 따라 테이블을 채우면, 중복 재귀 호출 없이 최적의 점수 차이를 계산할 수 있습니다. 최종적으로 전체 배열에 해당하는 `dp[0][n - 1]` 값이 0 이상이면 선공이 승리할 수 있습니다.
+
+```python
+from typing import List
+
+class Solution:
+    def predictTheWinner(self, nums: List[int]) -> bool:
+        n = len(nums)
+        # dp[i][j]는 nums[i]~nums[j] 구간에서 현재 차례인 플레이어가 얻을 수 있는 최대 점수 차이
+        dp = [[0] * n for _ in range(n)]
+        
+        # 길이가 1인 경우
+        for i in range(n):
+            dp[i][i] = nums[i]
+            
+        # 길이가 2 이상인 경우
+        for length in range(2, n + 1):
+            for left in range(n - length + 1):
+                right = left + length - 1
+                # 현재 플레이어가 nums[left]를 선택하면, 상대방은 nums[left+1]~nums[right] 구간에서 최대 차이를 얻음
+                pick_left = nums[left] - dp[left + 1][right]
+                # 현재 플레이어가 nums[right]를 선택하면, 상대방은 nums[left]~nums[right-1] 구간에서 최대 차이를 얻음
+                pick_right = nums[right] - dp[left][right - 1]
+                
+                dp[left][right] = max(pick_left, pick_right)
+                
+        # 전체 구간에서 Player 1(선공)의 점수 차이 >= 0 이면 승리
+        return dp[0][n - 1] >= 0
+```
+
+시간 복잡도: O(N^2) (상태 공간의 크기가 N^2이며 각 상태당 상수 시간 연산 수행)
+공간 복잡도: O(N^2) (DP 테이블의 크기)
+
+
+## 다른 풀이 방법
+
+재귀를 메모이제이션 없이 순수하게 구현하는 방법이 있습니다. 이 경우 매 단계마다 두 가지 선택지 중 최대값을 취하며 하위 문제를 호출하지만, 중복 계산이 발생하여 시간 복잡도가 O(2^N)으로 매우 비효율적입니다. 제약 조건에서 배열 길이가 최대 20이므로 실행 시간 내에 가능할 수 있으나, 일반적인 입력 크기에서는 DP 접근이 필수적입니다. 또한, 공간 복잡도를 O(N)으로 줄이기 위해 1차원 DP 배열을 활용할 수 있습니다. `dp[left]`에 현재 구간의 최대 차이를 저장하며 `right`를 증가시킬 때 이전 값을 활용하면 추가 공간을 절약할 수 있습니다.
+
+```python
+from typing import List
+
+class Solution:
+    def predictTheWinner(self, nums: List[int]) -> bool:
+        n = len(nums)
+        # dp[i]는 현재 구간에서 시작 인덱스 i를 기준으로 최대 점수 차이를 저장
+        dp = list(nums)
+        
+        for length in range(2, n + 1):
+            for left in range(n - length + 1):
+                right = left + length - 1
+                # 왼쪽 선택: 현재 숫자 - 다음 구간의 최대 차이 (dp[left+1]은 이미 이전 length-1 단계에서 계산됨)
+                pick_left = nums[left] - dp[left + 1]
+                # 오른쪽 선택: 현재 숫자 - 이전 구간의 최대 차이 (dp[left]는 이미 이전 length-1 단계에서 계산됨)
+                pick_right = nums[right] - dp[left]
+                
+                dp[left] = max(pick_left, pick_right)
+                
+        return dp[0] >= 0
+```
+
+시간 복잡도: O(N^2) (구간 길이와 시작 인덱스를 순회하는 이중 반복문 수행)
+공간 복잡도: O(N) (1차원 DP 배열만 사용)
+
+
+## 추가 참고사항
+
+이 문제는 게임 이론의 기본인 최소최대 알고리즘을 구현하는 전형적인 예시입니다. 상대방이 나의 선택에 대해 가장 불리한 선택을 할 것이라고 가정하고 내 선택을 결정해야 한다는 조건이 핵심입니다. 점수 자체를 비교하는 대신 점수 차이를 다루면 논리가 단순해지며, 동점도 선공의 승리로 처리할 수 있습니다. 제약 조건이 작아 다양한 접근이 가능하지만, 확장성을 고려하면 2차원 DP 구조를 습득하는 것이 중요합니다.
+
+
+## 출처
+
+- LeetCode: [LeetCode 486 - Predict the Winner](https://leetcode.com/problems/predict-the-winner/)

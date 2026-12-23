@@ -1,0 +1,90 @@
+---
+title: "[Coding Test] Predict the Winner - Minimax Algorithm"
+publishedAt: "2026-12-23"
+summary: "Determine whether the first player can win a game where two players pick numbers from either end of an array."
+tag: "Algorithm"
+---
+
+## Problem
+
+Given an integer array `nums`, two players take turns picking a number from either end of the array (`nums[0]` or `nums[nums.length - 1]`) and add it to their score. The chosen number is then removed from the array. Player 1 goes first. Assuming both players play optimally, return `true` if Player 1's final score is greater than or equal to Player 2's score, otherwise return `false`. A tie is considered a win for Player 1. The array length is at most 20, and each number is between 0 and 10^7 inclusive.
+
+## Approach
+
+This problem exhibits zero-sum game properties and can be approached by maximizing the score difference between the two players. When the current player picks a number from either end, the opponent will choose optimally to maximize their own score difference from the remaining range. Thus, we can define `dp[left][right]` as the maximum score difference the current player can achieve from the subarray `nums[left]` to `nums[right]`. Since the opponent's optimal response depends on the current player's choice, we can fill the DP table by expanding ranges using a recurrence relation that takes the maximum of the two options.
+
+> **Hint 1:** Approaching the problem based on the score difference naturally implements a minimax structure that accounts for the opponent's choices.
+> **Hint 2:** Filling the 2D DP table by increasing the range length from 1 to n efficiently eliminates redundant calculations.
+> **Solution Steps:** Initialize cases where the range length is 1. Increase the range length from 2 to n, comparing the two options of picking the left or right end number. Update the DP table by adding the current pick's value and subtracting the opponent's maximum gain. Check if the value for the full range is greater than or equal to 0.
+
+## Solution
+
+Implement this by expanding ranges using a 2D DP table. Starting with ranges of length 1 and filling the table according to the recurrence relation allows calculating the optimal score difference without redundant recursive calls. If the final value `dp[0][n - 1]` corresponding to the full array is greater than or equal to 0, the first player can win.
+
+```python
+from typing import List
+
+class Solution:
+    def predictTheWinner(self, nums: List[int]) -> bool:
+        n = len(nums)
+        # dp[i][j]는 nums[i]~nums[j] 구간에서 현재 차례인 플레이어가 얻을 수 있는 최대 점수 차이
+        dp = [[0] * n for _ in range(n)]
+        
+        # 길이가 1인 경우
+        for i in range(n):
+            dp[i][i] = nums[i]
+            
+        # 길이가 2 이상인 경우
+        for length in range(2, n + 1):
+            for left in range(n - length + 1):
+                right = left + length - 1
+                # 현재 플레이어가 nums[left]를 선택하면, 상대방은 nums[left+1]~nums[right] 구간에서 최대 차이를 얻음
+                pick_left = nums[left] - dp[left + 1][right]
+                # 현재 플레이어가 nums[right]를 선택하면, 상대방은 nums[left]~nums[right-1] 구간에서 최대 차이를 얻음
+                pick_right = nums[right] - dp[left][right - 1]
+                
+                dp[left][right] = max(pick_left, pick_right)
+                
+        # 전체 구간에서 Player 1(선공)의 점수 차이 >= 0 이면 승리
+        return dp[0][n - 1] >= 0
+```
+
+Time complexity: O(N^2) (State space size is N^2 with constant-time operations per state)
+Space complexity: O(N^2) (Size of the DP table)
+
+## Alternative Approaches
+
+A purely recursive implementation without memoization is possible. In this case, each step calls subproblems while taking the maximum of two options, but redundant calculations occur, making the time complexity O(2^N) highly inefficient. Given the constraint that the array length is at most 20, it might pass within the time limit, but a DP approach is essential for general input sizes. Additionally, you can reduce space complexity to O(N) by using a 1D DP array. By storing the maximum difference for the current range in `dp[left]` and reusing previous values as `right` increases, you can save additional space.
+
+```python
+from typing import List
+
+class Solution:
+    def predictTheWinner(self, nums: List[int]) -> bool:
+        n = len(nums)
+        # dp[i]는 현재 구간에서 시작 인덱스 i를 기준으로 최대 점수 차이를 저장
+        dp = list(nums)
+        
+        for length in range(2, n + 1):
+            for left in range(n - length + 1):
+                right = left + length - 1
+                # 왼쪽 선택: 현재 숫자 - 다음 구간의 최대 차이 (dp[left+1]은 이미 이전 length-1 단계에서 계산됨)
+                pick_left = nums[left] - dp[left + 1]
+                # 오른쪽 선택: 현재 숫자 - 이전 구간의 최대 차이 (dp[left]는 이미 이전 length-1 단계에서 계산됨)
+                pick_right = nums[right] - dp[left]
+                
+                dp[left] = max(pick_left, pick_right)
+                
+        return dp[0] >= 0
+```
+
+Time complexity: O(N^2) (Nested loops iterating over range length and starting index)
+Space complexity: O(N) (Only a 1D DP array is used)
+
+## Additional Notes
+
+This problem is a classic example of implementing the minimax algorithm, a fundamental concept in game theory. The core condition is that you must decide your move assuming the opponent will make the most disadvantageous choice for you. Handling score differences instead of comparing absolute scores simplifies the logic and allows ties to be treated as wins for the first player. While the small constraints allow various approaches, learning the 2D DP structure is important for scalability.
+
+## Sources
+
+- LeetCode: [LeetCode 486 - Predict the Winner](https://leetcode.com/problems/predict-the-winner/)
