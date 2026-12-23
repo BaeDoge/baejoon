@@ -1,13 +1,15 @@
 ---
 title: "[Coding Test] Find All Possible Recipes"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "This guide explains an algorithm that models dependency relationships as a graph using given ingredients and initial supplies to find all creatable recipes via topological sorting."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-The input provides `n` recipe names, a list of required ingredients for each recipe, and a list of initially available ingredients. A recipe can be created if you possess all its ingredients or can obtain them by making other recipes. You must return the names of all creatable recipes in any order. Recipes can serve as ingredients for each other, and circular dependencies may exist.
+The input provides `n` recipe names, a list of required ingredients for each recipe, and a list of initially available ingredients. A recipe can be created if you possess all its ingredients or can obtain them by making other recipes.
+
+You must return the names of all creatable recipes in any order. Recipes can serve as ingredients for each other, and circular dependencies may exist.
 
 The input structure is as follows: `recipes` is an array of recipe names, `ingredients` is an array of ingredient lists for each recipe, and `supplies` is a list of initially available materials that can be held infinitely. According to the constraints, the number of recipes is at most 100, and each string length is at most 10. All values are unique and non-duplicated.
 
@@ -17,7 +19,9 @@ The input structure is as follows: `recipes` is an array of recipe names, `ingre
 
 The problem can be solved efficiently by interpreting it from a **topological sort** perspective. By treating each ingredient and recipe as a node and constructing a graph with directed edges pointing from ingredients to recipes, we model the dependencies. Initial supplies are already acquired, so they act as starting nodes with an in-degree of `0`.
 
-Each recipe has an in-degree equal to the number of ingredients it depends on. After inserting the initial supplies into a queue, perform **BFS**. When an ingredient is dequeued, decrement the in-degree of all recipes that depend on it by `1`. If the in-degree reaches `0`, it means all required ingredients are secured, so the recipe is added to the creatable results list and enqueued to propagate dependencies.
+Each recipe has an in-degree equal to the number of ingredients it depends on. After inserting the initial supplies into a queue, perform **BFS**.
+
+When an ingredient is dequeued, decrement the in-degree of all recipes that depend on it by `1`. If the in-degree reaches `0`, it means all required ingredients are secured, so the recipe is added to the creatable results list and enqueued to propagate dependencies.
 
 This approach naturally handles **circular dependencies**. Recipes in a cycle cannot have their in-degree reduced to `0`, so they are excluded from the result if they cannot be resolved with initial supplies. Since each ingredient and recipe is traversed exactly once, linear time complexity is maintained.
 
@@ -36,26 +40,26 @@ class Solution:
         recipe_set = set(recipes)
         graph = defaultdict(list)
         in_degree = defaultdict(int)
-        
+
         for i, recipe in enumerate(recipes):
             in_degree[recipe] = len(ingredients[i])
             for ingredient in ingredients[i]:
                 graph[ingredient].append(recipe)
-                
+
         queue = deque(supplies)
         created_recipes = []
-        
+
         while queue:
             current = queue.popleft()
-            
+
             if current in recipe_set:
                 created_recipes.append(current)
-                
+
             for neighbor in graph[current]:
                 in_degree[neighbor] -= 1
                 if in_degree[neighbor] == 0:
                     queue.append(neighbor)
-                    
+
         return created_recipes
 ```
 
