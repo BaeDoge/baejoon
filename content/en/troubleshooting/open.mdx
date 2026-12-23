@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] open() File Read Encoding Mismatch Error"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Explains how to resolve a UnicodeDecodeError caused by a mismatch between the default and actual file encodings when reading a file."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 The program stops due to an encoding mapping failure when reading a text file with the `open()` function.
@@ -20,7 +20,9 @@ This occurs on Windows when the default encoding for `open()` is set to the syst
 
 ## Cause
 
-On Windows, `open()` uses a charmap codec based on the OS locale by default. If a file is saved in UTF-8 or another encoding but the `encoding` parameter is not specified, a byte mapping failure occurs. Starting with Python 3.15, PEP 686 changes the default encoding to UTF-8, which can cause similar errors when reading cp949 files. Even with the same code and file, differing default encoding settings in the execution environment can trigger decoding failures.
+On Windows, `open()` uses a charmap codec based on the OS locale by default. If a file is saved in UTF-8 or another encoding but the `encoding` parameter is not specified, a byte mapping failure occurs.
+
+Starting with Python 3.15, PEP 686 changes the default encoding to UTF-8, which can cause similar errors when reading cp949 files. Even with the same code and file, differing default encoding settings in the execution environment can trigger decoding failures.
 
 ## Solution
 
