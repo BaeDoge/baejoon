@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] RuntimeError Occurs When Modifying Keys During Dictionary Iteration"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "This note explains the cause of the RuntimeError that occurs when deleting keys during dictionary iteration and outlines safe modification methods."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Iterating over a list and removing elements with `pop()` executes sequentially without exceptions. However, deleting keys with `pop()` or `del` during dictionary iteration raises a `RuntimeError: dictionary changed size during iteration` exception.
@@ -18,7 +18,9 @@ The code above triggers a runtime error immediately after printing `0`.
 
 ## Cause
 
-Lists are ordered data structures, so modifying them during iteration yields predictable and consistent results. Dictionaries, on the other hand, use a hash-based internal structure, and their iteration order depends on the implementation. Python is designed to have the dictionary `keys()` method return a view object, `dict_keys`, that reflects changes immediately. This acts as a safety mechanism to prevent unpredictable behavior caused by unordered iteration and hash table reorganization.
+Lists are ordered data structures, so modifying them during iteration yields predictable and consistent results. Dictionaries, on the other hand, use a hash-based internal structure, and their iteration order depends on the implementation.
+
+Python is designed to have the dictionary `keys()` method return a view object, `dict_keys`, that reflects changes immediately. This acts as a safety mechanism to prevent unpredictable behavior caused by unordered iteration and hash table reorganization.
 
 ## Solution
 
