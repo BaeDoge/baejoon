@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] PyTorch 데이터와 모델 가중치 타입 불일치 오류"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "PyTorch에서 입력 데이터의 float64 타입과 모델의 기본 float32 타입이 충돌할 때 발생하는 런타임 오류를 해결하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 CSV 파일이나 NumPy 배열을 `torch.Tensor`로 변환하여 데이터셋을 구성할 때, 생성된 텐서의 데이터 타입이 `torch.float64`로 자동 설정됩니다. 이 데이터를 `nn.Linear` 레이어가 포함된 신경망 모델에 전달하면 실행 중 오류가 발생합니다.
