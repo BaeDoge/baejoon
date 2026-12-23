@@ -12,7 +12,6 @@ errorTypes:
 summary: "TensorFlow 2.0 환경에서 `tf.Session()` 호출 시 발생하는 `AttributeError`의 원인과 호환성 해결 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 TensorFlow 2.0 이상 환경에서 기본 모듈을 임포트한 후 `tf.Session()`을 호출하면 실행이 중단됩니다.
@@ -27,7 +26,9 @@ AttributeError: module 'tensorflow' has no attribute 'Session'
 
 ## 원인
 
-TensorFlow 2.x는 기본 실행 방식을 **이글 실행(Eager Execution)**으로 변경했습니다. 따라서 TensorFlow 1.x 코드에서 사용하던 최상위 `tf.Session()` 호출은 기본 `tensorflow` 모듈에서 제공되지 않아 `AttributeError`가 발생합니다. 다만 세션 기반 호환 API가 모두 사라진 것은 아닙니다. 마이그레이션 과정에서는 `tf.compat.v1.Session()`과 `tf.compat.v1.disable_v2_behavior()`를 사용할 수 있습니다.
+TensorFlow 2.x는 기본 실행 방식을 **이글 실행(Eager Execution)**으로 변경했습니다. 따라서 TensorFlow 1.x 코드에서 사용하던 최상위 `tf.Session()` 호출은 기본 `tensorflow` 모듈에서 제공되지 않아 `AttributeError`가 발생합니다.
+
+다만 세션 기반 호환 API가 모두 사라진 것은 아닙니다. 마이그레이션 과정에서는 `tf.compat.v1.Session()`과 `tf.compat.v1.disable_v2_behavior()`를 사용할 수 있습니다.
 <Callout type="warning" title="주요 변경 사항">TensorFlow 2.0부터는 tf.Session() 대신 이글 실행 모드가 기본이며, 명시적 세션 관리가 필요하지 않습니다.</Callout>
 
 ## 해결 방법
