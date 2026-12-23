@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] brew python3 설치 후 SSL 인증서 검증 실패"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "Homebrew로 설치한 Python에서 HTTPS 요청 시 발생하는 SSL 인증서 검증 오류를 수동 스크립트로 해결하는 절차입니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Homebrew로 Python을 설치한 후 `six.moves.urllib.request.urlretrieve` 등의 HTTPS 요청 함수를 실행하면 인증서 검증 오류가 발생합니다. 이때 터미널에는 다음과 같은 예외 메시지가 출력됩니다.
