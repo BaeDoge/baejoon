@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] pytest 피스처 인자 누락 오류"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "unittest.TestCase 기반 테스트에서 pytest 피스처 인자가 주입되지 않는 원인과 두 가지 안전한 해결 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 `unittest.TestCase`를 상속한 테스트 메서드에 `@pytest.fixture`의 반환값을 인자로 받도록 작성하면, pytest 실행 중 인자 누락 오류가 발생할 수 있습니다.
