@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Choosing Terraform EBS Volume Attachment Methods"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "This document outlines the practical differences and selection criteria between the two methods for attaching EBS volumes to EC2 instances in Terraform."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When configuring AWS EC2 instances with Terraform, it is observed that the `ebs_block_device` parameter and the combination of `aws_ebs_volume` resources produce identical results. From an infrastructure management perspective, failing to clearly distinguish the subtle differences or precautions for each method makes it difficult to choose the appropriate configuration.
@@ -13,7 +13,7 @@ When configuring AWS EC2 instances with Terraform, it is observed that the `ebs_
 resource "aws_instance" "example" {
   ami           = "ami-12345678"
   instance_type = "t2.micro"
-  
+
   ebs_block_device {
     device_name = "/dev/sda1"
     volume_size = 20
@@ -44,7 +44,7 @@ Use `ebs_block_device` when the instance and volume lifecycles must remain synch
 resource "aws_instance" "primary" {
   ami           = "ami-12345678"
   instance_type = "t2.micro"
-  
+
   ebs_block_device {
     device_name = "/dev/sda1"
     volume_size = 20
