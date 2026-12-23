@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Handling an Unchecked Django Form Checkbox"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "Handle a missing checkbox key in request.POST safely and convert the submitted value into a boolean."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Accessing `request.POST['is_private']` directly can raise `MultiValueDictKeyError` when the checkbox is unchecked. An unchecked HTML checkbox is omitted from the request body rather than being submitted with a `False` value.
