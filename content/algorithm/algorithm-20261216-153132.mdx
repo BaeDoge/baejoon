@@ -1,6 +1,7 @@
 ---
 title: "[코딩테스트] 가능한 레시피 모두 찾기"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "주어진 재료와 초기 공급물을 바탕으로 의존성 관계를 그래프로 모델링하여 위상 정렬 방식으로 생성 가능한 레시피를 찾는 알고리즘을 설명합니다."
 tag: "Algorithm"
 ---
@@ -124,7 +125,6 @@ tag: "Algorithm"
 }
 */}
 
-
 ## 문제
 
 주어진 `n`개의 레시피 이름과 각 레시피에 필요한 재료 목록, 그리고 초기에 보유한 재료 목록이 입력으로 제공됩니다. 모든 재료를 보유하거나 다른 레시피를 만들어서 확보할 경우 해당 레시피를 생성할 수 있습니다. 생성 가능한 모든 레시피의 이름을 순서 상관없이 반환해야 합니다. 레시피가 서로의 재료가 될 수 있으며, 순환 의존 관계도 존재할 수 있습니다.
@@ -156,26 +156,26 @@ class Solution:
         recipe_set = set(recipes)
         graph = defaultdict(list)
         in_degree = defaultdict(int)
-        
+
         for i, recipe in enumerate(recipes):
             in_degree[recipe] = len(ingredients[i])
             for ingredient in ingredients[i]:
                 graph[ingredient].append(recipe)
-                
+
         queue = deque(supplies)
         created_recipes = []
-        
+
         while queue:
             current = queue.popleft()
-            
+
             if current in recipe_set:
                 created_recipes.append(current)
-                
+
             for neighbor in graph[current]:
                 in_degree[neighbor] -= 1
                 if in_degree[neighbor] == 0:
                     queue.append(neighbor)
-                    
+
         return created_recipes
 ```
 
