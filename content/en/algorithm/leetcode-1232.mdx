@@ -1,17 +1,21 @@
 ---
 title: "[Coding Test] LeetCode 1232 Check If It Is a Straight Line"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "This note outlines an algorithm and mathematical verification method to determine if all points in a coordinate array lie on a single straight line."
 tag: "Algorithm"
 ---
-
 ## Problem
 
 The `coordinates` array represents points on an `XY` plane. You must implement a function that checks whether all points in the array lie on a single straight line. The input array length is at least 2, and coordinates range from `-10^4` to `10^4`. There are no duplicate points, and each point is provided in `[x, y]` format.
 
 ## Approach
 
-For three points to be collinear, the slopes of the two line segments connecting them must be identical. That is, `(y2 - y1) / (x2 - x1)` must equal `(y3 - y2) / (x3 - x2)`. Since division by zero occurs with vertical lines, we convert this to a multiplication-based verification. Using the formula `(y2 - y1) * (x3 - x2) = (y3 - y2) * (x2 - x1)` allows us to **consistently handle both vertical and horizontal lines without distinction**. By iterating through the array and verifying that every set of three adjacent points satisfies this equation, we can determine if all points form a straight line.
+For three points to be collinear, the slopes of the two line segments connecting them must be identical. That is, `(y2 - y1) / (x2 - x1)` must equal `(y3 - y2) / (x3 - x2)`.
+
+Since division by zero occurs with vertical lines, we convert this to a multiplication-based verification. Using the formula `(y2 - y1) * (x3 - x2) = (y3 - y2) * (x2 - x1)` allows us to **consistently handle both vertical and horizontal lines without distinction**.
+
+By iterating through the array and verifying that every set of three adjacent points satisfies this equation, we can determine if all points form a straight line.
 
 <StatGrid>
 <Stat value="O(N)" label="Time Complexity" detail="Single pass through the array"></Stat>
@@ -31,15 +35,15 @@ class Solution:
     def checkStraightLine(self, coordinates: list[list[int]]) -> bool:
         x0, y0 = coordinates[0]
         x1, y1 = coordinates[1]
-        
+
         dx = x1 - x0
         dy = y1 - y0
-        
+
         for i in range(2, len(coordinates)):
             x, y = coordinates[i]
             if (y - y1) * dx != dy * (x - x1):
                 return False
-                
+
         return True
 ```
 
