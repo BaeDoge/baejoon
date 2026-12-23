@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] 도커 Nginx 정적 파일 누락 및 로드 실패"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "멀티스테이지 빌드 환경에서 Vue.js 정적 자원이 Nginx 기본 경로에 매핑되지 않아 발생하는 로드 실패와 해결 절차입니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Vue.js 애플리케이션을 도커로 빌드하여 Nginx 컨테이너에서 실행할 때 브라우저에 빈 페이지가 표시됩니다. Nginx 오류 로그를 확인하면 `/usr/share/nginx/html/vue-ims/js/chunk-vendors...js` 파일이 없다는 메시지가 출력됩니다. 컨테이너 내부의 `/usr/share/nginx` 디렉토리를 직접 탐색해도 빌드된 정적 파일이 보이지 않으며, `COPY` 명령어가 적용되지 않은 것으로 오인할 수 있습니다.
