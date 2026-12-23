@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] PyTorch Loss Function Dtype Mismatch Error"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "This document outlines the cause and resolution for a type mismatch error that occurs when passing float-type target labels to classification loss functions."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When calling classification loss functions like `nn.NLLLoss` or `nn.CrossEntropyLoss` in PyTorch, execution halts if the input image tensor processes normally but the target label tensor remains as `float`. This triggers a `RuntimeError: expected scalar type Long but found Float` exception, preventing backpropagation during the model's forward pass and loss calculation steps. The following code is a minimal reproducible example.
