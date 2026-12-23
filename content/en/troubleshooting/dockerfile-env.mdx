@@ -10,7 +10,6 @@ contentLicenseAttribution: "Saurav Pathak (question), Tolis Gerodimos (answer)"
 summary: "Understand RUN, ARG, and ENV scope, and choose the safe way to pass non-secret settings and build secrets."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 A Dockerfile may appear to accept an environment variable when a command such as `RUN export APP_MODE=production` is executed, but that variable is not available to a later `RUN` instruction or to the final container.
