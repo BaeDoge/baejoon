@@ -69,7 +69,11 @@ if __name__ == '__main__':
 
 ## Alternative Solutions
 
-If running the official script is difficult, you can temporarily bypass the certificate path using environment variables. Directly specifying the absolute path to the `certifi` package's CA bundle file in the `SSL_CERT_FILE` or `REQUESTS_CA_BUNDLE` system environment variables allows HTTPS requests to process normally for that session. However, this method does not permanently change the SSL verification settings for the entire system, and you must repeat the configuration when using new Python environments or when other users access the system.
+If running the official script is difficult, you can temporarily bypass the certificate path using environment variables.
+
+Directly specifying the absolute path to the `certifi` package's CA bundle file in the `SSL_CERT_FILE` or `REQUESTS_CA_BUNDLE` system environment variables allows HTTPS requests to process normally for that session.
+
+However, this method does not permanently change the SSL verification settings for the entire system, and you must repeat the configuration when using new Python environments or when other users access the system.
 
 ## Additional Notes
 

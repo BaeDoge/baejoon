@@ -31,8 +31,13 @@ ValueError: The truth value of a DataFrame is ambiguous. Use a.empty, a.bool(), 
 
 ## Cause
 
-Because NumPy and Pandas arrays or DataFrames contain multiple elements, there is no clear rule for converting them to a single truth or falsehood value. The libraries are designed to eliminate ambiguous interpretations such as **whether any element is true, all elements are true, or if it has a length**, and instead require explicit instructions.
-Python's `and` operator forces both operands to be evaluated in a boolean context. This requires judging the truthiness of the entire array, which creates ambiguity and triggers the error. Omitting parentheses in Pandas conditionals causes operator precedence issues, internally evaluating the array in a boolean context and producing the same error.
+Because NumPy and Pandas arrays or DataFrames contain multiple elements, there is no clear rule for converting them to a single truth or falsehood value.
+
+The libraries are designed to eliminate ambiguous interpretations such as **whether any element is true, all elements are true, or if it has a length**, and instead require explicit instructions.
+
+Python's `and` operator forces both operands to be evaluated in a boolean context. This requires judging the truthiness of the entire array, which creates ambiguity and triggers the error.
+
+Omitting parentheses in Pandas conditionals causes operator precedence issues, internally evaluating the array in a boolean context and producing the same error.
 
 ## Solution
 

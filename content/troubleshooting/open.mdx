@@ -41,7 +41,16 @@ text = raw_bytes.decode("utf-8", errors="ignore")
 
 ## 추가 참고사항
 
-파일의 실제 인코딩을 알 수 없다면 `chardet` 라이브러리로 자동 판별한 후 `encoding`에 적용하는 것이 안전합니다. 코드에서 `encoding`을 생략하면 운영체제 로케일과 Python 버전에 따라 동작이 달라지므로 이식성 있는 코드 작성을 위해 항상 명시적으로 인코딩을 지정해야 합니다. Python 환경의 현재 인코딩 설정은 `python -c "import sys,locale; print(sys.flags.utf8_mode, locale.getpreferredencoding(False))"` 명령으로 확인할 수 있습니다.
+파일의 실제 인코딩을 알 수 없다면 `chardet` 같은 감지 도구를 참고할 수 있습니다. 다만 자동 판별은 추정치이므로, 파일을 만든 시스템이나 명세에서 인코딩을 확인하는 편이 가장 정확합니다.
+
+`encoding`을 생략하면 운영체제 로케일과 Python 버전에 따라 기본값이 달라질 수 있습니다. 이식성이 필요한 코드라면 파일 형식에 맞는 인코딩을 명시하세요.
+
+현재 환경의 기본 인코딩은 다음 명령으로 확인할 수 있습니다.
+
+```bash
+python -c "import sys,locale; print(sys.flags.utf8_mode, locale.getpreferredencoding(False))"
+```
+
 
 ## 출처
 

@@ -26,7 +26,11 @@ def sequential_download(urls, dest_dir):
 
 ## Cause
 
-Python's `requests` library releases the GIL during I/O operations like network reads or file writes, enabling thread-based parallel processing. However, `requests_futures` only handles asynchronous request creation and is designed to process `iter_content()` iteration on the returned response objects in the main thread. Consequently, only initial requests are distributed in parallel, while actual data streaming and disk saving are serialized synchronously, creating a bottleneck.
+Python's `requests` library releases the GIL during I/O operations like network reads or file writes, enabling thread-based parallel processing.
+
+However, `requests_futures` only handles asynchronous request creation and is designed to process `iter_content()` iteration on the returned response objects in the main thread.
+
+Consequently, only initial requests are distributed in parallel, while actual data streaming and disk saving are serialized synchronously, creating a bottleneck.
 
 ## Solution
 
@@ -54,11 +58,19 @@ def parallel_download(urls, dest_dir, max_workers=17):
 
 ## Alternative Solutions
 
-If higher throughput is required, consider the `multi-part` request method, which splits a single request into multiple segments for parallel downloading. While this maximizes network bandwidth utilization, it complicates file segment reassembly and error recovery logic, making it unsuitable for general scripts. A dual-thread structure separating request and write threads is also possible, but due to increased implementation complexity, applying the basic thread pool approach is more efficient.
+If higher throughput is required, consider the `multi-part` request method, which splits a single request into multiple segments for parallel downloading.
+
+While this maximizes network bandwidth utilization, it complicates file segment reassembly and error recovery logic, making it unsuitable for general scripts.
+
+A dual-thread structure separating request and write threads is also possible, but due to increased implementation complexity, applying the basic thread pool approach is more efficient.
 
 ## Additional Notes
 
-`iter_content()` uses lazy evaluation, so actual network traffic does not occur until the iterator is consumed. Since `requests_futures` does not support asynchronous processing of these streaming responses, `concurrent.futures` or a combination of `asyncio` and `aiohttp` is more suitable for stream-based downloads. Using `pathlib` when creating file save paths safely handles OS-dependent path separators.
+`iter_content()` uses lazy evaluation, so actual network traffic does not occur until the iterator is consumed.
+
+Since `requests_futures` does not support asynchronous processing of these streaming responses, `concurrent.futures` or a combination of `asyncio` and `aiohttp` is more suitable for stream-based downloads.
+
+Using `pathlib` when creating file save paths safely handles OS-dependent path separators.
 > [!NOTE] Beware of lazy evaluation
 > `iter_content()` uses lazy evaluation, so actual network traffic does not occur until the iterator is consumed.
 
