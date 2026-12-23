@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 3112 Minimum Time to Visit Nodes Before Disappearing"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "This problem asks you to find the minimum time to reach all nodes from a starting node in a weighted graph, considering each node's disappearance time."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -10,24 +11,23 @@ topics:
   - "Heap (Priority Queue)"
   - "Shortest Path"
 ---
-
 ## Problem
 
-An undirected weighted graph with n vertices is given. The edges array represents the endpoints and travel time of each edge, while the disappear array records the time each node vanishes from the graph. The starting point is node 0, and you must find the minimum time to reach a specific node i. However, if the arrival time is equal to or later than the node's disappearance time, it cannot be visited, and -1 should be returned in that case. Unreachable nodes also return -1. The number of vertices is at most 50,000, and the number of edges is at most 100,000.
+An undirected weighted graph with n vertices is given. The edges array represents the endpoints and travel time of each edge, while the disappear array records the time each node vanishes from the graph.
+
+The starting point is node 0, and you must find the minimum time to reach a specific node i. However, if the arrival time is equal to or later than the node's disappearance time, it cannot be visited, and -1 should be returned in that case.
+
+Unreachable nodes also return -1. The number of vertices is at most 50,000, and the number of edges is at most 100,000.
 
 ## Approach
 
-Since the graph has positive weights, Dijkstra's algorithm can be applied. Use a priority queue to explore adjacent nodes based on the shortest time calculated so far. Unlike standard Dijkstra, a disappearance time constraint is added, so update a node as reachable only if the expected arrival time after traversing an edge is strictly earlier than its disappearance time. This allows efficiently finding the minimum reachable time for each node.
+Since the graph has positive weights, Dijkstra's algorithm can be applied. Use a priority queue to explore adjacent nodes based on the shortest time calculated so far.
+
+Unlike standard Dijkstra, a disappearance time constraint is added, so update a node as reachable only if the expected arrival time after traversing an edge is strictly earlier than its disappearance time. This allows efficiently finding the minimum reachable time for each node.
 
 ## Solution
 
-### Hint 1
-Recall the standard approach of using a priority queue to find shortest paths in weighted graphs.
-
-### Hint 2
-Add a condition to only push nodes to the queue when the arrival time is faster than the disappearance time, and update the record if a faster time is found.
-
-### Solution Steps
+### Implementation steps
 1. Construct the graph using an adjacency list.
 2. Insert the starting node's time and vertex number into a min-heap.
 3. Extract the minimum time from the heap and explore adjacent nodes.
@@ -73,11 +73,15 @@ The time complexity is O((N + M) log N), and the space complexity is O(N + M), w
 
 ## Alternative Approaches
 
-BFS can be applied instead of Dijkstra's algorithm, but it only works correctly when all edge weights are 1. Since this problem has varied weights, BFS cannot guarantee the shortest time. Therefore, a Dijkstra-based approach that handles positive weights is the only optimal solution. If the disappearance time is infinite for all nodes, it reduces to a standard shortest path problem and behaves identically.
+BFS can be applied instead of Dijkstra's algorithm, but it only works correctly when all edge weights are 1. Since this problem has varied weights, BFS cannot guarantee the shortest time.
+
+Therefore, a Dijkstra-based approach that handles positive weights is the only optimal solution. If the disappearance time is infinite for all nodes, it reduces to a standard shortest path problem and behaves identically.
 
 ## Additional Notes
 
-Since the disappearance time applies based on the arrival time at the node, visiting is impossible if the completion of movement exactly matches the disappearance time. This is clearly visible in examples 1 and 3 of the problem. Additionally, disconnected nodes or nodes unreachable from the starting node are automatically handled as -1. When implementing the algorithm, applying an optimization to immediately skip when the extracted time from the heap is larger than the existing record can reduce unnecessary operations.
+Since the disappearance time applies based on the arrival time at the node, visiting is impossible if the completion of movement exactly matches the disappearance time. This is clearly visible in examples 1 and 3 of the problem.
+
+Additionally, disconnected nodes or nodes unreachable from the starting node are automatically handled as -1. When implementing the algorithm, applying an optimization to immediately skip when the extracted time from the heap is larger than the existing record can reduce unnecessary operations.
 
 ## Sources
 
