@@ -1,10 +1,10 @@
 ---
 title: "[코딩테스트] LeetCode 1254 닫힌 섬의 개수 세기"
 publishedAt: "2026-12-15"
+updatedAt: "2026-12-23"
 summary: "2차원 격자에서 경계와 닿지 않은 육지 연결 요소의 개수를 깊이 우선 탐색으로 구합니다."
 tag: "Algorithm"
 ---
-
 {/* ALGORITHM_TESTS
 {
   "solutions": [
@@ -202,9 +202,9 @@ class Solution:
     def closedIsland(self, grid: List[List[int]]) -> int:
         if not grid:
             return 0
-        
+
         rows, cols = len(grid), len(grid[0])
-        
+
         def dfs(r: int, c: int) -> None:
             stack = [(r, c)]
             while stack:
@@ -218,7 +218,7 @@ class Solution:
             for c in [0, cols - 1]:
                 if grid[r][c] == 0:
                     dfs(r, c)
-                    
+
         for c in range(cols):
             for r in [0, rows - 1]:
                 if grid[r][c] == 0:
