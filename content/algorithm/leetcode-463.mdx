@@ -1,10 +1,10 @@
 ---
 title: "[코딩테스트] LeetCode 463 섬의 둘레 계산"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "이차원 격자에서 육지 셀의 인접 관계를 분석하여 섬의 전체 둘레를 구하는 알고리즘을 설명합니다."
 tag: "Algorithm"
 ---
-
 {/* ALGORITHM_TESTS
 {
   "solutions": [
@@ -192,7 +192,7 @@ def islandPerimeter(grid: List[List[int]]) -> int:
     perimeter = 0
     rows = len(grid)
     cols = len(grid[0])
-    
+
     for i in range(rows):
         for j in range(cols):
             if grid[i][j] == 1:
@@ -201,7 +201,7 @@ def islandPerimeter(grid: List[List[int]]) -> int:
                     perimeter -= 2
                 if j > 0 and grid[i][j - 1] == 1:
                     perimeter -= 2
-                    
+
     return perimeter
 ```
 
@@ -227,13 +227,13 @@ def islandPerimeter_dfs(grid: List[List[int]]) -> int:
     rows = len(grid)
     cols = len(grid[0])
     visited = set()
-    
+
     def dfs(r: int, c: int) -> int:
         if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 0:
             return 1
         if (r, c) in visited:
             return 0
-            
+
         visited.add((r, c))
         perimeter = 0
         perimeter += dfs(r + 1, c)
@@ -241,7 +241,7 @@ def islandPerimeter_dfs(grid: List[List[int]]) -> int:
         perimeter += dfs(r, c + 1)
         perimeter += dfs(r, c - 1)
         return perimeter
-    
+
     for i in range(rows):
         for j in range(cols):
             if grid[i][j] == 1:
