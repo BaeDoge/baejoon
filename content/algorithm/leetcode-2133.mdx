@@ -1,10 +1,10 @@
 ---
 title: "[코딩테스트] LeetCode 2133 행렬 행과 열 숫자 검증"
 publishedAt: "2026-12-15"
+updatedAt: "2026-12-23"
 summary: "N x N 정수 행렬의 모든 행과 열에 1부터 N까지의 숫자가 중복 없이 존재하는지 확인하는 알고리즘을 구현합니다."
 tag: "Algorithm"
 ---
-
 {/* ALGORITHM_TESTS
 {
   "solutions": [
@@ -107,7 +107,11 @@ tag: "Algorithm"
 
 ## 문제
 
-주어진 N x N 정수 행렬이 유효한지 검증하는 문제입니다. 유효한 행렬은 모든 행과 열에 1부터 N까지의 정수가 정확히 하나씩 포함되어야 합니다. 제약 조건에 따라 행렬의 크기 N은 최대 100이며, 각 원소의 값은 이미 1 이상 N 이하로 제한되어 있습니다. 공식 예시에서 입력 `[[1,2,3],[3,1,2],[2,3,1]]`은 모든 행과 열에 1, 2, 3이 중복 없이 포함되어 true를 반환합니다. 반면 `[[1,1,1],[1,2,3],[1,2,3]]`은 첫 번째 행에 중복된 값이 존재하여 false를 반환합니다.
+주어진 N x N 정수 행렬이 유효한지 검증하는 문제입니다. 유효한 행렬은 모든 행과 열에 1부터 N까지의 정수가 정확히 하나씩 포함되어야 합니다.
+
+제약 조건에 따라 행렬의 크기 N은 최대 100이며, 각 원소의 값은 이미 1 이상 N 이하로 제한되어 있습니다. 공식 예시에서 입력 `[[1,2,3],[3,1,2],[2,3,1]]`은 모든 행과 열에 1, 2, 3이 중복 없이 포함되어 true를 반환합니다.
+
+반면 `[[1,1,1],[1,2,3],[1,2,3]]`은 첫 번째 행에 중복된 값이 존재하여 false를 반환합니다.
 
 ## 접근 방법
 
@@ -121,7 +125,7 @@ from typing import List
 class Solution:
     def checkValid(self, matrix: List[List[int]]) -> bool:
         n = len(matrix)
-        
+
         for i in range(n):
             row_set = set()
             col_set = set()
@@ -129,11 +133,11 @@ class Solution:
                 if matrix[i][j] in row_set:
                     return False
                 row_set.add(matrix[i][j])
-                
+
                 if matrix[j][i] in col_set:
                     return False
                 col_set.add(matrix[j][i])
-        
+
         return True
 ```
 <StatGrid>
