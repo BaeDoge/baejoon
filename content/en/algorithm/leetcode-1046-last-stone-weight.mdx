@@ -1,17 +1,27 @@
 ---
 title: "[Coding Test] LeetCode 1046 Last Stone Weight"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Implements the process of colliding the two heaviest stones to find the weight of the remaining stone."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-Given an integer array `stones` where each element represents the weight of a stone, select and collide the two heaviest stones each turn. Let the weights be `x` and `y` (`x <= y`). If the weights are equal, both stones are destroyed. If they differ, only a stone of weight `y - x` remains. Repeat until at most one stone remains or all stones are destroyed. Return the weight of the remaining stone, or `0` if all stones are destroyed. The array length is between `1` and `30`, and each stone's weight is between `1` and `1000`.
+Given an integer array `stones` where each element represents the weight of a stone, select and collide the two heaviest stones each turn. Let the weights be `x` and `y` (`x <= y`).
+
+If the weights are equal, both stones are destroyed. If they differ, only a stone of weight `y - x` remains.
+
+Repeat until at most one stone remains or all stones are destroyed. Return the weight of the remaining stone, or `0` if all stones are destroyed.
+
+The array length is between `1` and `30`, and each stone's weight is between `1` and `1000`.
 
 ## Approach
 
-A priority queue is suitable since the two heaviest stones must be selected each turn. Python's `heapq` module only provides a min-heap, so multiply stone weights by `-1` to simulate a max-heap. Extract the two maximum values, calculate their difference, and push the result back into the heap if it is not `0`. Terminate the loop when one stone remains or the heap is empty, then return the remaining value. Each step performs `O(log N)` insertions and deletions, resulting in an overall time complexity of `O(N log N)`. The space complexity is `O(N)`, proportional to the heap size.
+A priority queue is suitable since the two heaviest stones must be selected each turn. Python's `heapq` module only provides a min-heap, so multiply stone weights by `-1` to simulate a max-heap.
+
+Extract the two maximum values, calculate their difference, and push the result back into the heap if it is not `0`. Terminate the loop when one stone remains or the heap is empty, then return the remaining value.
+
+Each step performs `O(log N)` insertions and deletions, resulting in an overall time complexity of `O(N log N)`. The space complexity is `O(N)`, proportional to the heap size.
 
 ## Solution
 
@@ -36,7 +46,9 @@ The time complexity of the code above is `O(N log N)` due to heap operations in 
 
 ## Alternative Approaches
 
-Instead of a priority queue, you can sort the array each turn to extract the two largest values. Since the array length is very small (`30`), this `O(N^2 log N)` approach runs within practical limits. The implementation is simple, but sorting overhead in each iteration makes it less efficient than the heap-based approach. This method's advantage is that it requires no additional memory structures and processes everything in-place.
+Instead of a priority queue, you can sort the array each turn to extract the two largest values. Since the array length is very small (`30`), this `O(N^2 log N)` approach runs within practical limits.
+
+The implementation is simple, but sorting overhead in each iteration makes it less efficient than the heap-based approach. This method's advantage is that it requires no additional memory structures and processes everything in-place.
 
 ## Additional Notes
 
