@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Resolving hashlib Unicode Encoding Error"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "This guide explains how to resolve the encoding type error that occurs when passing strings from text files directly to a hash object in Python 3."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 In Python 3, calling `hashlib.md5().update(line)` after reading a file in text mode (`"r"`) with `open()` raises a `TypeError`. The following minimal code reproduces the error:
