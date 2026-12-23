@@ -1,0 +1,74 @@
+---
+title: "[코딩테스트] LeetCode 3115 최대 소수 인덱스 거리"
+publishedAt: "2026-12-23"
+summary: "정수 배열에서 소수의 첫 번째와 마지막 등장 인덱스 차이를 계산하는 문제입니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Math"
+  - "Number Theory"
+  - "Primality Test"
+---
+
+## 문제
+
+정수 배열 `nums`가 주어질 때, 배열에 포함된 소수 두 개의 인덱스 사이의 최대 거리를 반환해야 합니다. 거리는 두 인덱스의 절댓값 차이로 정의되며, 소수가 하나만 존재할 경우 거리는 0입니다. 배열의 길이는 최대 30만이며, 각 원소의 값은 100 이하입니다. 입력에는 반드시 하나 이상의 소수가 포함됩니다.
+
+## 접근 방법
+
+원소의 값 범위가 100으로 매우 작으므로, 소수 판별을 상수 시간에 수행할 수 있습니다. 배열을 한 번 순회하면서 소수가 나타나는 첫 번째 인덱스와 마지막 인덱스를 기록하면, 최대 거리는 두 인덱스의 차이로 바로 결정됩니다. 모든 조합을 탐색할 필요 없이 단순한 일방향 순회로 해결할 수 있으며, 추가 공간은 상수 레벨로 유지됩니다.
+
+<StatGrid><Stat value="O(N)" label="시간 복잡도" detail="배열 한 번 순회"></Stat><Stat value="O(1)" label="공간 복잡도" detail="소수 집합 및 인덱스 변수"></Stat></StatGrid>
+
+<details>
+<summary>힌트 1</summary>
+배열의 모든 조합을 탐색할 필요 없이, 소수의 등장 위치만 추적하면 됩니다.
+</details>
+
+<details>
+<summary>힌트 2</summary>
+원소 값이 100 이하이므로 미리 소수 집합을 정의하거나 간단한 판별식을 사용하면 매번 루프를 돌리지 않아도 됩니다.
+</details>
+
+<details>
+<summary>풀이 순서</summary>
+1. 100 이하 소수를 집합으로 준비합니다.
+2. 첫 번째와 마지막 소수 인덱스를 저장할 변수를 초기화합니다.
+3. 배열을 순회하며 소수인지 확인하고 인덱스를 갱신합니다.
+4. 두 인덱스의 차이를 반환합니다.
+</details>
+
+## 풀이
+
+```python
+from typing import List
+
+class Solution:
+    def maximumPrimeDifference(self, nums: List[int]) -> int:
+        primes = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97}
+        first_idx = -1
+        last_idx = -1
+        
+        for i, num in enumerate(nums):
+            if num in primes:
+                if first_idx == -1:
+                    first_idx = i
+                last_idx = i
+                
+        return last_idx - first_idx
+```
+
+시간 복잡도는 배열을 한 번 순회하므로 O(N)이며, 공간 복잡도는 소수 집합과 인덱스 변수를 저장하는 데 그치므로 O(1)입니다.
+
+## 다른 풀이 방법
+
+소수 집합을 하드코딩하는 대신 에라토스테네스의 체를 사용하여 100 이하의 소수를 동적으로 생성할 수 있습니다. 체를 적용하면 소수 판별 로직이 표준화되며, 원소 값 범위가 확장되더라도 동일한 순회 구조로 대응이 가능합니다. 배열 순회 및 인덱스 갱신 과정은 동일하게 유지되므로 시간 복잡도 O(N)과 공간 복잡도 O(1)의 관점에서는 기존 방법과 성능 차이가 미미합니다.
+
+## 추가 참고사항
+
+LeetCode 실행기에서는 `List` 타입을 제공하므로 `typing.List` 모듈을 반드시 import해야 합니다. 원소 값이 100을 넘지 않는다는 제약이 핵심이며, 이를 활용하지 않고 일반적인 소수 판별 알고리즘을 적용하면 불필요한 연산이 증가할 수 있습니다. 인덱스 거리 계산은 항상 `max_idx - min_idx`로 단순화되므로, 중간에 발견된 소수들의 거리를 계속 비교할 필요가 없습니다.
+
+## 출처
+
+- LeetCode: [LeetCode 3115 - Maximum Prime Difference](https://leetcode.com/problems/maximum-prime-difference/)
