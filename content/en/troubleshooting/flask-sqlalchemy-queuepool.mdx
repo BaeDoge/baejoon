@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Flask-SQLAlchemy QueuePool Connection Limit Exceeded Issue"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "This note covers the database connection pool deadlock caused by missing commits after read queries in Flask-SQLAlchemy, along with diagnostic and resolution procedures."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When an application integrating Flask and Flask-SQLAlchemy processes multiple requests sequentially, database connection errors occur. The application code relies on the framework's automatic session management and does not call explicit transaction termination.
@@ -54,7 +54,9 @@ QueuePool limit 오류가 발생하지 않으며, 요청 완료 후 데이터베
 
 ## Alternative Solutions
 
-Explicitly calling `db.session.close()` to terminate the session may conflict with Flask-SQLAlchemy's automatic session management logic. If this method is applied, the framework's automatic commit or rollback at the end of a request will be blocked, preventing data changes from being saved. Therefore, if manual session management is chosen, you must track transaction states directly and place explicit commit or rollback statements at every branch point. Generally, it is more stable to maintain Flask-SQLAlchemy's default auto-cleanup feature and only fix the missing commit.
+Explicitly calling `db.session.close()` to terminate the session may conflict with Flask-SQLAlchemy's automatic session management logic. If this method is applied, the framework's automatic commit or rollback at the end of a request will be blocked, preventing data changes from being saved.
+
+Therefore, if manual session management is chosen, you must track transaction states directly and place explicit commit or rollback statements at every branch point. Generally, it is more stable to maintain Flask-SQLAlchemy's default auto-cleanup feature and only fix the missing commit.
 
 ## Additional Notes
 
