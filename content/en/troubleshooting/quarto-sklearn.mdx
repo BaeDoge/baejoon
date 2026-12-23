@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Parallel Processing Conflict in sklearn Learning Curve During Quarto Rendering"
 publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
 summary: "This document outlines the worker process termination issue triggered by scikit-learn's `learning_curve` with `n_jobs=-1` in Quarto, along with an alternative execution structure."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When applying the `jupyter: python3` option during Quarto document rendering, specifying `n_jobs=-1` in the `sklearn.model_selection.learning_curve` function triggers a `TerminatedWorkerError` exception. Code that runs normally in standard Jupyter notebooks conflicts in the Quarto environment, and the error message explains that the operating system may have forcibly terminated the process due to a segmentation fault or excessive memory usage.
