@@ -1,0 +1,75 @@
+---
+title: "[트러블슈팅] 내장 list 클래스 가림으로 인한 TypeError 해결"
+publishedAt: "2026-10-23"
+summary: "내장 list 클래스를 변수명으로 덮어썼을 때 발생하는 호출 불가 오류의 원인과 해결 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+문자열을 리스트로 변환하는 `list()` 함수 호출 시 `'list' object is not callable` 예외가 발생합니다. 이는 해당 코드 실행 이전에 `list`라는 이름으로 변수에 리스트 인스턴스를 할당하는 과정이 먼저 수행되었기 때문입니다. 아래 코드는 문제 발생 조건을 재현한 최소 예시입니다.
+```python
+list = [1, 2, 3]
+example = list('easyhoss')
+```
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+TypeError: 'list' object is not callable
+```
+<Callout type="warning" title="오류 발생 조건">
+`list` 변수에 인스턴스가 할당된 후 동일 이름의 함수를 호출하면 인터프리터는 내장 클래스 대신 이미 할당된 리스트 객체를 참조합니다. 이로 인해 호출 연산자가 적용되며 예외가 발생합니다.
+</Callout>
+
+
+## 원인
+
+파이썬은 함수와 클래스를 포함한 모든 객체의 이름을 네임스페이스라는 사전 구조에 저장합니다. 사용자가 모듈의 전역 또는 로컬 네임스페이스에 `list`라는 변수를 선언하면, 인터프리터는 해당 이름을 찾을 때 상위 단계인 `__builtins__` 네임스페이스의 내장 `list` 클래스를 검색하지 않고 즉시 로컬 변수를 반환합니다.
+<Steps>
+<Step title="변수 재할당">사용자가 `list = list('abc')` 형태로 변수를 생성하여 내장 클래스를 가립니다.</Step>
+<Step title="네임스페이스 검색">이후 `list(...)` 호출 시 인터프리터는 로컬 네임스페이스에서 `list` 이름을 찾습니다.</Step>
+<Step title="호출 불가 예외">찾힌 객체는 클래스가 아닌 리스트 인스턴스이므로 호출 연산이 적용되어 `TypeError`가 발생합니다.</Step>
+</Steps>
+
+
+## 해결 방법
+
+`list`라는 이름을 재사용한 변수의 할당을 제거하거나 다른 이름으로 변경해야 합니다. 기존에 `list` 변수로 할당된 값을 다른 변수에 저장한 후, 해당 변수를 삭제하거나 새로운 이름으로 재할당하면 내장 함수를 정상적으로 사용할 수 있습니다. 아래는 변수명을 수정한 완전한 실행 코드입니다.
+```python
+# list 변수를 다른 이름으로 변경하여 내장 클래스 가림 해제
+my_list = [1, 2, 3]
+del my_list
+
+example = list('easyhoss')
+print(example)
+```
+<Terminal title="수정 후 실행 결과">
+```text
+['e', 'a', 's', 'y', 'h', 'o', 's', 's']
+```
+</Terminal>
+
+
+## 다른 해결 방법
+
+이미 `list` 변수가 할당된 상태에서 내장 함수를 일시적으로 사용해야 한다면, `__builtins__` 모듈을 통해 직접 내장 `list` 클래스를 참조할 수 있습니다. 이는 변수명 가림을 우회하는 방법이지만, 코드의 가독성을 해칠 수 있으므로 권장되지 않습니다.
+```python
+list = [1, 2, 3]
+example = __builtins__.list('easyhoss')
+print(example)
+```
+
+
+## 추가 참고사항
+
+이 문제는 `list`뿐만 아니라 `dict`, `str`, `int`, `input` 등 파이썬의 내장 함수나 클래스 이름으로 변수를 정의할 때 모두 발생할 수 있습니다. 변수명을 지을 때 **내장 함수명을 피하는 것이 좋습니다**. 만약 실수로 내장 함수명을 사용했다면 `del list` 명령어로 해당 변수를 삭제하여 네임스페이스를 정리할 수 있습니다.
+<Callout type="info" title="네임스페이스 검색 규칙">
+파이썬은 이름 참조 시 로컬 네임스페이스에서 먼저 검색하며, 해당 이름이 존재하면 상위 네임스페이스 검색을 중단합니다. 따라서 **변수명 가림이 발생하면 인터프리터는 내장 객체를 절대 참조하지 않습니다**.
+</Callout>
+
+
+## 출처
+
+- StackOverflow: [Why does "example = list(...)" result in "TypeError: 'list' object is not callable"?](https://stackoverflow.com/questions/31087111/why-does-example-list-result-in-typeerror-list-object-is-not-callab) — 작성자: khan shah(질문), Eli Korvigo(답변) (CC BY-SA)
+- Tistory: [태그 목록](https://yongku.tistory.com/tag) — 작성자: 츄르 사려고 코딩하는 집사
+- Tistory: [Python 프로그래밍](https://newsight.tistory.com/76) — 작성자: New Sight

@@ -1,0 +1,70 @@
+---
+title: "[Troubleshooting] Resolving TypeError Caused by Shadowing the Built-in list Class"
+publishedAt: "2026-12-23"
+summary: "This article explains the cause and solution for the 'not callable' error that occurs when overwriting the built-in `list` class with a variable name."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Calling the `list()` function to convert a string to a list raises a `'list' object is not callable` exception. This happens because a list instance was assigned to a variable named `list` before this code executed. The following code is a minimal example reproducing the issue:
+```python
+list = [1, 2, 3]
+example = list('easyhoss')
+```
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+TypeError: 'list' object is not callable
+```
+<Callout type="warning" title="Error Condition">
+When a function with the same name is called after an instance is assigned to the `list` variable, the interpreter references the already assigned list object instead of the built-in class. This triggers the call operator and raises an exception.
+</Callout>
+
+## Cause
+
+Python stores the names of all objects, including functions and classes, in a dictionary-like structure called a namespace. If a user declares a variable named `list` in a module's global or local namespace, the interpreter will immediately return the local variable when searching for that name, without checking the built-in `list` class in the `__builtins__` namespace.
+<Steps>
+<Step title="Variable Reassignment">The user creates a variable like `list = list('abc')`, shadowing the built-in class.</Step>
+<Step title="Namespace Search">When `list(...)` is called later, the interpreter finds the `list` name in the local namespace.</Step>
+<Step title="Not Callable Exception">Since the found object is a list instance rather than a class, applying the call operator raises a `TypeError`.</Step>
+</Steps>
+
+## Solution
+
+Remove the assignment of the variable that reused the name `list`, or change it to a different name. If you have already assigned a value to the `list` variable, save it to another variable first, then delete that variable or reassign it with a new name to use the built-in function normally. Below is the complete executable code with the variable name corrected:
+```python
+# Change the list variable to a different name to unshadow the built-in class
+my_list = [1, 2, 3]
+del my_list
+
+example = list('easyhoss')
+print(example)
+```
+<Terminal title="Execution Result After Fix">
+```text
+['e', 'a', 's', 'y', 'h', 'o', 's', 's']
+```
+</Terminal>
+
+## Alternative Solutions
+
+If you need to temporarily use the built-in function while the `list` variable is already assigned, you can directly reference the built-in `list` class via the `__builtins__` module. This bypasses the name shadowing but is not recommended as it reduces code readability.
+```python
+list = [1, 2, 3]
+example = __builtins__.list('easyhoss')
+print(example)
+```
+
+## Additional Notes
+
+This issue can occur whenever you define a variable using the name of any Python built-in function or class, such as `dict`, `str`, `int`, or `input`. It is recommended to **avoid using built-in function names** when naming variables. If you accidentally use a built-in function name, you can clean up the namespace by deleting the variable with the `del list` command.
+<Callout type="info" title="Namespace Search Rules">
+Python first searches for a name in the local namespace and stops searching upper namespaces if the name exists. Therefore, **if name shadowing occurs, the interpreter will never reference the built-in object**.
+</Callout>
+
+## Sources
+
+- StackOverflow: [Why does "example = list(...)" result in "TypeError: 'list' object is not callable"?](https://stackoverflow.com/questions/31087111/why-does-example-list-result-in-typeerror-list-object-is-not-callab) — Author: khan shah(question), Eli Korvigo(answer) (CC BY-SA)
+- Tistory: [태그 목록](https://yongku.tistory.com/tag) — Author: 츄르 사려고 코딩하는 집사
+- Tistory: [Python 프로그래밍](https://newsight.tistory.com/76) — Author: New Sight
