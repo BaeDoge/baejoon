@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 2786 Maximize Array Visit Score"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "A dynamic programming problem that maximizes the score of an array traversal path by applying a penalty when switching between even and odd numbers."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -8,18 +9,25 @@ topics:
   - "Array"
   - "Dynamic Programming"
 ---
-
 ## Problem
 
-Given a 0-indexed integer array `nums` and a positive integer `x`. The initial position is index 0, and the starting score is set to `nums[0]`. From the current position `i`, you can move to a larger index `j`, accumulating the values of all visited positions into the score. However, if the parity (even/odd) of the numbers before and after the move differs, `x` is subtracted from the score. The array length is at most 10^5, and each element and `x` are positive integers no greater than 10^6. Return the maximum total score among all valid movement paths.
+Given a 0-indexed integer array `nums` and a positive integer `x`. The initial position is index 0, and the starting score is set to `nums[0]`.
+
+From the current position `i`, you can move to a larger index `j`, accumulating the values of all visited positions into the score. However, if the parity (even/odd) of the numbers before and after the move differs, `x` is subtracted from the score.
+
+The array length is at most 10^5, and each element and `x` are positive integers no greater than 10^6. Return the maximum total score among all valid movement paths.
 
 ## Approach
 
-A brute-force dynamic programming approach that explores all previous positions has O(N^2) time complexity and will not run within the time limit. Instead of storing the maximum score for every index, we only need to track the parity of the last number visited in the current path. We maintain two variables for the maximum even score and maximum odd score, selecting and updating the appropriate variable based on the current number's parity. Since the penalty `x` is only applied when parity switches, this can be solved in O(N) time with a single pass through the array.
+A brute-force dynamic programming approach that explores all previous positions has O(N^2) time complexity and will not run within the time limit. Instead of storing the maximum score for every index, we only need to track the parity of the last number visited in the current path.
 
-> **Hint 1:** The state to consider in the movement path is not the current index, but the parity of the last visited number.
-> **Hint 2:** Maintain two variables storing the maximum odd score and maximum even score, updating the appropriate variable based on the current number.
-> **Solution Steps:** 1. Initialize the parity-specific maximum score variables with the starting position's score. 2. Iterate through the array from the second index, checking the parity of the current number. 3. If even, add the current number to the larger value between the previous even max score and the previous odd max score minus `x`. If odd, apply the same logic. 4. Update the variables and return the maximum of the two at the end.
+We maintain two variables for the maximum even score and maximum odd score, selecting and updating the appropriate variable based on the current number's parity. Since the penalty `x` is only applied when parity switches, this can be solved in O(N) time with a single pass through the array.
+
+### Implementation steps
+1. Initialize the parity-specific maximum score variables with the starting position's score
+2. Iterate through the array from the second index, checking the parity of the current number
+3. If even, add the current number to the larger value between the previous even max score and the previous odd max score minus `x`. If odd, apply the same logic
+4. Update the variables and return the maximum of the two at the end
 
 ## Solution
 
@@ -49,11 +57,15 @@ The time complexity of this algorithm is O(N), and the space complexity is O(1).
 
 ## Alternative Approaches
 
-A traditional dynamic programming approach using an array `dp` to store the maximum score when reaching index `i` is possible. `dp[i]` is calculated by taking the maximum value among all previous indices `j < i`, adding `nums[i]`, and subtracting `x` if the parity of `nums[i]` and `nums[j]` differs. While intuitive to implement, this method has O(N^2) time complexity due to nested loops and will time out for the constraint N=10^5. Therefore, only the O(N) optimized solution passes the actual code tests.
+A traditional dynamic programming approach using an array `dp` to store the maximum score when reaching index `i` is possible. `dp[i]` is calculated by taking the maximum value among all previous indices `j < i`, adding `nums[i]`, and subtracting `x` if the parity of `nums[i]` and `nums[j]` differs.
+
+While intuitive to implement, this method has O(N^2) time complexity due to nested loops and will time out for the constraint N=10^5. Therefore, only the O(N) optimized solution passes the actual code tests.
 
 ## Additional Notes
 
-Since the starting position is always index 0, either `max_even` or `max_odd` must be initialized to `nums[0]`. The other variable is set to negative infinity to naturally exclude it when parity switches. The penalty only applies to the parity difference between the two numbers being moved between, so moving between numbers of the same parity incurs no additional cost. Since both array elements and `x` are positive, the score will always increase or remain constant.
+Since the starting position is always index 0, either `max_even` or `max_odd` must be initialized to `nums[0]`. The other variable is set to negative infinity to naturally exclude it when parity switches.
+
+The penalty only applies to the parity difference between the two numbers being moved between, so moving between numbers of the same parity incurs no additional cost. Since both array elements and `x` are positive, the score will always increase or remain constant.
 
 ## Sources
 
