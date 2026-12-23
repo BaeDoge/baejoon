@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] 딕셔너리 반복 중 키 수정 시 RuntimeError 발생"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "딕셔너리 반복 과정에서 키를 삭제하면 발생하는 RuntimeError의 원인과 안전한 수정 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 리스트를 반복하는 동안 `pop()`으로 요소를 제거해도 예외 없이 순차적으로 실행됩니다. 반면 딕셔너리를 반복하는 도중에 `pop()`이나 `del`로 키를 삭제하면 `RuntimeError: dictionary changed size during iteration` 예외가 발생합니다.
