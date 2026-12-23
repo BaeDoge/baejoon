@@ -1,0 +1,95 @@
+---
+title: "[코딩테스트] LeetCode 1365 현재 숫자보다 작은 수 세기"
+publishedAt: "2026-10-22"
+summary: "배열의 각 요소보다 작은 다른 요소의 개수를 정렬과 카운팅 정렬 기법으로 효율적으로 구하는 방법을 다룹니다."
+tag: "Algorithm"
+---
+
+{/* ALGORITHM_TESTS { "solutions": [ { "section": "풀이", "block_index": 0, "entrypoint": "Solution.smallerNumbersThanCurrent", "cases": [ { "args": [[8,1,2,2,3]], "expected": [4,0,1,1,3], "comparison": "unordered_list", "source_example": true }, { "args": [[6,5,4,8]], "expected": [2,1,0,3] }, { "args": [[7,7,7,7]], "expected": [0,0,0,0] }, { "args": [[0,0]], "expected": [0,0] } ] }, { "section": "다른 풀이 방법", "block_index": 0, "entrypoint": "Solution.smallerNumbersThanCurrent", "cases": [ { "args": [[8,1,2,2,3]], "expected": [4,0,1,1,3], "comparison": "unordered_list", "source_example": true }, { "args": [[6,5,4,8]], "expected": [2,1,0,3] }, { "args": [[7,7,7,7]], "expected": [0,0,0,0] }, { "args": [[0,0]], "expected": [0,0] } ] } ] } */}
+
+## 문제
+
+정수 배열 `nums`가 주어질 때, 각 요소 `nums[i]`에 대해 배열 내 그 값보다 작은 요소의 개수를 구한 결과를 배열로 반환해야 합니다. 비교 대상은 인덱스가 다른 모든 요소이며, 같은 값이라도 서로 다른 인덱스에 존재하면 개별적으로 세어집니다. 제약 조건으로 배열의 길이는 2 이상 500 이하이며, 각 요소의 값은 0에서 100 사이입니다.
+
+
+## 접근 방법
+
+가장 단순한 방법은 각 요소마다 전체 배열을 순회하며 비교하는 완전 탐색입니다. 이 방식은 시간 복잡도가 $O(N^2)$이 되어 제약 조건 내에서 동작하지만 효율성이 낮습니다.
+반복적인 비교를 줄이기 위해 정렬을 활용할 수 있습니다. 배열을 오름차순으로 정렬하면 특정 값보다 작은 요소의 개수는 해당 값이 처음 등장하는 인덱스와 동일해집니다. 이를 해시맵에 저장하면 $O(N \log N)$ 시간에 결과를 구성할 수 있습니다.
+추가로 요소의 값 범위가 0~100으로 매우 좁다는 제약 조건을 고려하면, 카운팅 정렬을 적용할 수 있습니다. 등장 횟수를 세고 누적 합을 계산하면 $O(N + K)$ 시간과 $O(K)$ 공간으로 문제를 해결할 수 있습니다.
+
+
+## 풀이
+
+정렬과 해시맵을 결합한 접근법을 구현합니다. 먼저 입력 배열을 정렬하여 복사본을 만든 후, 각 숫자가 처음 등장하는 인덱스를 기준으로 그보다 작은 수의 개수를 해시맵에 저장합니다. 이후 원본 배열을 순회하며 사전에서 값을 조회하여 최종 결과를 반환합니다.
+
+<details>
+<summary>힌트 1</summary>
+각 요소보다 작은 수의 개수를 구할 때, 요소의 상대적인 크기 순서만 알면 됩니다.
+</details>
+
+<details>
+<summary>힌트 2</summary>
+배열을 정렬하면 특정 값보다 작은 수의 개수가 해당 값의 인덱스와 일치합니다. 해시맵을 활용하여 중복 값을 효율적으로 처리하세요.
+</details>
+
+<details>
+<summary>풀이 순서</summary>
+1. 원본 배열의 정렬된 복사본을 생성합니다.
+2. 정렬된 배열을 순회하며 각 고유 값의 개수를 해시맵에 기록합니다.
+3. 원본 배열을 순회하며 해시맵에서 값을 조회하여 결과를 구성합니다.
+</details>
+
+```python
+class Solution:
+    def smallerNumbersThanCurrent(self, nums: list[int]) -> list[int]:
+        sorted_nums = sorted(nums)
+        count_map = {}
+        
+        for i, num in enumerate(sorted_nums):
+            if num not in count_map:
+                count_map[num] = i
+                
+        return [count_map[num] for num in nums]
+```
+
+시간 복잡도: 정렬에 $O(N \log N)$, 사전 채우기 및 결과 생성에 $O(N)$이 소요되므로 전체 $O(N \log N)$입니다.
+공간 복잡도: 정렬된 배열과 해시맵 저장에 $O(N)$이 소요됩니다.
+
+
+## 다른 풀이 방법
+
+제약 조건에서 요소 값의 범위가 0~100으로 제한되어 있으므로 카운팅 정렬을 적용할 수 있습니다. 이 방법은 정렬 과정을 생략하고 직접 개수를 세어 누적 합을 계산합니다.
+
+```python
+class Solution:
+    def smallerNumbersThanCurrent(self, nums: list[int]) -> list[int]:
+        count = [0] * 101
+        for num in nums:
+            count[num] += 1
+            
+        for i in range(1, 101):
+            count[i] += count[i - 1]
+            
+        result = []
+        for num in nums:
+            if num == 0:
+                result.append(0)
+            else:
+                result.append(count[num - 1])
+                
+        return result
+```
+
+시간 복잡도: 배열 순회와 누적 합 계산에 $O(N + K)$가 소요됩니다. (K는 값의 범위인 101)
+공간 복잡도: 고정 크기 배열 101개를 사용하므로 $O(K)$입니다.
+
+
+## 추가 참고사항
+
+두 방법 모두 올바르게 동작하지만, 문제의 제약 조건을 고려하면 카운팅 정렬 기반 접근이 이론적으로 더 효율적입니다. 요소 값의 범위가 넓거나 동적으로 변한다면 정렬 기반 접근이 더 적합하며, 이 경우 `bisect_left` 라이브러리를 활용할 수도 있습니다. 그러나 중복 값을 처리하는 로직이 추가되므로 해시맵을 사용한 정렬 방식이 구현 측면에서 간결합니다.
+
+
+## 출처
+
+- LeetCode: [LeetCode 1365 - How Many Numbers Are Smaller Than the Current Number](https://leetcode.com/problems/how-many-numbers-are-smaller-than-the-current-number/)

@@ -1,0 +1,88 @@
+---
+title: "[Coding Test] LeetCode 1365 Count Numbers Smaller Than the Current Number"
+publishedAt: "2026-12-23"
+summary: "Covers an efficient method to count elements smaller than each array element using sorting and counting sort techniques."
+tag: "Algorithm"
+---
+
+## Problem
+
+Given an integer array `nums`, return an array where each element represents the count of numbers in the array smaller than the corresponding element `nums[i]`. The comparison includes all other elements with different indices; identical values at different indices are counted separately. Constraints: the array length is between 2 and 500, and each element's value ranges from 0 to 100.
+
+## Approach
+
+The simplest approach is brute force, iterating through the entire array for each element to compare. This results in $O(N^2)$ time complexity, which works within the constraints but lacks efficiency.
+To reduce repetitive comparisons, sorting can be utilized. Sorting the array in ascending order means the count of elements smaller than a specific value equals the index where that value first appears. Storing this in a hash map allows constructing the result in $O(N \log N)$ time.
+Additionally, considering the constraint that element values are narrowly bounded between 0 and 100, counting sort can be applied. By counting frequencies and computing prefix sums, the problem can be solved in $O(N + K)$ time and $O(K)$ space.
+
+## Solution
+
+This implementation combines sorting and a hash map. First, create a sorted copy of the input array, then store the count of smaller numbers in a hash map based on the index where each number first appears. Finally, iterate through the original array, look up values in the hash map, and return the resulting array.
+
+<details>
+<summary>Hint 1</summary>
+When counting numbers smaller than each element, you only need to know the relative order of the elements.
+</details>
+
+<details>
+<summary>Hint 2</summary>
+Sorting the array aligns the count of smaller numbers with the index of each value. Use a hash map to efficiently handle duplicate values.
+</details>
+
+<details>
+<summary>Solution Steps</summary>
+1. Create a sorted copy of the original array.
+2. Iterate through the sorted array and record the count for each unique value in the hash map.
+3. Iterate through the original array, look up values in the hash map, and construct the result.
+</details>
+
+```python
+class Solution:
+    def smallerNumbersThanCurrent(self, nums: list[int]) -> list[int]:
+        sorted_nums = sorted(nums)
+        count_map = {}
+        
+        for i, num in enumerate(sorted_nums):
+            if num not in count_map:
+                count_map[num] = i
+                
+        return [count_map[num] for num in nums]
+```
+
+Time complexity: Sorting takes $O(N \log N)$, and populating the hash map and generating the result take $O(N)$, resulting in an overall $O(N \log N)$.
+Space complexity: $O(N)$ is required for the sorted array and hash map storage.
+
+## Alternative Approaches
+
+Given the constraint that element values are limited to the range 0–100, counting sort can be applied. This method skips the sorting step and directly counts frequencies to compute prefix sums.
+
+```python
+class Solution:
+    def smallerNumbersThanCurrent(self, nums: list[int]) -> list[int]:
+        count = [0] * 101
+        for num in nums:
+            count[num] += 1
+            
+        for i in range(1, 101):
+            count[i] += count[i - 1]
+            
+        result = []
+        for num in nums:
+            if num == 0:
+                result.append(0)
+            else:
+                result.append(count[num - 1])
+                
+        return result
+```
+
+Time complexity: Iterating through the array and computing prefix sums takes $O(N + K)$. (K is the value range, 101)
+Space complexity: Uses a fixed-size array of 101 elements, resulting in $O(K)$.
+
+## Additional Notes
+
+Both approaches work correctly, but considering the problem constraints, the counting sort-based method is theoretically more efficient. If the value range were wider or dynamic, the sorting-based approach would be more suitable, potentially utilizing the `bisect_left` library. However, since handling duplicates requires additional logic, the sorting method with a hash map remains more concise to implement.
+
+## Sources
+
+- LeetCode: [LeetCode 1365 - How Many Numbers Are Smaller Than the Current Number](https://leetcode.com/problems/how-many-numbers-are-smaller-than-the-current-number/)
