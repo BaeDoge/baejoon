@@ -71,9 +71,9 @@ export default function EnglishHomePage() {
     <section className="section-block latest-section">
       <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>Latest articles</h2></div><span className="muted">Recently published engineering notes, ordered by publication date.</span></div>
       {latestPosts.length > 0 ? <>
-        <Link href={'/en/' + latestPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
+        <Link href={'/en/' + latestPosts[0].category + '/' + latestPosts[0].slug} className="featured-post">
           <div className="featured-label">LATEST ARTICLE <span>↗</span></div>
-          <div className="featured-content"><span className="post-category">{featuredPosts[0].categoryLabel}</span><h3>{featuredPosts[0].title}</h3><p>{featuredPosts[0].summary}</p><div className="post-meta">{featuredPosts[0].publishedAt} <span>·</span> {featuredPosts[0].readingMinutes} min read</div></div>
+          <div className="featured-content"><span className="post-category">{latestPosts[0].categoryLabel}</span><h3>{latestPosts[0].title}</h3><p>{latestPosts[0].summary}</p><div className="post-meta">{latestPosts[0].publishedAt} <span>·</span> {latestPosts[0].readingMinutes} min read</div></div>
           <div className="featured-decoration" aria-hidden="true">↗</div>
         </Link>
         <div className="post-list">{latestPosts.slice(1).map((post) => <Link href={'/en/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
