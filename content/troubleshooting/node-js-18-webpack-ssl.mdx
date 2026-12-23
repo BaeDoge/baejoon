@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Node.js 18 Webpack SSL 호환 오류 해결"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Node.js 18 이상 환경에서 레거시 SSL 프로바이더를 의존하는 빌드 도구의 암호화 오류 발생 원인과 해결 절차를 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 IntelliJ IDEA에서 생성한 기본 React 프로젝트에서 `npm start` 명령을 실행하면 빌드 과정이 즉시 중단됩니다. `react-scripts` 또는 `webpack` 기반의 빌드 도구가 내부 암호화 모듈을 호출할 때 예외가 발생하며, 최종적으로 스크립트 실행 중 오류가 전파됩니다. 이 현상은 기존 의존성 패키지가 최신 Node.js 환경의 보안 강화된 암호화 라우틴과 호환되지 않을 때 나타납니다.
