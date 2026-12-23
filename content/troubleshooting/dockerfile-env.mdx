@@ -10,7 +10,6 @@ appliesTo: "Docker BuildKit / Buildx"
 summary: "Dockerfile의 RUN, ARG, ENV 스코프를 구분하고, 일반 빌드 설정과 비밀 값을 안전하게 전달하는 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Dockerfile에서 호스트의 `.env` 파일을 읽어 빌드 명령에 사용하려고 할 때, `RUN export $(cat .env)`를 실행해도 다음 `RUN` 명령이나 컨테이너 실행 시점까지 변수가 유지되지 않는 문제가 발생할 수 있습니다.
