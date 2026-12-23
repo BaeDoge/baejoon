@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Laravel Eloquent Union 쿼리 기본 정렬 오류"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Laravel 11에서 관계 모델의 `union()` 사용 시 생성된 테이블 한정자 정렬로 MySQL 1250 오류가 발생하는 문제와 해결 절차입니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 `union()` 메서드로 두 개의 Eloquent 관계를 결합할 때 MySQL에서 `SQLSTATE[42000]: Syntax error or access violation: 1250` 오류가 발생합니다. 조건부 플래그에 따라 `union()` 경로가 실행되면 다음과 같은 쿼리가 생성되며 실패합니다.
