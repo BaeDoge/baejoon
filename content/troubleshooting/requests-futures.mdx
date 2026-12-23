@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] requests_futures 기반 비동기 다운로드 성능 저하"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "`requests_futures`의 지연 평가와 순차적 파일 저장으로 인한 병목을 `concurrent.futures` 기반 병렬 처리로 해결하는 방법입니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 `requests_futures.sessions.FuturesSession`을 사용하여 다중 URL에 대한 초기 연결 요청은 병렬로 분산되나, 실제 데이터 청크를 읽어 디스크에 저장하는 과정은 메인 스레드에서 순차적으로 실행됩니다. 이로 인해 두 번째 파일의 저장 작업은 첫 번째 파일의 청크 읽기 및 쓰기 완료까지 대기하게 되어 전체 다운로드 속도가 동기 방식과 유사하게 저하됩니다.
