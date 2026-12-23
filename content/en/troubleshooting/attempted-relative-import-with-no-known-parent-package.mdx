@@ -1,0 +1,80 @@
+---
+title: "[Troubleshooting] Resolving Attempted Relative Import Error"
+publishedAt: "2026-12-23"
+summary: "Resolves relative import errors that occur when running a script directly outside of a package or when the package structure is incomplete."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Running relative import statements like `from .module import something` or `from ..package import module` raises an `ImportError` exception. This typically occurs when executing a sub-script from the terminal directly or performing imports in a directory missing the `__init__.py` file.
+```python
+from ..box_utils import decode, nms
+```
+The following error message is printed upon execution:
+```text
+ImportError: attempted relative import with no known parent package
+```
+
+## Cause
+
+The Python interpreter determines a module's reference location by checking the `__name__` attribute. When a file is executed directly from the terminal, the module's `__name__` is set to `__main__`, meaning the interpreter cannot identify the parent package the current script belongs to. **Relative imports are only valid if the executing script is recognized as part of a package.** Therefore, in a `__main__` context, no reference package exists, causing the error.
+
+<Callout type="warning" title="Core Cause">
+Scripts executed directly from the terminal have `__name__ == '__main__'`, so the interpreter **cannot find the parent package that serves as the reference for relative imports.**
+</Callout>
+
+## Solution
+
+The clearest solution is to use absolute imports starting from the project root or package name where the current script resides. This explicitly specifies the module location regardless of the execution context. Switching to absolute paths allows successful module loading even when executed as `__main__`.
+
+Before modification (error occurs):
+```python
+# package/module1.py
+from .utils import helper
+```
+
+After modification (recommended):
+```python
+# package/module1.py
+from package.utils import helper
+```
+
+![Solution screenshot](/blogs/attempted-relative-import-with-no-known-parent-package-1.png)
+
+## Alternative Solutions
+
+You can change the execution method to be recognized as part of the package without modifying the code. Running the module as a library using the `-m` flag from the project root directory allows the interpreter to recognize the full module path and process relative imports correctly. This method treats the script as a sub-module of the package rather than executing it directly, **maintaining an environment where relative imports function normally.**
+
+```bash
+# Execute from the project root directory
+python -m package.module1
+```
+
+<Terminal title="Execution Example">
+bash
+$ cd project_root
+$ python -m package.package.mypath
+3
+</Terminal>
+
+## Additional Notes
+
+Directory structures missing the `__init__.py` file are not recognized as packages, making relative imports impossible. A similar error, `ModuleNotFoundError`, may also occur if the specified package is not installed or not included in the path, so you should verify both the package structure and import paths.
+
+<Steps>
+<Step title="Step 1: Check Package Structure">
+Verify whether the target directory contains an empty `__init__.py` file. If missing, it will not be recognized as a package, making relative imports impossible.
+</Step>
+<Step title="Step 2: Configure sys.path (if necessary)">
+If changing absolute paths is difficult, you can dynamically add the project root path to `sys.path` within an `if __name__ == '__main__':` block. However, apply this cautiously, as path calculations may break if the project structure changes.
+</Step>
+</Steps>
+
+## Sources
+
+- StackOverflow: [Attempted relative import with no known parent package](https://stackoverflow.com/questions/55084977/attempted-relative-import-with-no-known-parent-package) — Author: Puneet Shekhawat(question), Tobias Feil(answer) (CC BY-SA)
+- Tistory: [\[파이썬\]\[Error\] 055. ImportError - attempted relative import with no known parent package](https://about-ittt.tistory.com/382) — Author: about_IT
+- Tistory: [\[파이썬 상대경로 import 에러\] ImportError: attempted relative import with no known parent package](https://myjorney.tistory.com/entry/%ED%8C%8C%EC%9D%B4%EC%8D%AC-%EC%83%81%EB%8C%80%EA%B2%BD%EB%A1%9C-import-%EC%97%90%EB%9F%AC-ImportError-attempted-relative-import-with-no-known-parent-package) — Author: Jordan Tech Lab
+
+Images are taken from the sources above.
