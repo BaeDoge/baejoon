@@ -1,0 +1,71 @@
+---
+title: "[트러블슈팅] Flask-SQLAlchemy QueuePool 연결 제한 초과 문제"
+publishedAt: "2026-12-23"
+summary: "Flask-SQLAlchemy에서 조회 쿼리 후 커밋 누락으로 인한 데이터베이스 연결 풀 고착 현상과 진단·해결 절차를 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Flask와 Flask-SQLAlchemy를 연동한 애플리케이션에서 여러 요청을 순차적으로 처리할 때 데이터베이스 연결 오류가 발생합니다. 애플리케이션 코드는 프레임워크의 자동 세션 관리에 의존하여 명시적인 트랜잭션 종료를 호출하지 않습니다.
+
+```python
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+
+application = Flask(__name__)
+db = SQLAlchemy(application)
+
+@application.route("/queue/request", methods=["POST"])
+def handle_queued_request():
+    result = db.session.query(Model).first()
+    # 업데이트 및 db.session.commit() 미호출
+    return ""
+```
+
+오류 출력은 별도 텍스트 블록으로 구분됩니다.
+
+```text
+sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30
+```
+
+연결 풀의 제한 크기(5)를 초과하는 요청이 쌓이며 타임아웃이 발생합니다.
+
+## 원인
+
+조회 쿼리 실행 후 반드시 `db.session.commit()`을 호출하지 않으면 데이터베이스 프로세스가 'idle in transaction' 상태로 고착됩니다. Flask-SQLAlchemy는 요청 종료 시 세션을 정리하지만, 트랜잭션이 명시적으로 커밋되지 않으면 연결 풀이 해당 연결을 재사용하지 못합니다. 결과적으로 제한된 크기의 연결 풀이 모두 점유당하고 새로운 연결 요청이 대기열에서 초과됩니다.
+
+## 해결 방법
+
+조회 쿼리 실행 후 반드시 `db.session.commit()`을 호출하여 트랜잭션을 종료해야 합니다. `Query.first()`와 같은 조회 메서드를 사용한 후에도 명시적인 커밋 처리를 추가하면 연결 풀이 정상적으로 반환됩니다. 수정된 코드에서는 함수 내부의 모든 데이터베이스 작업 끝부분에 커밋 구문을 배치합니다.
+
+```python
+def stuff():
+    result = db.session.query(Model).first()
+    # 데이터베이스 작업 및 업데이트 수행
+    db.session.commit()
+```
+
+수정 후 실행 결과는 별도 텍스트 블록으로 구분됩니다.
+
+```text
+QueuePool limit 오류가 발생하지 않으며, 요청 완료 후 데이터베이스 연결이 풀로 정상 반송됩니다.
+```
+
+## 다른 해결 방법
+
+명시적으로 `db.session.close()`를 호출하여 세션을 종료하는 방식은 Flask-SQLAlchemy의 자동 세션 관리 로직과 충돌할 수 있습니다. 이 방법을 적용할 경우 프레임워크가 요청 끝나는 시점에 자동으로 커밋하거나 롤백하는 동작이 차단되어 데이터 변경이 저장되지 않습니다. 따라서 세션 수동 관리를 선택하면 트랜잭션 상태를 직접 추적하고 명시적인 커밋 또는 롤백 구문을 모든 분기점에 배치해야 합니다. 일반적으로 Flask-SQLAlchemy의 기본 자동 정리 기능을 유지하면서 커밋 누락만 수정하는 것이 안정적입니다.
+
+## 추가 참고사항
+
+연결 풀 고착 여부를 진단하려면 데이터베이스의 활동 상태 테이블을 직접 조회하는 것이 유용합니다. PostgreSQL 환경에서는 `pg_stat_activity` 뷰를 통해 트랜잭션이 대기 중인 세션 수와 상태를 확인할 수 있습니다.
+
+```sql
+SELECT * FROM pg_stat_activity;
+```
+
+연결 풀 제한 값을 조정하는 것은 근본적인 해결책이 되지 않으며, 커밋 누락으로 인한 연결 고착을 확인한 후 조정이 필요합니다. Flask-SQLAlchemy 설정에서 `SQLALCHEMY_POOL_SIZE`와 `SQLALCHEMY_MAX_OVERFLOW` 파라미터를 변경하면 일시적으로 오류 발생 빈도를 낮출 수 있습니다.
+
+## 출처
+
+- StackOverflow: [QueuePool limit reached for Flask application](https://stackoverflow.com/questions/51086963/queuepool-limit-reached-for-flask-application) — 작성자: Konrad(질문), Konrad(답변) (CC BY-SA)

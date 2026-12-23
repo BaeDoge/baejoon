@@ -1,0 +1,71 @@
+---
+title: "[Troubleshooting] Flask-SQLAlchemy QueuePool Connection Limit Exceeded Issue"
+publishedAt: "2026-12-23"
+summary: "This note covers the database connection pool deadlock caused by missing commits after read queries in Flask-SQLAlchemy, along with diagnostic and resolution procedures."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When an application integrating Flask and Flask-SQLAlchemy processes multiple requests sequentially, database connection errors occur. The application code relies on the framework's automatic session management and does not call explicit transaction termination.
+
+```python
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+
+application = Flask(__name__)
+db = SQLAlchemy(application)
+
+@application.route("/queue/request", methods=["POST"])
+def handle_queued_request():
+    result = db.session.query(Model).first()
+    # 업데이트 및 db.session.commit() 미호출
+    return ""
+```
+
+The error output is separated into a distinct text block.
+
+```text
+sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30
+```
+
+Requests accumulate beyond the connection pool's limit size (5), causing timeouts.
+
+## Cause
+
+If `db.session.commit()` is not called after executing a read query, the database process becomes stuck in an 'idle in transaction' state. Flask-SQLAlchemy cleans up sessions at the end of a request, but if the transaction is not explicitly committed, the connection pool cannot reuse that connection. Consequently, all connections in the limited-size pool become occupied, and new connection requests overflow from the queue.
+
+## Solution
+
+You must call `db.session.commit()` after executing a read query to terminate the transaction. Even after using read methods like `Query.first()`, adding an explicit commit allows the connection pool to return connections normally. In the corrected code, the commit statement is placed at the end of all database operations within the function.
+
+```python
+def stuff():
+    result = db.session.query(Model).first()
+    # 데이터베이스 작업 및 업데이트 수행
+    db.session.commit()
+```
+
+The execution result after modification is separated into a distinct text block.
+
+```text
+QueuePool limit 오류가 발생하지 않으며, 요청 완료 후 데이터베이스 연결이 풀로 정상 반송됩니다.
+```
+
+## Alternative Solutions
+
+Explicitly calling `db.session.close()` to terminate the session may conflict with Flask-SQLAlchemy's automatic session management logic. If this method is applied, the framework's automatic commit or rollback at the end of a request will be blocked, preventing data changes from being saved. Therefore, if manual session management is chosen, you must track transaction states directly and place explicit commit or rollback statements at every branch point. Generally, it is more stable to maintain Flask-SQLAlchemy's default auto-cleanup feature and only fix the missing commit.
+
+## Additional Notes
+
+To diagnose whether the connection pool is stuck, it is useful to directly query the database's activity status table. In a PostgreSQL environment, you can check the number of sessions waiting for transactions and their status via the `pg_stat_activity` view.
+
+```sql
+SELECT * FROM pg_stat_activity;
+```
+
+Adjusting the connection pool limit value is not a fundamental solution and should only be done after confirming connection stalling due to missing commits. Changing the `SQLALCHEMY_POOL_SIZE` and `SQLALCHEMY_MAX_OVERFLOW` parameters in Flask-SQLAlchemy settings can temporarily reduce the frequency of errors.
+
+## Sources
+
+- StackOverflow: [QueuePool limit reached for Flask application](https://stackoverflow.com/questions/51086963/queuepool-limit-reached-for-flask-application) — Author: Konrad(question), Konrad(answer) (CC BY-SA)
