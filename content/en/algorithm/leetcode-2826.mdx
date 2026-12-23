@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 2826 Sorting Three Groups"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "A dynamic programming solution to find the minimum number of elements to remove from an array containing only 1s, 2s, and 3s to make it non-decreasing."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -9,18 +10,28 @@ topics:
   - "Binary Search"
   - "Dynamic Programming"
 ---
-
 ## Problem
 
-Given an integer array `nums` where each element is either 1, 2, or 3, you can remove one element at a time while preserving the relative order of the remaining elements. Return the minimum number of operations required to make the array non-decreasing (sorted in ascending order). The array length is between 1 and 100, and it contains only 1s, 2s, and 3s. For example 1, removing elements at indices 0, 2, and 3 from `[2,1,3,2,1]` yields `[1, 1]`, satisfying the condition with an output of 3. For example 2, removing elements at indices 1 and 2 from `[1,3,2,1,3,3]` yields `[1, 1, 3, 3]`, resulting in an output of 2. For example 3, `[2,2,2,2,3,3]` is already non-decreasing, so the output is 0.
+Given an integer array `nums` where each element is either 1, 2, or 3, you can remove one element at a time while preserving the relative order of the remaining elements. Return the minimum number of operations required to make the array non-decreasing (sorted in ascending order).
+
+The array length is between 1 and 100, and it contains only 1s, 2s, and 3s. For example 1, removing elements at indices 0, 2, and 3 from `[2,1,3,2,1]` yields `[1, 1]`, satisfying the condition with an output of 3.
+
+For example 2, removing elements at indices 1 and 2 from `[1,3,2,1,3,3]` yields `[1, 1, 3, 3]`, resulting in an output of 2. For example 3, `[2,2,2,2,3,3]` is already non-decreasing, so the output is 0.
 
 ## Approach
 
-A non-decreasing array containing only 1s, 2s, and 3s must follow the structure of starting with `1`, followed by `2`, and then `3`. Therefore, the problem reduces to maximizing the number of remaining elements, meaning the minimum removals equal the total array length minus the maximum subsequence length. We can apply dynamic programming by iterating through the array and updating states. Define `dp[0]`, `dp[1]`, and `dp[2]` as the maximum lengths of subsequences consisting of only `1`s, `1...1 2...2` pattern subsequences, and `1...1 2...2 3...3` pattern subsequences, respectively. If the current element is 1, increment `dp[0]`. If it is 2, update `dp[1]` to `max(dp[1], dp[0]) + 1`. Similarly, update `dp[2]` when the element is 3. This approach traverses the array once, yielding O(N) time complexity and O(1) space complexity since it manages only three variables without extra arrays. The maximum subsequence length equals the maximum value in `dp`, so we subtract it from the total length. Note that the optimal subsequence might end with 1s or 2s, so referencing only `dp[2]` is incorrect.
+A non-decreasing array containing only 1s, 2s, and 3s must follow the structure of starting with `1`, followed by `2`, and then `3`. Therefore, the problem reduces to maximizing the number of remaining elements, meaning the minimum removals equal the total array length minus the maximum subsequence length.
 
-> **Hint 1:** Observe that a non-decreasing array consists of blocks in the order 1, 2, 3, and convert the minimization of removals into a maximization of subsequence length.
-> **Hint 2:** When the current element is 2, compare the count of 1s secured so far with the existing length of the 1...2 pattern to choose the optimal transition path.
-> **Solution Steps:** Initialize the dp array to 0, iterate through the elements of nums, apply the dp state transition logic based on each value, and return the total length minus the maximum value in the dp array.
+We can apply dynamic programming by iterating through the array and updating states. Define `dp[0]`, `dp[1]`, and `dp[2]` as the maximum lengths of subsequences consisting of only `1`s, `1...1 2...2` pattern subsequences, and `1...1 2...2 3...3` pattern subsequences, respectively.
+
+If the current element is 1, increment `dp[0]`. If it is 2, update `dp[1]` to `max(dp[1], dp[0]) + 1`.
+
+Similarly, update `dp[2]` when the element is 3. This approach traverses the array once, yielding O(N) time complexity and O(1) space complexity since it manages only three variables without extra arrays.
+
+The maximum subsequence length equals the maximum value in `dp`, so we subtract it from the total length. Note that the optimal subsequence might end with 1s or 2s, so referencing only `dp[2]` is incorrect.
+
+### Implementation steps
+** Initialize the dp array to 0, iterate through the elements of nums, apply the dp state transition logic based on each value, and return the total length minus the maximum value in the dp array.
 
 ## Solution
 
@@ -42,15 +53,23 @@ class Solution:
         return len(nums) - max(dp)
 ```
 
-The code iterates through the array once to update `dp` state values. When `x == 1`, we can always add 1 to `dp[0]`. When `x == 2`, we choose the larger value between extending the existing `1...2` pattern (`dp[1]`) or starting a new `2` after the longest `1` pattern found so far (`dp[0]`). The same logic applies when `x == 3`. Finally, the maximum value in the `dp` array stores the maximum number of elements that can form a `1...1 2...2 3...3` structure, and subtracting this from the total length yields the minimum removals. Time complexity is O(N), and space complexity is O(1).
+The code iterates through the array once to update `dp` state values. When `x == 1`, we can always add 1 to `dp[0]`.
+
+When `x == 2`, we choose the larger value between extending the existing `1...2` pattern (`dp[1]`) or starting a new `2` after the longest `1` pattern found so far (`dp[0]`). The same logic applies when `x == 3`.
+
+Finally, the maximum value in the `dp` array stores the maximum number of elements that can form a `1...1 2...2 3...3` structure, and subtracting this from the total length yields the minimum removals. Time complexity is O(N), and space complexity is O(1).
 
 ## Alternative Approaches
 
-An approach using prefix sums is also viable. Prepare an array to store the cumulative counts of 1s, 2s, and 3s, then iterate through all possible boundary points `i` (between 1s and 2s) and `j` (between 2s and 3s) to find where the sum of 1s in `nums[:i]`, 2s in `nums[i:j]`, and 3s in `nums[j:]` is maximized. Initially, this can be computed in O(N^2) using two nested loops, but it can be optimized to O(N) by maintaining the maximum of `pre1[i] - pre2[i]` while moving `j`. This method uses a cumulative count array instead of a separate DP array, resulting in O(N) space complexity, and is better suited for developers familiar with range sum optimization rather than recurrence intuition.
+An approach using prefix sums is also viable. Prepare an array to store the cumulative counts of 1s, 2s, and 3s, then iterate through all possible boundary points `i` (between 1s and 2s) and `j` (between 2s and 3s) to find where the sum of 1s in `nums[:i]`, 2s in `nums[i:j]`, and 3s in `nums[j:]` is maximized.
+
+Initially, this can be computed in O(N^2) using two nested loops, but it can be optimized to O(N) by maintaining the maximum of `pre1[i] - pre2[i]` while moving `j`. This method uses a cumulative count array instead of a separate DP array, resulting in O(N) space complexity, and is better suited for developers familiar with range sum optimization rather than recurrence intuition.
 
 ## Additional Notes
 
-The O(N) time complexity requirement mentioned in the problem's follow-up is fully satisfied by the above DP approach. Although the array length is small (≤100), allowing an O(N^2) solution to pass, O(N) algorithms should be prioritized in actual coding tests. Since the value range is fixed at 1 to 3, the state transition logic remains simple, and it can be extended to a value range of K while still solving it with O(N*K) DP. As a boundary condition, verify that the DP logic works correctly when the array length is 1 or when all elements are identical.
+The O(N) time complexity requirement mentioned in the problem's follow-up is fully satisfied by the above DP approach. Although the array length is small (≤100), allowing an O(N^2) solution to pass, O(N) algorithms should be prioritized in actual coding tests.
+
+Since the value range is fixed at 1 to 3, the state transition logic remains simple, and it can be extended to a value range of K while still solving it with O(N*K) DP. As a boundary condition, verify that the DP logic works correctly when the array length is 1 or when all elements are identical.
 
 ## Sources
 
