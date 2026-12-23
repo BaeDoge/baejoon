@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Nginx server_names_hash 빌드 실패"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "도메인 이름 길이로 인해 Nginx가 서버 이름 해시를 구성하지 못해 시작에 실패하는 문제를 해결합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 새로운 가상 호스트 도메인을 설정 파일에 추가한 후 `systemctl restart nginx` 명령을 실행하면 서비스 시작이 실패합니다. 적용된 설정 예시는 다음과 같습니다.
