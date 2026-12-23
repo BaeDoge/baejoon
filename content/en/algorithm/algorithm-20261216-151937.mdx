@@ -1,17 +1,23 @@
 ---
 title: "[Coding Test] Ancestor Node Traversal in a Directed Acyclic Graph"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "This algorithm returns all reachable predecessor nodes for each node, sorted in ascending order."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-A directed acyclic graph (DAG) with N nodes is given. Nodes are numbered from 0 to N-1, and unidirectional edge information is provided via a 2D integer array. For each node i, you must return a list of all reachable predecessor nodes along paths leading to that node, sorted in ascending order. Based on input constraints, the number of nodes is at most 1000, and the number of edges is at most 2000. The graph is directed and contains no cycles.
+A directed acyclic graph (DAG) with N nodes is given. Nodes are numbered from 0 to N-1, and unidirectional edge information is provided via a 2D integer array.
+
+For each node i, you must return a list of all reachable predecessor nodes along paths leading to that node, sorted in ascending order. Based on input constraints, the number of nodes is at most 1000, and the number of edges is at most 2000.
+
+The graph is directed and contains no cycles.
 
 ## Approach
 
-Performing a depth-first search (DFS) starting from each node allows you to record the current starting node as an ancestor for all reachable successor nodes. After constructing the graph using an adjacency list, iterate from 0 to N-1 and conduct independent traversals. During traversal, store the current starting node's ID in visited nodes and use a visited array to prevent duplicate visits. Since starting nodes are explored in ascending order, the ancestor lists naturally remain sorted. **Independent traversal per starting node** and **duplicate prevention via a visited array** are key.
+Performing a depth-first search (DFS) starting from each node allows you to record the current starting node as an ancestor for all reachable successor nodes. After constructing the graph using an adjacency list, iterate from 0 to N-1 and conduct independent traversals.
+
+During traversal, store the current starting node's ID in visited nodes and use a visited array to prevent duplicate visits. Since starting nodes are explored in ascending order, the ancestor lists naturally remain sorted. **Independent traversal per starting node** and **duplicate prevention via a visited array** are key.
 
 ## Solution
 
@@ -23,7 +29,7 @@ class Solution:
         adj = [[] for _ in range(n)]
         for u, v in edges:
             adj[u].append(v)
-        
+
         result = [[] for _ in range(n)]
         for i in range(n):
             visited = [False] * n
