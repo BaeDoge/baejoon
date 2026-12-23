@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Django 폼 체크박스 미선택 오류 해결"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "체크박스 미선택 시 POST 키가 누락되어 발생하는 MultiValueDictKeyError를 기본값과 Django BooleanField로 처리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Django 뷰에서 `request.POST['is_private']`처럼 키에 직접 접근하면 체크박스를 선택하지 않은 요청에서 `MultiValueDictKeyError`가 발생할 수 있습니다. HTML 체크박스는 선택되지 않으면 해당 필드를 요청 본문에 포함하지 않기 때문입니다.
