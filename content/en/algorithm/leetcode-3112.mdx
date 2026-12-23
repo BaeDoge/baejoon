@@ -13,26 +13,39 @@ topics:
 
 ## Problem
 
-An undirected weighted graph with n vertices is given. The edges array represents the endpoints and travel time of each edge, while the disappear array records the time each node vanishes from the graph. The starting point is node 0, and you must find the minimum time to reach a specific node i. However, if the arrival time is equal to or later than the node's disappearance time, it cannot be visited, and -1 should be returned in that case. Unreachable nodes also return -1. The number of vertices is at most 50,000, and the number of edges is at most 100,000.
+You are given an undirected weighted graph with `n` vertices. Each edge has a travel time, and `disappear[i]` is the time when node `i` disappears.
+
+Starting from node 0, find the earliest valid arrival time for every node. **A node cannot be visited when the arrival time is equal to or later than its disappearance time.** Return -1 for unreachable nodes.
+
 
 ## Approach
 
-Since the graph has positive weights, Dijkstra's algorithm can be applied. Use a priority queue to explore adjacent nodes based on the shortest time calculated so far. Unlike standard Dijkstra, a disappearance time constraint is added, so update a node as reachable only if the expected arrival time after traversing an edge is strictly earlier than its disappearance time. This allows efficiently finding the minimum reachable time for each node.
+All edge weights are positive, so Dijkstra's algorithm with a min-heap is appropriate. Expand the node with the smallest known arrival time and examine its neighbors.
+
+There is one additional condition: the new arrival time must be strictly earlier than the destination node's disappearance time. Only then should the distance be updated and the state pushed onto the heap.
+
+<Callout type="warning" title="Strict comparison matters">
+Use `new_time < disappear[v]`, not `<= `. Arriving exactly at the disappearance time is too late.
+</Callout>
+
 
 ## Solution
 
-### Hint 1
-Recall the standard approach of using a priority queue to find shortest paths in weighted graphs.
+<Spoiler title="Hint 1">
+Use a priority queue to find shortest paths in a graph with positive edge weights.
+</Spoiler>
 
-### Hint 2
-Add a condition to only push nodes to the queue when the arrival time is faster than the disappearance time, and update the record if a faster time is found.
+<Spoiler title="Hint 2">
+Only push a neighbor into the queue when its arrival time is earlier than its disappearance time.
+</Spoiler>
 
-### Solution Steps
-1. Construct the graph using an adjacency list.
-2. Insert the starting node's time and vertex number into a min-heap.
-3. Extract the minimum time from the heap and explore adjacent nodes.
-4. Update the record and add to the heap if the arrival time is faster than the disappearance time and shorter than the existing shortest time.
-5. Once all exploration is complete, return the times of reachable nodes in an array.
+<Steps>
+  <Step title="Build the graph">Create an undirected adjacency list.</Step>
+  <Step title="Initialize distances">Set the distance to node 0 to zero and all others to infinity. Push the start state into a min-heap.</Step>
+  <Step title="Explore shortest paths">Pop the smallest time and calculate arrival times for adjacent nodes.</Step>
+  <Step title="Check disappearance">Update a neighbor only when the arrival time is strictly earlier than its disappearance time and improves the known distance.</Step>
+  <Step title="Format the result">Replace unreachable distances with -1.</Step>
+</Steps>
 
 ```python
 import heapq
@@ -69,15 +82,26 @@ class Solution:
                 answer.append(t)
         return answer
 ```
-The time complexity is O((N + M) log N), and the space complexity is O(N + M), where N is the number of vertices and M is the number of edges.
+
+<StatGrid>
+  <Stat value="O((N + M) log N)" label="Time complexity" detail="Dijkstra with a priority queue"></Stat>
+  <Stat value="O(N + M)" label="Space complexity" detail="Adjacency list, distance array, and heap"></Stat>
+</StatGrid>
+
 
 ## Alternative Approaches
 
-BFS can be applied instead of Dijkstra's algorithm, but it only works correctly when all edge weights are 1. Since this problem has varied weights, BFS cannot guarantee the shortest time. Therefore, a Dijkstra-based approach that handles positive weights is the only optimal solution. If the disappearance time is infinite for all nodes, it reduces to a standard shortest path problem and behaves identically.
+BFS finds shortest paths when every edge has the same weight, typically 1. This graph can have different positive edge weights, so ordinary BFS does not guarantee the shortest arrival time.
+
+Dijkstra handles the weighted edges; the disappearance constraint is added to its relaxation condition.
+
 
 ## Additional Notes
 
-Since the disappearance time applies based on the arrival time at the node, visiting is impossible if the completion of movement exactly matches the disappearance time. This is clearly visible in examples 1 and 3 of the problem. Additionally, disconnected nodes or nodes unreachable from the starting node are automatically handled as -1. When implementing the algorithm, applying an optimization to immediately skip when the extracted time from the heap is larger than the existing record can reduce unnecessary operations.
+The comparison with `disappear[v]` must be strict. A node that disappears at time 5 cannot be visited by arriving at time 5.
+
+When a heap entry has a time greater than the current best distance, skip it. It is an outdated entry and does not need to expand the graph again.
+
 
 ## Sources
 

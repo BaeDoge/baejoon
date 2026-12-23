@@ -15,7 +15,9 @@ The problem strictly requires linear time complexity $O(n)$ and constant space c
 
 ## Approach
 
-Performing an XOR operation across the entire array cancels out elements that appear twice, leaving only `xor_sum`, which is the XOR result of the two numbers `a` and `b` that appear once. Since `a` and `b` are different, at least one bit in `xor_sum` is 1. This set bit indicates a position where `a` and `b` have different values.
+Performing an XOR operation across the entire array cancels out elements that appear twice, leaving only `xor_sum`, which is the XOR result of the two numbers `a` and `b` that appear once.
+
+Since `a` and `b` are different, at least one bit in `xor_sum` is 1. This set bit indicates a position where `a` and `b` have different values.
 
 <StatGrid>
 <Stat value="O(n)" label="Time Complexity" detail="Two passes through the array"></Stat>
@@ -75,7 +77,9 @@ class Solution:
 
 ## Additional Notes
 
-In bitwise operations, `diff = xor_sum & -xor_sum` is a standard technique that leverages the **two's complement** representation of negative numbers to extract only the rightmost set bit of `xor_sum`. This allows finding the separating bit in constant time without iterating through each bit. Since the problem allows any return order, both `[a, b]` and `[b, a]` are accepted as correct answers.
+In bitwise operations, `diff = xor_sum & -xor_sum` is a standard technique that leverages the **two's complement** representation of negative numbers to extract only the rightmost set bit of `xor_sum`.
+
+This allows finding the separating bit in constant time without iterating through each bit. Since the problem allows any return order, both `[a, b]` and `[b, a]` are accepted as correct answers.
 
 ## Sources
 

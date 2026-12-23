@@ -7,7 +7,9 @@ tag: "Troubleshooting"
 
 ## Symptom
 
-Attempts to apply the SQL `SELECT ... WHERE name LIKE '%m%'` syntax in a MongoDB environment fail because the official documentation does not list a `like` operator. Standard SQL syntax for filtering records containing a specific string does not work directly in MongoDB. Developers often experience confusion while searching for alternative operators for pattern matching.
+Attempts to apply the SQL `SELECT ... WHERE name LIKE '%m%'` syntax in a MongoDB environment fail because the official documentation does not list a `like` operator.
+
+Standard SQL syntax for filtering records containing a specific string does not work directly in MongoDB. Developers often experience confusion while searching for alternative operators for pattern matching.
 
 ```sql
 SELECT * FROM users WHERE name LIKE '%m%'
@@ -15,7 +17,9 @@ SELECT * FROM users WHERE name LIKE '%m%'
 
 ## Cause
 
-MongoDB does not implement the SQL `LIKE` operator; instead, it uses **Regular Expression** for pattern matching. Unlike the SQL `%` wildcard, MongoDB defines search conditions by directly assigning a regular expression object to a field value. This often leads developers with SQL experience to mistakenly assume an operator is missing when writing MongoDB queries.
+MongoDB does not implement the SQL `LIKE` operator; instead, it uses **Regular Expression** for pattern matching. Unlike the SQL `%` wildcard, MongoDB defines search conditions by directly assigning a regular expression object to a field value.
+
+This often leads developers with SQL experience to mistakenly assume an operator is missing when writing MongoDB queries.
 
 ## Solution
 

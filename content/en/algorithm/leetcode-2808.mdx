@@ -11,11 +11,17 @@ topics:
 
 ## Problem
 
-You are given an integer array nums with a 0-based index. Each second, the element at each index is simultaneously replaced by itself, its left neighbor, or its right neighbor. Since it is a circular array, the end and start are connected, applying modulo arithmetic during index calculations. You must return the minimum time required to repeat this operation until all elements become the same value. The array length is at most 100,000, and element values can be up to 1 billion.
+You are given an integer array nums with a 0-based index. Each second, the element at each index is simultaneously replaced by itself, its left neighbor, or its right neighbor.
+
+Since it is a circular array, the end and start are connected, applying modulo arithmetic during index calculations. You must return the minimum time required to repeat this operation until all elements become the same value.
+
+The array length is at most 100,000, and element values can be up to 1 billion.
 
 ## Approach
 
-The final unified value must be one of the values already present in the initial array. To cover all elements when selecting a specific value, you must first fill the largest gap between identical values. When the gap is g, diffusion occurs simultaneously from both ends, taking g // 2 seconds. Calculate the maximum gap for each appearing value, then find the minimum among them to get the overall minimum time.
+The final unified value must be one of the values already present in the initial array. To cover all elements when selecting a specific value, you must first fill the largest gap between identical values.
+
+When the gap is g, diffusion occurs simultaneously from both ends, taking g // 2 seconds. Calculate the maximum gap for each appearing value, then find the minimum among them to get the overall minimum time.
 
 ### Learning Steps
 1. Store the sorted indices of each value's occurrences in a hash map.
@@ -25,7 +31,9 @@ The final unified value must be one of the values already present in the initial
 
 ## Solution
 
-Use a hash map to record the occurrence positions of each number, then calculate the gaps between adjacent positions. Considering the circular array property, include the gap between the last and first positions to find the maximum gap. The value obtained by dividing the maximum gap by 2 is the minimum time required to unify the array with that number. Compare this value for all numbers and return the global minimum.
+Use a hash map to record the occurrence positions of each number, then calculate the gaps between adjacent positions. Considering the circular array property, include the gap between the last and first positions to find the maximum gap.
+
+The value obtained by dividing the maximum gap by 2 is the minimum time required to unify the array with that number. Compare this value for all numbers and return the global minimum.
 
 ```python
 from collections import defaultdict
@@ -52,11 +60,15 @@ class Solution:
 
 ## Alternative Approaches
 
-You can calculate gaps using two pointers without generating a sorted index list, but implementation complexity increases. Brute force simulation updates all elements every second, resulting in O(N^2) time complexity and failing to meet the constraints. The hash map-based approach is most suitable regarding data structure utilization and computational efficiency.
+You can calculate gaps using two pointers without generating a sorted index list, but implementation complexity increases.
+
+Brute force simulation updates all elements every second, resulting in O(N^2) time complexity and failing to meet the constraints. The hash map-based approach is most suitable regarding data structure utilization and computational efficiency.
 
 ## Additional Notes
 
-You must account for the circular array property when calculating gaps. The difference between the last and first indices is calculated using the formula n + first_idx - last_idx. If a value appears only once, the gap equals the array length n, requiring n // 2 seconds. If the input array length is 1, the gap is 0, so return 0 immediately.
+You must account for the circular array property when calculating gaps. The difference between the last and first indices is calculated using the formula n + first_idx - last_idx.
+
+If a value appears only once, the gap equals the array length n, requiring n // 2 seconds. If the input array length is 1, the gap is 0, so return 0 immediately.
 
 ## Sources
 

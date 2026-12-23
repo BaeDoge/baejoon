@@ -7,7 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-`etcd` is a distributed key-value store designed to safely store the most critical data in distributed systems. Rather than being a simple data store, this project focuses on resolving data inconsistency issues that can arise in distributed environments. Launched in 2013, it is now a core CNCF (Cloud Native Computing Foundation) project, widely recognized as the backend for storing Kubernetes state information.
+`etcd` is a distributed key-value store designed to safely store the most critical data in distributed systems.
+
+Rather than being a simple data store, this project focuses on resolving data inconsistency issues that can arise in distributed environments.
+
+Launched in 2013, it is now a core CNCF (Cloud Native Computing Foundation) project, widely recognized as the backend for storing Kubernetes state information.
 
 The project offers both an executable server application and a Go library. Users can deploy `etcd` servers directly to operate a cluster, or integrate distributed consensus capabilities into their own applications using the provided client libraries.
 
@@ -16,7 +20,9 @@ The project offers both an executable server application and a Go library. Users
 Understanding `etcd` requires mastering these three concepts:
 
 1. **Raft Consensus Algorithm**: The core engine of `etcd`. It maintains data consistency across multiple nodes sharing a single state, even during network failures or node crashes. It is implemented via the `go.etcd.io/raft/v3` package.
+
 2. **gRPC API**: Client-server communication is built on gRPC. Operations such as key-value reads, writes, and Watches are performed through interfaces defined in `api/etcdserverpb/rpc.proto`.
+
 3. **MVCC (Multi-Version Concurrency Control)**: `etcd` manages key change histories by version. This enables efficient retrieval of data at specific points in time and provides a real-time Watch feature to track data changes.
 
 ## Repository Structure and Actual Flow
@@ -42,7 +48,9 @@ func New(client *clientv3.Client, prefix string, opts ...Option) (*Cache, error)
 }
 ```
 
-This code clearly documents that constraints may arise depending on infrastructure setup (such as gRPC proxy usage) when implementing specific features. It demonstrates `etcd`'s design philosophy of proactively warning about potential side effects in complex distributed network topologies, going beyond simple feature implementation.
+This code clearly documents that constraints may arise depending on infrastructure setup (such as gRPC proxy usage) when implementing specific features.
+
+It demonstrates `etcd`'s design philosophy of proactively warning about potential side effects in complex distributed network topologies, going beyond simple feature implementation.
 
 ## Trade-offs Compared with Alternatives
 

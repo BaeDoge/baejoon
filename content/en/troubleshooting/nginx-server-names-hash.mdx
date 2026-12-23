@@ -24,7 +24,11 @@ This error occurs only when a virtual host with a long domain name is added to a
 
 ## Cause
 
-Nginx internally manages the value of the `server_name` directive as a hash table. With the default settings, the hash bucket size is limited, so if the string length of the domain name exceeds a certain threshold, memory allocation fails. Consequently, hash table creation fails during the `nginx -t` syntax check phase, halting the service start process. The primary cause is the impact of the total domain name length on the bucket size limit, rather than hyphens or special characters.
+Nginx internally manages the value of the `server_name` directive as a hash table. With the default settings, the hash bucket size is limited, so if the string length of the domain name exceeds a certain threshold, memory allocation fails.
+
+Consequently, hash table creation fails during the `nginx -t` syntax check phase, halting the service start process.
+
+The primary cause is the impact of the total domain name length on the bucket size limit, rather than hyphens or special characters.
 
 ## Solution
 
@@ -39,11 +43,17 @@ After modification, run `nginx -t` to perform a syntax check. If it returns a su
 
 ## Alternative Solutions
 
-If the current bucket size is insufficient and the same error persists, you can incrementally increase the value to 128 or 256. This method applies when domain names are extremely long or multiple `server_name` directives are defined, making the default 64 insufficient for the buffer. Note that each increase must comply with the power-of-two rule, and setting an unnecessarily large value may only increase memory usage, so choose the minimum required size.
+If the current bucket size is insufficient and the same error persists, you can incrementally increase the value to 128 or 256.
+
+This method applies when domain names are extremely long or multiple `server_name` directives are defined, making the default 64 insufficient for the buffer.
+
+Note that each increase must comply with the power-of-two rule, and setting an unnecessarily large value may only increase memory usage, so choose the minimum required size.
 
 ## Additional Notes
 
-This error is unrelated to special characters or hyphens in domain names; it occurs solely due to the combination of hash bucket size and domain name length. When modifying settings, the directive must be placed inside the `http` block. Placing it in a `server` or `events` block will result in an invalid directive error. When editing configuration files in a production environment, always back up the file beforehand and run `nginx -t` checks to minimize service downtime.
+This error is unrelated to special characters or hyphens in domain names; it occurs solely due to the combination of hash bucket size and domain name length. When modifying settings, the directive must be placed inside the `http` block.
+
+Placing it in a `server` or `events` block will result in an invalid directive error. When editing configuration files in a production environment, always back up the file beforehand and run `nginx -t` checks to minimize service downtime.
 
 ## Sources
 

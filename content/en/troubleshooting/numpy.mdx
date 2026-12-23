@@ -29,7 +29,9 @@ ValueError: The truth value of an array with more than one element is ambiguous.
 
 ## Cause
 
-Python's built-in **`and`** keyword assumes both operands are scalar boolean values. Since numpy arrays contain multiple elements, determining a single true/false value for the entire array is ambiguous. To prevent this ambiguity, numpy rejects `and` operations and instead requires explicit methods for element-wise operations.
+Python's built-in **`and`** keyword assumes both operands are scalar boolean values. Since numpy arrays contain multiple elements, determining a single true/false value for the entire array is ambiguous.
+
+To prevent this ambiguity, numpy rejects `and` operations and instead requires explicit methods for element-wise operations.
 
 ## Solution
 

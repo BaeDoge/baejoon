@@ -7,11 +7,19 @@ tag: "Algorithm"
 
 ## Problem
 
-The `coordinates` array represents points on an `XY` plane. You must implement a function that checks whether all points in the array lie on a single straight line. The input array length is at least 2, and coordinates range from `-10^4` to `10^4`. There are no duplicate points, and each point is provided in `[x, y]` format.
+The `coordinates` array represents points on an `XY` plane. You must implement a function that checks whether all points in the array lie on a single straight line.
+
+The input array length is at least 2, and coordinates range from `-10^4` to `10^4`. There are no duplicate points, and each point is provided in `[x, y]` format.
 
 ## Approach
 
-For three points to be collinear, the slopes of the two line segments connecting them must be identical. That is, `(y2 - y1) / (x2 - x1)` must equal `(y3 - y2) / (x3 - x2)`. Since division by zero occurs with vertical lines, we convert this to a multiplication-based verification. Using the formula `(y2 - y1) * (x3 - x2) = (y3 - y2) * (x2 - x1)` allows us to **consistently handle both vertical and horizontal lines without distinction**. By iterating through the array and verifying that every set of three adjacent points satisfies this equation, we can determine if all points form a straight line.
+For three points to be collinear, the slopes of the two line segments connecting them must be identical. That is, `(y2 - y1) / (x2 - x1)` must equal `(y3 - y2) / (x3 - x2)`.
+
+Since division by zero occurs with vertical lines, we convert this to a multiplication-based verification.
+
+Using the formula `(y2 - y1) * (x3 - x2) = (y3 - y2) * (x2 - x1)` allows us to **consistently handle both vertical and horizontal lines without distinction**.
+
+By iterating through the array and verifying that every set of three adjacent points satisfies this equation, we can determine if all points form a straight line.
 
 <StatGrid>
 <Stat value="O(N)" label="Time Complexity" detail="Single pass through the array"></Stat>
@@ -43,7 +51,9 @@ class Solution:
         return True
 ```
 
-This code iterates through the array exactly once, proportional to its length, resulting in **O(N)** time complexity. No additional data structures are used, yielding **O(1)** space complexity. Python's arbitrary-precision integers prevent overflow even when the product of coordinate differences reaches up to `4 * 10^8`.
+This code iterates through the array exactly once, proportional to its length, resulting in **O(N)** time complexity. No additional data structures are used, yielding **O(1)** space complexity.
+
+Python's arbitrary-precision integers prevent overflow even when the product of coordinate differences reaches up to `4 * 10^8`.
 
 ## Alternative Approaches
 
@@ -62,7 +72,9 @@ Both methods share the same mathematical principle and identical time and space 
 
 ## Additional Notes
 
-The multiplication comparison formula accurately reflects sign changes even when coordinates are negative or at boundary values, preventing errors. Tests must explicitly verify vertical lines, horizontal lines, and minimum input sizes. Since the algorithm's core objective is **avoiding floating-point operations**, slope verification using integer multiplication is the optimal method for guaranteeing precision.
+The multiplication comparison formula accurately reflects sign changes even when coordinates are negative or at boundary values, preventing errors. Tests must explicitly verify vertical lines, horizontal lines, and minimum input sizes.
+
+Since the algorithm's core objective is **avoiding floating-point operations**, slope verification using integer multiplication is the optimal method for guaranteeing precision.
 
 ## Sources
 
