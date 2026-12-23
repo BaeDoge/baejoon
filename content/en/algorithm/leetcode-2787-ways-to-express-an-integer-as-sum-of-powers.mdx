@@ -1,24 +1,30 @@
 ---
 title: "[Coding Test] LeetCode 2787 Ways to Express an Integer as Sum of Powers"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Calculates the number of ways to express n as a sum of distinct positive integers raised to the power x using 0/1 knapsack dynamic programming."
 tag: "Algorithm"
 difficulty: "Medium"
 topics:
   - "Dynamic Programming"
 ---
-
 ## Problem
 
 Given two positive integers `n` and `x`, find the number of sets of distinct positive integers whose `x`th powers sum to `n`. For example, if `n = 10` and `x = 2`, the only valid combination is `3^2 + 1^2 = 10`, so the answer is `1`. Since the result can be very large, output it modulo `10^9 + 7`. Constraints: `n` is at most `300`, and `x` is at most `5`.
 
 ## Approach
 
-This problem asks for the number of ways to select or skip each natural number `i` such that the sum of their `x`th powers equals `n`. It shares the same structure as the 0/1 Knapsack problem, where items cannot be reused. Define `dp[j]` as the number of ways to achieve a sum of `j`. Iterate through all valid natural numbers `i` (`i^x <= n`) one by one and update the `dp` array backwards. The key is to iterate the inner loop backwards from `n` down to `i^x` since each number can only be used once. Time complexity is `O(n * n^(1/x))`, and space complexity is `O(n)`.
+This problem asks for the number of ways to select or skip each natural number `i` such that the sum of their `x`th powers equals `n`. It shares the same structure as the 0/1 Knapsack problem, where items cannot be reused.
 
-> **Hint 1:** Treat the `x`th power of each natural number `i` (`i^x`) as a weight, and find the number of ways to fill the knapsack to reach a total weight of `n`.
-> **Hint 2:** Since reuse is not allowed, update the `dp` array backwards from `n` down to `i^x` each time you process a specific `i^x`.
-> **Solution Steps:** 1. Initialize a `dp` array of size `n+1` and set `dp[0]` to `1`. 2. Increment `i` starting from `1`, repeating until `i^x` exceeds `n`. 3. For each `i`, iterate `j` backwards from `n` down to `i^x`, adding `dp[j - i^x]` to `dp[j]`. 4. Store the result of all operations modulo `10^9 + 7`.
+Define `dp[j]` as the number of ways to achieve a sum of `j`. Iterate through all valid natural numbers `i` (`i^x <= n`) one by one and update the `dp` array backwards.
+
+The key is to iterate the inner loop backwards from `n` down to `i^x` since each number can only be used once. Time complexity is `O(n * n^(1/x))`, and space complexity is `O(n)`.
+
+### Implementation steps
+1. Initialize a `dp` array of size `n+1` and set `dp[0]` to `1`
+2. Increment `i` starting from `1`, repeating until `i^x` exceeds `n`
+3. For each `i`, iterate `j` backwards from `n` down to `i^x`, adding `dp[j - i^x]` to `dp[j]`
+4. Store the result of all operations modulo `10^9 + 7`
 
 ## Solution
 
@@ -46,7 +52,11 @@ The time complexity is `O(n * n^(1/x))`. When `x` is `1`, up to `n` numbers are 
 
 ## Alternative Approaches
 
-A DFS approach with recursion and memoization can be used. Define the state as `(current_base, current_sum)` and branch into including or excluding the current base's `x`th power. Return `1` if `current_sum` equals `n`, and return `0` if it exceeds `n` or only larger `x`th powers remain than the available capacity. Using a memoization table eliminates redundant calculations, keeping the time complexity identical to DP at `O(n * n^(1/x))`, though constant factors are higher due to recursion overhead. The space complexity is `O(n * n^(1/x))`.
+A DFS approach with recursion and memoization can be used. Define the state as `(current_base, current_sum)` and branch into including or excluding the current base's `x`th power.
+
+Return `1` if `current_sum` equals `n`, and return `0` if it exceeds `n` or only larger `x`th powers remain than the available capacity. Using a memoization table eliminates redundant calculations, keeping the time complexity identical to DP at `O(n * n^(1/x))`, though constant factors are higher due to recursion overhead.
+
+The space complexity is `O(n * n^(1/x))`.
 
 ```python
 class Solution:
@@ -77,7 +87,9 @@ class Solution:
 
 ## Additional Notes
 
-When `x` is `1`, the problem resembles the Partition Problem, and DP performs very efficiently for small `n` values. Modulo operations must be applied at each addition to prevent integer overflow issues. Backward `dp` updates are a standard technique for the 0/1 Knapsack problem that explicitly prevents selecting the same element multiple times. Given the small constraints on `n` and `x`, you can implement this without worrying about recursion depth limits or stack overflows.
+When `x` is `1`, the problem resembles the Partition Problem, and DP performs very efficiently for small `n` values. Modulo operations must be applied at each addition to prevent integer overflow issues.
+
+Backward `dp` updates are a standard technique for the 0/1 Knapsack problem that explicitly prevents selecting the same element multiple times. Given the small constraints on `n` and `x`, you can implement this without worrying about recursion depth limits or stack overflows.
 
 ## Sources
 
