@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Resolving PIL JPEG Decoder Unavailable Error"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "This guide explains how to resolve an error occurring when PIL or Pillow processes JPEG images due to a missing system libjpeg development library."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 An `IOError` exception occurs when loading a JPEG file using the `from PIL import Image` module. This error appears when the `_getdecoder` function in `PIL/Image.py` fails to load the decoder.
