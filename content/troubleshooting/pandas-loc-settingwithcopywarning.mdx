@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Pandas .loc 사용 시 SettingWithCopyWarning 발생"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "필터링한 DataFrame을 수정할 때 발생하는 SettingWithCopyWarning의 의미와 pandas 버전별 안전한 수정 방법을 정리합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 `dropna()` 등으로 행을 필터링한 뒤 새 컬럼을 추가하면 pandas 2.x 환경에서 `SettingWithCopyWarning`이 발생할 수 있습니다. `.loc`을 사용했는데도 경고가 나타나면, 단순히 대입 문법만 바꾸기보다 **수정하려는 대상이 원본인지 별도 DataFrame인지** 먼저 구분해야 합니다.
