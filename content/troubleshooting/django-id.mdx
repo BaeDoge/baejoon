@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Django 마이그레이션 시 id 필드 정수 변환 오류"
 publishedAt: "2026-12-01"
+updatedAt: "2026-12-23"
 summary: "Django 마이그레이션 실행 중 id 필드에 문자열 기본값이 할당되어 정수 변환이 실패하는 문제를 해결한다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Django 마이그레이션 실행 시 `ValueError`가 발생한다. 구체적으로 `django/db/models/fields/__init__.py` 내부의 `get_prep_value` 메서드에서 `int(value)` 호출 시 문자열 변환이 실패한다. 오류는 `ccapp.0009_auto_20191207_2148` 마이그레이션 적용 단계에서 출력된다.
