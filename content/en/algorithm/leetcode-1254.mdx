@@ -1,13 +1,15 @@
 ---
 title: "[Coding Test] LeetCode 1254 Counting Closed Islands"
 publishedAt: "2026-12-15"
+updatedAt: "2026-12-23"
 summary: "Finds the number of land connected components that do not touch the boundary in a 2D grid using depth-first search."
 tag: "Algorithm"
 ---
-
 ## Problem
 
-A 2D grid consisting of 0s and 1s is given, where a set of 0s adjacent in four directions is defined as an island. Islands completely surrounded by 1s in all directions are classified as closed islands, and land located on the grid edges cannot be closed islands because they touch the boundary. The goal of this problem is to find the **number of closed islands** that are completely isolated inside the grid. The grid dimensions are at most 100x100, and each cell contains only 0 or 1.
+A 2D grid consisting of 0s and 1s is given, where a set of 0s adjacent in four directions is defined as an island. Islands completely surrounded by 1s in all directions are classified as closed islands, and land located on the grid edges cannot be closed islands because they touch the boundary.
+
+The goal of this problem is to find the **number of closed islands** that are completely isolated inside the grid. The grid dimensions are at most 100x100, and each cell contains only 0 or 1.
 
 ## Approach
 
@@ -20,7 +22,11 @@ Since 0s on the grid edges necessarily touch the boundary and cannot form closed
 
 ## Solution
 
-We implement depth-first search to perform two steps. First, we check boundary cells and convert all connected land. Then, we iterate through the entire grid to count the remaining land islands. Directly modifying the grid replaces the need for a separate visited array, keeping the implementation concise. This code is structured as a class for immediate verification on the LeetCode judge.
+We implement depth-first search to perform two steps. First, we check boundary cells and convert all connected land.
+
+Then, we iterate through the entire grid to count the remaining land islands. Directly modifying the grid replaces the need for a separate visited array, keeping the implementation concise.
+
+This code is structured as a class for immediate verification on the LeetCode judge.
 
 ```python
 from typing import List
@@ -29,9 +35,9 @@ class Solution:
     def closedIsland(self, grid: List[List[int]]) -> int:
         if not grid:
             return 0
-        
+
         rows, cols = len(grid), len(grid[0])
-        
+
         def dfs(r: int, c: int) -> None:
             if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 1:
                 return
@@ -45,7 +51,7 @@ class Solution:
             for c in [0, cols - 1]:
                 if grid[r][c] == 0:
                     dfs(r, c)
-                    
+
         for c in range(cols):
             for r in [0, rows - 1]:
                 if grid[r][c] == 0:
