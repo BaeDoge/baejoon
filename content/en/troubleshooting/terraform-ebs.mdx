@@ -1,0 +1,78 @@
+---
+title: "[Troubleshooting] Choosing Terraform EBS Volume Attachment Methods"
+publishedAt: "2026-12-23"
+summary: "This document outlines the practical differences and selection criteria between the two methods for attaching EBS volumes to EC2 instances in Terraform."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When configuring AWS EC2 instances with Terraform, it is observed that the `ebs_block_device` parameter and the combination of `aws_ebs_volume` resources produce identical results. From an infrastructure management perspective, failing to clearly distinguish the subtle differences or precautions for each method makes it difficult to choose the appropriate configuration.
+```hcl
+# 방법 1: 인스턴스 내부 파라미터 사용
+resource "aws_instance" "example" {
+  ami           = "ami-12345678"
+  instance_type = "t2.micro"
+  
+  ebs_block_device {
+    device_name = "/dev/sda1"
+    volume_size = 20
+  }
+}
+
+# 방법 2: 별도 리소스 조합 사용
+resource "aws_ebs_volume" "example" {
+  availability_zone = "us-east-1a"
+  size              = 20
+}
+
+resource "aws_volume_attachment" "example" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.example.id
+  instance_id = aws_instance.example.id
+}
+```
+
+## Cause
+
+Both methods invoke different AWS APIs internally but result in identical EBS volume functionality and constraints. `ebs_block_device` uses the `BlockDeviceMapping` parameter of the `RunInstances` API during instance creation, while the separate resource combination calls the `CreateVolume` and `AttachVolume` APIs. The Terraform AWS Provider abstracts this difference, managing the final volume state identically.
+
+## Solution
+
+Use `ebs_block_device` when the instance and volume lifecycles must remain synchronized. This approach declaratively defines both instance configuration and storage attachment within a single resource block, resulting in concise and highly readable configurations.
+```hcl
+resource "aws_instance" "primary" {
+  ami           = "ami-12345678"
+  instance_type = "t2.micro"
+  
+  ebs_block_device {
+    device_name = "/dev/sda1"
+    volume_size = 20
+    volume_type = "gp3"
+  }
+}
+```
+
+## Alternative Solutions
+
+Use separate `aws_ebs_volume` and `aws_volume_attachment` resources when the volume lifecycle needs to be managed independently from the instance. This approach aligns with storage virtualization concepts, allowing you to create a standalone volume first and attach or detach it as needed, enabling flexible data management.
+```hcl
+resource "aws_ebs_volume" "standalone" {
+  availability_zone = "us-east-1a"
+  size              = 20
+}
+
+resource "aws_volume_attachment" "standalone_attach" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.standalone.id
+  instance_id = aws_instance.secondary.id
+}
+```
+
+## Additional Notes
+
+Both methods have no technical differences regarding AWS volume options and constraints. The selection criteria should be determined based on infrastructure design flexibility and operational workflows. Since the Terraform state file accurately tracks resource changes for both approaches, choose the structure that best aligns with your team's maintenance standards.
+
+## Sources
+
+- StackOverflow: [terraform ebs_block_device vs aws_ebs_volume resource](https://stackoverflow.com/questions/57414666/terraform-ebs-block-device-vs-aws-ebs-volume-resource) — Author: Vano(question), Ben Whaley(answer) (CC BY-SA)
