@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Inheriting Python Standard Exception Classes and Handling Messages"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Describes how to declare custom exceptions in Python that follow standard exception class conventions while including additional data."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 Assigning `self.message = message` in the `__init__` method to set an exception message triggers a `BaseException.message has been deprecated` warning in Python 2.6 environments. Developers want to create exception classes that include additional data (strings or objects) and follow standard conventions to ensure proper operation across various Python versions.
