@@ -43,10 +43,10 @@ export default function HomePage() {
     <section className="section-block latest-section">
       <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>최신 글</h2></div><span className="muted">새로 발행한 기술 기록을 최신순으로 보여줍니다.</span></div>
       {latestPosts.length > 0 && <>
-        <Link href={'/' + latestPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
+        <Link href={'/' + latestPosts[0].category + '/' + latestPosts[0].slug} className="featured-post">
           <div className="featured-label">LATEST ARTICLE <span>↗</span></div>
-          <div className="featured-content"><span className="post-category">{featuredPosts[0].categoryLabel}</span><h3>{featuredPosts[0].title}</h3><p>{featuredPosts[0].summary}</p><div className="post-meta">{featuredPosts[0].publishedAt} <span>·</span> {featuredPosts[0].readingMinutes}분 읽기</div></div>
-          <div className="featured-decoration" aria-hidden="true">{({ algorithm: '01', troubleshooting: '⌘', paper: '◉', opensource: '{ }' })[featuredPosts[0].category] || '↗'}</div>
+          <div className="featured-content"><span className="post-category">{latestPosts[0].categoryLabel}</span><h3>{latestPosts[0].title}</h3><p>{latestPosts[0].summary}</p><div className="post-meta">{latestPosts[0].publishedAt} <span>·</span> {latestPosts[0].readingMinutes}분 읽기</div></div>
+          <div className="featured-decoration" aria-hidden="true">{({ algorithm: '01', troubleshooting: '⌘', paper: '◉', opensource: '{ }' })[latestPosts[0].category] || '↗'}</div>
         </Link>
         <div className="post-list">{latestPosts.slice(1).map(post => <Link href={'/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
           <span className="post-row-category">{post.categoryLabel}</span><span className="post-row-main"><strong>{post.title}</strong><small>{post.summary}</small></span><span className="post-row-date">{post.publishedAt}</span><span className="row-arrow">↗</span>
