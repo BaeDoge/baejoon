@@ -1,10 +1,10 @@
 ---
 title: "[Troubleshooting] Docker Nginx Static File Missing and Load Failure"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Load failure and resolution procedure caused by Vue.js static assets not mapping to the default Nginx path in a multi-stage build environment."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
 When building a Vue.js application with Docker and running it in an Nginx container, the browser displays a blank page. Checking the Nginx error logs shows a message indicating that the `/usr/share/nginx/html/vue-ims/js/chunk-vendors...js` file does not exist. Even when directly browsing the `/usr/share/nginx` directory inside the container, the built static files are not visible, which may lead to the mistaken assumption that the `COPY` command was not applied.
