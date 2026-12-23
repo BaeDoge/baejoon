@@ -3,7 +3,6 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import ArticlePre from '@/components/ArticlePre';
-import TodayAlgorithmProgress from '@/components/TodayAlgorithmProgress';
 import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler } from '@/components/ArticleBlocks';
 import { getAllPosts } from '@/lib/posts';
 
@@ -39,15 +38,6 @@ export default function TodayAlgorithm() {
   const algorithms = getAllPosts().filter((item) => item.category === 'algorithm');
   const post = getDailyPost(algorithms);
   if (!post) return <section className="today-algorithm"><p>알고리즘 글을 준비하고 있어요. 곧 오늘의 문제를 소개할게요!</p></section>;
-  const challenges = algorithms.slice(0, 30).map((item) => ({
-    slug: item.slug,
-    title: item.title,
-    summary: item.summary,
-    publishedAt: item.publishedAt,
-    difficulty: item.difficulty,
-    topics: item.topics,
-  }));
-
   const problemBody = extractProblem(post.content);
   const leetcodeMatch = post.content.match(/https?:\/\/leetcode\.com\/problems\/[^\s)]+/i);
   const problemUrl = leetcodeMatch ? leetcodeMatch[0].replace(/[.,]+$/, '') : 'https://leetcode.com/problemset/';
@@ -61,7 +51,6 @@ export default function TodayAlgorithm() {
         <div className="today-problem-body prose">{problemBody ? <MDXRemote source={problemBody} options={mdxOptions} components={mdxComponents} /> : <p>{post.summary}</p>}</div>
         <div className="today-problem-footer"><span>먼저 생각해 보고, 풀이를 확인해 보세요.</span><div className="today-actions"><Link className="button-secondary" href={`/algorithm/${post.slug}`}>해설 보기</Link><a className="button-primary" href={problemUrl} target="_blank" rel="noreferrer">LeetCode에서 풀어보기 ↗</a></div></div>
       </article>
-      <TodayAlgorithmProgress challenges={challenges} locale="ko" />
     </section>
   );
 }
