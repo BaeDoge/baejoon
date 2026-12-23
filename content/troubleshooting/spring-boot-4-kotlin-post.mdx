@@ -1,10 +1,10 @@
 ---
 title: "[트러블슈팅] Spring Boot 4 Kotlin POST 역직렬화 오류"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "Spring Boot 4 환경에서 Kotlin 컨트롤러의 POST 요청 파라미터에 `@RequestBody` 어노테이션 누락으로 인해 역직렬화 실패와 403 응답이 발생하는 문제를 해결합니다."
 tag: "Troubleshooting"
 ---
-
 ## 현상
 
 Spring Boot 4.0과 Kotlin 기반 API 서버에서 GET 요청은 정상 동작하나, POST 요청 시 403 Forbidden 오류가 발생합니다. JSON 페이로드를 Kotlin 데이터 클래스로 매핑하는 과정에서 실패하며, 실제 값이 포함된 JSON을 역직렬화할 때 생성자에 null 값이 전달되는 것과 같은 오류가 기록됩니다.
