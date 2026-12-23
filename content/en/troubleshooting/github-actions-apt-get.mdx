@@ -1,13 +1,15 @@
 ---
 title: "[Troubleshooting] GitHub Actions apt-get Permission Error"
 publishedAt: "2026-12-16"
+updatedAt: "2026-12-23"
 summary: "This guide explains how to resolve permission denied errors when installing apt packages in GitHub Actions runners by using the sudo command."
 tag: "Troubleshooting"
 ---
-
 ## Symptom
 
-When running `apt-get install libxml2-utils` in the `ubuntu-latest` environment of a GitHub Actions workflow, the installation process stops immediately. Because the runner operates in a non-root standard user environment, the system package manager cannot create the database lock file, resulting in a permission error. The reproduction conditions and actual error logs from the original source are as follows:
+When running `apt-get install libxml2-utils` in the `ubuntu-latest` environment of a GitHub Actions workflow, the installation process stops immediately. Because the runner operates in a non-root standard user environment, the system package manager cannot create the database lock file, resulting in a permission error.
+
+The reproduction conditions and actual error logs from the original source are as follows:
 ```yaml
 - name: Install xmllint
   run: apt-get install libxml2-utils
@@ -16,8 +18,7 @@ When running `apt-get install libxml2-utils` in the `ubuntu-latest` environment 
 ```text
 E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
 E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
-##[error]Process completed with exit code 100.
-```
+##[error]Process completed with exit code 100. ```
 </Terminal>
 
 ## Cause
@@ -44,7 +45,9 @@ Applying this configuration allows the runner to automatically escalate privileg
 
 ## Alternative Solutions
 
-If you require a specific language runtime or tool rather than a simple system package, it is recommended to avoid manual `apt-get` installation. GitHub Actions officially provides dedicated setup actions for major development environments. For example, when installing Python, Node.js, or Java, using the official language-specific actions automatically handles version management and environment variable configuration. If container isolation is mandatory or complex system dependency handling is required, you can configure a Docker-based custom runner as mentioned in the original text; however, the `sudo apt` method is the most efficient for general package installation.
+If you require a specific language runtime or tool rather than a simple system package, it is recommended to avoid manual `apt-get` installation. GitHub Actions officially provides dedicated setup actions for major development environments.
+
+For example, when installing Python, Node.js, or Java, using the official language-specific actions automatically handles version management and environment variable configuration. If container isolation is mandatory or complex system dependency handling is required, you can configure a Docker-based custom runner as mentioned in the original text; however, the `sudo apt` method is the most efficient for general package installation.
 <Compare>
 <ComparePanel title="sudo apt install" tone="good">Privilege escalation is straightforward and suitable for installing most system utilities.</ComparePanel>
 <ComparePanel title="Docker Container Runner" tone="neutral">Used when an isolated environment or complex dependency management is required.</ComparePanel>
