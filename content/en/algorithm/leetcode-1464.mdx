@@ -1,10 +1,10 @@
 ---
 title: "[Coding Test] LeetCode 1464 Maximum Product of Two Elements in an Array"
 publishedAt: "2026-12-02"
+updatedAt: "2026-12-23"
 summary: "Find the two largest values in one pass and compare the solution with sorting."
 tag: "Algorithm"
 ---
-
 ## Problem
 
 Given an integer array `nums`, choose two distinct indices `i` and `j` to maximize:
@@ -72,10 +72,10 @@ Sorting is concise, but it requires O(N log N) time and O(N) extra space for the
 
 <Compare>
   <ComparePanel title="Single pass" tone="good">
-    Uses O(N) time and O(1) extra space. It is the preferred approach when only the two largest values are needed.
+Uses O(N) time and O(1) extra space. It is the preferred approach when only the two largest values are needed.
   </ComparePanel>
   <ComparePanel title="Sorting">
-    Produces an ordered copy that can be reused for other operations. It performs more work than necessary when only two values are required.
+Produces an ordered copy that can be reused for other operations. It performs more work than necessary when only two values are required.
   </ComparePanel>
 </Compare>
 
