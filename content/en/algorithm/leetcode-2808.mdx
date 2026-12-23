@@ -1,6 +1,7 @@
 ---
 title: "[Coding Test] LeetCode 2808 Minimum Time to Equalize a Circular Array"
 publishedAt: "2026-12-22"
+updatedAt: "2026-12-23"
 summary: "An algorithm that calculates the minimum diffusion time by analyzing position gaps between identical values using a hash map."
 tag: "Algorithm"
 difficulty: "Medium"
@@ -8,14 +9,19 @@ topics:
   - "Array"
   - "Hash Table"
 ---
-
 ## Problem
 
-You are given an integer array nums with a 0-based index. Each second, the element at each index is simultaneously replaced by itself, its left neighbor, or its right neighbor. Since it is a circular array, the end and start are connected, applying modulo arithmetic during index calculations. You must return the minimum time required to repeat this operation until all elements become the same value. The array length is at most 100,000, and element values can be up to 1 billion.
+You are given an integer array nums with a 0-based index. Each second, the element at each index is simultaneously replaced by itself, its left neighbor, or its right neighbor.
+
+Since it is a circular array, the end and start are connected, applying modulo arithmetic during index calculations. You must return the minimum time required to repeat this operation until all elements become the same value.
+
+The array length is at most 100,000, and element values can be up to 1 billion.
 
 ## Approach
 
-The final unified value must be one of the values already present in the initial array. To cover all elements when selecting a specific value, you must first fill the largest gap between identical values. When the gap is g, diffusion occurs simultaneously from both ends, taking g // 2 seconds. Calculate the maximum gap for each appearing value, then find the minimum among them to get the overall minimum time.
+The final unified value must be one of the values already present in the initial array. To cover all elements when selecting a specific value, you must first fill the largest gap between identical values.
+
+When the gap is g, diffusion occurs simultaneously from both ends, taking g // 2 seconds. Calculate the maximum gap for each appearing value, then find the minimum among them to get the overall minimum time.
 
 ### Learning Steps
 1. Store the sorted indices of each value's occurrences in a hash map.
@@ -25,7 +31,9 @@ The final unified value must be one of the values already present in the initial
 
 ## Solution
 
-Use a hash map to record the occurrence positions of each number, then calculate the gaps between adjacent positions. Considering the circular array property, include the gap between the last and first positions to find the maximum gap. The value obtained by dividing the maximum gap by 2 is the minimum time required to unify the array with that number. Compare this value for all numbers and return the global minimum.
+Use a hash map to record the occurrence positions of each number, then calculate the gaps between adjacent positions. Considering the circular array property, include the gap between the last and first positions to find the maximum gap.
+
+The value obtained by dividing the maximum gap by 2 is the minimum time required to unify the array with that number. Compare this value for all numbers and return the global minimum.
 
 ```python
 from collections import defaultdict
@@ -37,7 +45,7 @@ class Solution:
         indices_map = defaultdict(list)
         for i, num in enumerate(nums):
             indices_map[num].append(i)
-        
+
         min_time = n // 2
         for indices in indices_map.values():
             max_gap = 0
