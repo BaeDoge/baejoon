@@ -3,7 +3,7 @@ import SearchBox from '@/components/SearchBox';
 import AdSlot from '@/components/AdSlot';
 import TodayAlgorithm from '@/components/TodayAlgorithm';
 import Guestbook from '@/components/Guestbook';
-import { getAllPosts, getFeaturedPosts, CATEGORIES } from '@/lib/posts';
+import { getAllPosts, CATEGORIES } from '@/lib/posts';
 
 // Refresh the date-based algorithm pick periodically without making every request dynamic.
 export const revalidate = 300;
@@ -18,7 +18,7 @@ export const metadata = {
 export default function HomePage() {
   const posts = getAllPosts();
   const searchPosts = posts.map(({ content, ...post }) => post);
-  const featuredPosts = getFeaturedPosts();
+  const latestPosts = posts.slice(0, 6);
   const latestUpdate = posts.reduce((latest, post) => {
     const date = post.updatedAt;
     return date && date > latest ? date : latest;
@@ -41,14 +41,14 @@ export default function HomePage() {
       <div className="category-grid">{Object.entries(CATEGORIES).map(([key, value]) => <Link className="category-card" href={`/category/${key}`} key={key}><span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span><span className="category-count">TOPIC</span><h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">글 둘러보기 ↗</span></Link>)}</div>
     </section>
     <section className="section-block latest-section">
-      <div className="section-heading"><div><span className="eyebrow">SELECTED NOTES</span><h2>대표 글</h2></div><span className="muted">다시 읽어볼 만한 기술 기록과 프로젝트 분석을 골랐습니다.</span></div>
-      {featuredPosts.length > 0 && <>
-        <Link href={'/' + featuredPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
-          <div className="featured-label">SELECTED ARTICLE <span>↗</span></div>
-          <div className="featured-content"><span className="post-category">{featuredPosts[0].categoryLabel}</span><h3>{featuredPosts[0].title}</h3><p>{featuredPosts[0].summary}</p><div className="post-meta">{featuredPosts[0].publishedAt} <span>·</span> {featuredPosts[0].readingMinutes}분 읽기</div></div>
-          <div className="featured-decoration" aria-hidden="true">{({ algorithm: '01', troubleshooting: '⌘', paper: '◉', opensource: '{ }' })[featuredPosts[0].category] || '↗'}</div>
+      <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>최신 글</h2></div><span className="muted">새로 발행한 기술 기록을 최신순으로 보여줍니다.</span></div>
+      {latestPosts.length > 0 && <>
+        <Link href={'/' + latestPosts[0].category + '/' + latestPosts[0].slug} className="featured-post">
+          <div className="featured-label">LATEST ARTICLE <span>↗</span></div>
+          <div className="featured-content"><span className="post-category">{latestPosts[0].categoryLabel}</span><h3>{latestPosts[0].title}</h3><p>{latestPosts[0].summary}</p><div className="post-meta">{latestPosts[0].publishedAt} <span>·</span> {latestPosts[0].readingMinutes}분 읽기</div></div>
+          <div className="featured-decoration" aria-hidden="true">{({ algorithm: '01', troubleshooting: '⌘', paper: '◉', opensource: '{ }' })[latestPosts[0].category] || '↗'}</div>
         </Link>
-        <div className="post-list">{featuredPosts.slice(1).map(post => <Link href={'/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
+        <div className="post-list">{latestPosts.slice(1).map(post => <Link href={'/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
           <span className="post-row-category">{post.categoryLabel}</span><span className="post-row-main"><strong>{post.title}</strong><small>{post.summary}</small></span><span className="post-row-date">{post.publishedAt}</span><span className="row-arrow">↗</span>
         </Link>)}</div>
       </>}
