@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import SearchBox from '@/components/SearchBox';
-import { getAllPosts, getFeaturedPosts, EN_CATEGORIES, getCategoryPath } from '@/lib/posts';
+import { getAllPosts, EN_CATEGORIES, getCategoryPath } from '@/lib/posts';
 
 export const revalidate = 300;
 export const metadata = {
@@ -31,7 +31,7 @@ export const metadata = {
 export default function EnglishHomePage() {
   const posts = getAllPosts('en');
   const searchPosts = posts.map(({ content, ...post }) => post);
-  const featuredPosts = getFeaturedPosts('en');
+  const latestPosts = posts.slice(0, 6);
   const latestUpdate = posts.reduce((latest, post) => {
     const date = post.updatedAt;
     return date && date > latest ? date : latest;
@@ -69,14 +69,14 @@ export default function EnglishHomePage() {
       </div>
     </section>
     <section className="section-block latest-section">
-      <div className="section-heading"><div><span className="eyebrow">SELECTED NOTES</span><h2>Selected articles</h2></div><span className="muted">A small selection of practical engineering notes and project analysis.</span></div>
-      {featuredPosts.length > 0 ? <>
-        <Link href={'/en/' + featuredPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
-          <div className="featured-label">SELECTED ARTICLE <span>↗</span></div>
+      <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>Latest articles</h2></div><span className="muted">Recently published engineering notes, ordered by publication date.</span></div>
+      {latestPosts.length > 0 ? <>
+        <Link href={'/en/' + latestPosts[0].category + '/' + featuredPosts[0].slug} className="featured-post">
+          <div className="featured-label">LATEST ARTICLE <span>↗</span></div>
           <div className="featured-content"><span className="post-category">{featuredPosts[0].categoryLabel}</span><h3>{featuredPosts[0].title}</h3><p>{featuredPosts[0].summary}</p><div className="post-meta">{featuredPosts[0].publishedAt} <span>·</span> {featuredPosts[0].readingMinutes} min read</div></div>
           <div className="featured-decoration" aria-hidden="true">↗</div>
         </Link>
-        <div className="post-list">{featuredPosts.slice(1).map((post) => <Link href={'/en/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
+        <div className="post-list">{latestPosts.slice(1).map((post) => <Link href={'/en/' + post.category + '/' + post.slug} className="post-row" key={post.category + '/' + post.slug}>
           <span className="post-row-category">{post.categoryLabel}</span><span className="post-row-main"><strong>{post.title}</strong><small>{post.summary}</small></span><span className="post-row-date">{post.publishedAt}</span><span className="row-arrow">↗</span>
         </Link>)}</div>
       </> : <div className="translation-empty">
