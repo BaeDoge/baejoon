@@ -1,0 +1,192 @@
+---
+title: "[Coding Test] Number of Restricted Paths From First to Last Node"
+publishedAt: "2026-12-24"
+summary: "A note on using Dijkstra to get shortest distances to node n, then counting paths with a dp that only follows edges whose distance decreases."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Dynamic Programming"
+  - "Graph Theory"
+  - "Topological Sort"
+  - "Heap (Priority Queue)"
+  - "Shortest Path"
+  - "Dijkstra's Algorithm"
+---
+
+## Problem
+
+An undirected weighted connected graph has nodes 1 through n, and `edges[i] = [ui, vi, weighti]` means there is an edge between nodes `ui` and `vi` with weight `weighti`. A path is a list of nodes whose first node is start and last node is end, where adjacent nodes are joined by edges. The distance of a path is the sum of the weights of the edges it uses.
+
+Define `distanceToLastNode(x)` as the shortest distance between node n and node x. A **restricted path** is a path where `distanceToLastNode(zi) > distanceToLastNode(zi+1)` holds at every step, in other words a path made only of moves that get one step closer to node n. Return the number of restricted paths from node 1 to node n modulo `10^9 + 7` (1,000,000,007).
+
+```text
+예시 1
+입력: n = 5, edges = [[1,2,3],[1,3,3],[2,3,1],[1,4,2],[5,2,2],[3,5,1],[5,4,10]]
+출력: 3
+제한 경로: 1 -> 2 -> 5, 1 -> 2 -> 3 -> 5, 1 -> 3 -> 5
+
+예시 2
+입력: n = 7, edges = [[1,3,1],[4,1,2],[7,3,4],[2,5,3],[5,6,1],[6,7,2],[7,5,3],[2,6,4]]
+출력: 1
+제한 경로: 1 -> 3 -> 7
+```
+
+The constraints are `1 <= n <= 2 * 10^4`, `n - 1 <= edges.length <= 4 * 10^4`, and `1 <= weighti <= 10^5`. There is at most one edge between two nodes, and at least one path exists between any two nodes.
+
+## Approach
+
+The condition `distanceToLastNode(zi) > distanceToLastNode(zi+1)` means the shortest distance to node n must decrease at every step of the path. In other words, if you orient each edge in only one direction according to the inequality, the graph becomes a directed acyclic graph, and the problem turns into "count the paths from node 1 to node n".
+
+The graph is undirected and weighted, so running Dijkstra once from node n gives the `distanceToLastNode` value of every node at once. Next, define `dp[u]` as the number of restricted paths from node u to node n. Then `dp[n] = 1`, and `dp[u] = dp[v]` summed over adjacent nodes v with `dist[v] < dist[u]`.
+
+Since every weight is at least 1, two adjacent nodes with equal distance cannot satisfy the condition. Tied edges are therefore excluded from the calculation, and because the distance strictly decreases, no cycle can make the values grow without bound.
+
+<Spoiler title="Hint 1">
+If you flip the direction of thinking and compute shortest distances from the destination node n to all nodes, you can use the "distance of the next node" value required by the inequality as is.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+Shortest distances are symmetric even in an undirected graph, so you can decide the direction of each edge based on the Dijkstra result `dist`. Counting is handled by a dp that fixes and accumulates values starting from the nodes with smaller distance.
+</Spoiler>
+
+<Spoiler title="Solution Outline">
+
+1. Build the adjacency list in both directions.
+2. Run Dijkstra from node n to create the `dist` array.
+3. Sort the nodes by `dist` in ascending order.
+4. Initialize `dp[n] = 1`, then, in sorted order, sum the dp values of adjacent nodes with smaller distance for each node.
+5. Return `dp[1]` modulo `10^9 + 7`.
+
+</Spoiler>
+
+## Solution
+
+This implementation chains Dijkstra with a dp over distances in ascending order. When processing a node u in sorted order, every v satisfying `dist[v] < dist[u]` is already finalized, so the recurrence can be applied directly.
+
+```python
+import heapq
+from typing import List
+
+class Solution:
+    def countRestrictedPaths(self, n: int, edges: List[List[int]]) -> int:
+        MOD = 10**9 + 7
+
+        # Build the undirected graph as an adjacency list
+        graph = [[] for _ in range(n + 1)]
+        for u, v, w in edges:
+            graph[u].append((v, w))
+            graph[v].append((u, w))
+
+        # Dijkstra starting from node n: dist[x] = distanceToLastNode(x)
+        dist = [float("inf")] * (n + 1)
+        dist[n] = 0
+        heap = [(0, n)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist[u]:
+                continue
+            for v, w in graph[u]:
+                nd = d + w
+                if nd < dist[v]:
+                    dist[v] = nd
+                    heapq.heappush(heap, (nd, v))
+
+        # Finalize dp starting from the nodes with smaller distance
+        order = sorted(range(1, n + 1), key=lambda x: dist[x])
+        dp = [0] * (n + 1)
+        dp[n] = 1
+        for u in order:
+            if u == n:
+                continue
+            total = 0
+            for v, _ in graph[u]:
+                if dist[v] < dist[u]:
+                    total += dp[v]
+            dp[u] = total % MOD
+
+        return dp[1] % MOD
+```
+
+Dijkstra is heap-based, so `O(E log V)` dominates the total cost; sorting the nodes takes `O(V log V)`, and the dp pass scans each adjacency list once for `O(V + E)`. With `V = n` and `E = edges.length`, the time complexity is `O(E log V)`, and the space complexity for distances, dp, and the adjacency list is `O(V + E)`.
+
+<StatGrid>
+  <Stat value="O(E log V)" label="Time complexity" detail="Heap-based Dijkstra dominates"></Stat>
+  <Stat value="O(V + E)" label="Space complexity" detail="Adjacency list, dist, dp"></Stat>
+</StatGrid>
+
+The heap can keep entries larger than the updated distance, so lazy deletion is used: if the popped distance `d` is greater than the current `dist[u]`, the entry is skipped.
+
+## Alternative Approaches
+
+The second method builds an actual directed graph instead of a sorted array, then propagates the dp with a topological sort. If edges are stored from the node with smaller `dist` to the node with larger `dist`, every node contributing to `dp[u]` becomes a predecessor of u. This makes it valid to start from nodes with in-degree 0 and push values backward. In a connected graph, every node other than n has one closer adjacent node on its shortest path to n, so node n is the only node with in-degree 0.
+
+```python
+import heapq
+from collections import deque
+from typing import List
+
+class Solution:
+    def countRestrictedPaths(self, n: int, edges: List[List[int]]) -> int:
+        MOD = 10**9 + 7
+
+        graph = [[] for _ in range(n + 1)]
+        for u, v, w in edges:
+            graph[u].append((v, w))
+            graph[v].append((u, w))
+
+        dist = [float("inf")] * (n + 1)
+        dist[n] = 0
+        heap = [(0, n)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist[u]:
+                continue
+            for v, w in graph[u]:
+                nd = d + w
+                if nd < dist[v]:
+                    dist[v] = nd
+                    heapq.heappush(heap, (nd, v))
+
+        # Build a directed graph and in-degrees pointing from smaller-dist to larger-dist nodes
+        dag = [[] for _ in range(n + 1)]
+        indegree = [0] * (n + 1)
+        for u in range(1, n + 1):
+            for v, _ in graph[u]:
+                if dist[v] < dist[u]:
+                    dag[v].append(u)
+                    indegree[u] += 1
+
+        # Propagate dp toward larger distances starting from the node with in-degree 0 (= node n)
+        dp = [0] * (n + 1)
+        dp[n] = 1
+        queue = deque([u for u in range(1, n + 1) if indegree[u] == 0])
+        while queue:
+            u = queue.popleft()
+            for v in dag[u]:
+                dp[v] = (dp[v] + dp[u]) % MOD
+                indegree[v] -= 1
+                if indegree[v] == 0:
+                    queue.append(v)
+
+        return dp[1] % MOD
+```
+
+Both methods have the same time complexity, `O(E log V)`; the difference is how the processing order is decided. The first uses only the sorted distance result, while the second additionally builds a directed graph and an in-degree array, so it needs `O(V + E)` more memory. In return, topological sorting automatically guarantees the order through the rule "process only nodes with in-degree 0", which makes it easy to adjust the structure when changing the processing criterion or experimenting with tied-edge rules.
+
+Counting sort that buckets distances is not practical. The upper bound of shortest distances can grow to about `(n - 1) * 10^5`, so the bucket size does not scale with the input size. Bellman-Ford style shortest paths also cost `O(V · E)`, which is too heavy for the given constraints.
+
+## Additional Notes
+
+<Callout type="important" title="Tied edges are excluded from the calculation">
+Because the inequality is `>`, an adjacency where `dist[v] == dist[u]` cannot be used as one step of a restricted path. As an example, with `n = 4` and `edges = [[1,2,1],[2,3,1],[1,3,1],[3,4,1]]`, the shortest distances of nodes 1 and 2 are both 2, so the path `1 -> 2 -> 3 -> 4` is excluded and the answer is 1.
+</Callout>
+
+Edge input may give `[ui, vi]` in arbitrary order, so the adjacency list must always be added in both directions. Example 1 includes edges such as `[5,2,2]` and `[3,5,1]`, where node n comes first; a Dijkstra run with n as the start point absorbs these directly.
+
+The modulo operation is applied both when accumulating dp values and when returning the result. Python has no integer size limit, but in other languages accumulated values exceeding `10^9 + 7` can overflow, so taking the remainder after every addition is safer.
+
+Setting `dp[n] = 1` in the implementation naturally counts the single path based on the destination node itself. Since node numbers start at 1, sizing the `dist`, `dp`, and `graph` arrays as `n + 1` lets you use them without index adjustments.
+
+## Sources
+
+- LeetCode: [LeetCode 1786 - Number of Restricted Paths From First to Last Node](https://leetcode.com/problems/number-of-restricted-paths-from-first-to-last-node/)
