@@ -1,0 +1,98 @@
+---
+title: "[트러블슈팅] NumPy 브로드캐스트 shape (2) (50) 오류"
+publishedAt: "2026-12-24"
+summary: "튜플을 배열처럼 산술 연산에 넣어 발생한 NumPy 브로드캐스트 오류의 원인과 수정 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Python 2.7에서 설계 행렬과 계수 리스트를 준비한 뒤, 노이즈 배열을 더해 예측 값을 만드는 코드에서 계산이 중단되었습니다. 원문 코드는 아래와 같고, `masterAverageList`는 질문자가 외부에서 넘긴 값이라 길이와 형태가 코드 안에 드러나지 않습니다.
+
+```python
+import numpy as np
+
+nsample = 50
+sig = 0.25
+x1 = np.linspace(0, 20, nsample)
+X = np.c_[x1, np.sin(x1), (x1 - 5) ** 2, np.ones(nsample)]
+beta = [1.0, 2.0, 3.0, 4.0]  # 원문의 masterAverageList 자리(예시 값)
+
+y_true = (X, beta)
+y = y_true + sig * np.random.normal(size=nsample)
+```
+
+질문에 보고된 오류 메시지는 다음과 같습니다.
+
+```text
+ValueError: operands could not be broadcast together with shape (2) (50)
+```
+
+메시지에 표시된 형태가 두 개뿐이라는 점이 핵심 단서입니다. 좌변에 배열 두 개가 묶여 있는 상태가 그대로 연산에 들어갔기 때문입니다.
+
+## 원인
+
+`((X, beta))`는 괄호를 한 겹 더 쓴 것일 뿐이며, 결과적으로 `(X, beta)` 튜플이 그대로 만들어집니다. 따라서 `y_true`는 계산 결과가 아니라 입력 두 개를 담고 있는 값이고, 여기에 ndarray가 더해지면 NumPy는 튜플을 배열로 변환해 피연산자로 사용합니다.
+
+이때 왼쪽 피연산자는 원소 두 개를 담은 길이 2의 형태가 되고, 오른쪽은 `sig * np.random.normal(size=nsample)`의 `(50,)`이 됩니다. 두 형태는 브로드캐스트 규칙을 통과하지 못해 `ValueError`가 발생합니다.
+
+채택 답변도 같은 지점을 지적합니다. `X`와 `beta`가 우변의 두 번째 항, 즉 `nsample`과 같은 형태가 아니면 이 오류가 나타나며, 배열들의 튜플에 배열을 더하려면 형태가 모두 일치해야 한다고 설명합니다.
+
+<Callout type="important" title="튜플은 ndarray가 아닙니다">
+`type(y_true)`는 tuple입니다. 튜플을 `+` 연산에 넣으면 NumPy가 형태를 자동으로 맞춰 주지 않으므로, 계산 결과가 아니라 입력 묶음이 피연산자로 들어가게 됩니다.
+</Callout>
+
+## 해결 방법
+
+먼저 산술 연산에 관여하는 값들의 형태를 출력해 대조합니다. 아래 예시 값 기준으로는 `X`가 `(50, 4)`, `beta`가 `(4,)`로 확인됩니다.
+
+```python
+print(X.shape)
+print(np.shape(beta))
+```
+
+```text
+(50, 4)
+(4,)
+```
+
+그다음 튜플을 제거하고, 계산 결과를 하나의 배열로 만든 뒤에 노이즈를 더합니다. 아래는 설계 행렬과 계수를 내적해 `(50,)` 벡터를 만드는 예입니다.
+
+```python
+import numpy as np
+
+nsample = 50
+x1 = np.linspace(0, 20, nsample)
+X = np.c_[x1, np.sin(x1), (x1 - 5) ** 2, np.ones(nsample)]
+beta = np.array([1.0, 2.0, 3.0, 4.0])
+
+y_true = X.dot(beta)
+y = y_true + 0.25 * np.random.normal(size=nsample)
+print(y.shape)
+```
+
+```text
+(50,)
+```
+
+수정의 본질은 연산 방식의 선택이 아니라, 왼쪽 피연산자가 `(50,)` 형태의 ndarray가 되도록 만드는 데 있습니다.
+
+## 다른 해결 방법
+
+서로 다른 형태의 배열들을 함께 보관해야 하는 상황이라면, 산술 연산에 넘기지 않고 이름이 붙은 컨테이너에 담습니다. 보조 참고 자료는 리스트 대신 딕셔너리에 각 배열을 저장해 두고 필요할 때 꺼내 쓰는 방식을 권합니다.
+
+단일 배열로 합쳐야 하는 경우에는 차원 하나가 다를 때만 `.ravel()`로 펼친 뒤 나중에 `reshape`으로 되돌리는 방식이 가능하다고 설명합니다. 이 방식은 원소 수가 서로 같고 원래 구조를 복원할 수 있을 때만 성립한다는 전제가 붙습니다.
+
+한편 같은 자료에서는 리스트를 배열로 변환할 때의 `ValueError: could not broadcast input array from shape (2, 2) into shape (2)`도 함께 다루며, TensorFlow에서는 `Can't convert non-rectangular Python sequence to Tensor.`로 나타납니다. 이번 오류처럼 입력 시퀀스의 형태 불일치에서 비롯되지만 메시지 표현이 다르므로, `operands`인지 `input array`인지를 먼저 구분하는 것이 좋습니다.
+
+## 추가 참고사항
+
+채택 답변은 형태 대조와 함께 NumPy의 브로드캐스트 규칙 문서를 확인하라고 권고합니다. 원문은 2012년과 Python 2.7 기준이므로, 특정 버전 동작을 전제로 해석하지 않는 편이 안전합니다.
+
+오류를 재현한 뒤에는 다음 세 가지를 순서대로 확인하면 원인을 좁힐 수 있습니다. 첫째로, 산술 연산 양쪽 피연산자의 `.shape`를 출력해 오류 메시지에 적힌 형태 값과 대조합니다. 둘째로, 왼쪽 피연산자가 ndarray가 아니라 tuple 또는 list인지 `type()`으로 확인합니다. 셋째로, 계산 의도를 반영한 배열을 먼저 만든 뒤에 노이즈 등 다른 항을 더하도록 식을 다시 구성합니다.
+
+## 출처
+
+- StackOverflow: [Numpy `ValueError: operands could not be broadcast together with shape ...`](https://stackoverflow.com/questions/11856493/numpy-valueerror-operands-could-not-be-broadcast-together-with-shape) — 작성자: The Spiteful Octopus(질문), JoshAdel(답변) (CC BY-SA)
+- Tistory: [python은 ValueError could not broadcast input array from shape 또는 Can't convert non-rectangular를 보고합니다](https://jsonday.tistory.com/entry/python%EC%9D%80-ValueError-could-not-broadcast-input-array-from-shape-%EB%98%90%EB%8A%94-Cant-convert-non-rectangular%EB%A5%BC-%EB%B3%B4%EA%B3%A0%ED%95%A9%EB%8B%88%EB%8B%A4) — 작성자: 제이슨데이 머니노트
+- Tistory: [numpy ValueError: Input shape is invalid. 오류 해결하기](https://workauto.tistory.com/m/entry/numpy-ValueError-Input-shape-is-invalid-%EC%98%A4%EB%A5%98-%ED%95%B4%EA%B2%B0%ED%95%98%EA%B8%B0) — 작성자: 업무 자동화
