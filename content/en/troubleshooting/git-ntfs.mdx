@@ -1,0 +1,89 @@
+---
+title: "[Troubleshooting] Git checkout fails on NTFS stream filenames"
+publishedAt: "2026-12-24"
+summary: "This note covers the case where committed NTFS alternate stream paths containing `:` on Windows stop a Git checkout, and how to remove those entries from the index."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+After cloning the repository, checking out a specific commit stops because paths that cannot be written to the working directory are included. The problematic entries look like this, with the filename and stream name joined by a colon.
+
+```text
+assets/images/logo@2x.png:Zone.Identifier
+```
+
+The reproduction condition is attempting to check out any commit once the clone command has finished.
+
+```bash
+git checkout <commit>
+```
+
+Rather than being a name that can never be used on Windows, this string is the NTFS notation for "file and alternate stream". So it should be checked separately from typical cases where a forbidden character appears in the filename. The original text does not contain a specific error message, so the failure symptom itself is limited to this condition.
+
+## Cause
+
+NTFS uses `:` as the separator between the filename and the stream name. Most files have only one unnamed data stream, but Windows allows multiple streams. `Zone.Identifier` is the stream used to mark a file downloaded by a web browser as not trusted, called Mark of the Web.
+
+Writing such a path directly into the working directory therefore creates an alternate stream instead of a regular file. Git blocks these records under the `core.protectNTFS` protection behavior, and the answer explains that with `core.protectNTFS=false` these entries are written as actual NTFS streams.
+
+How such entries entered the repository is also uncertain in the answer; only guesses such as WSL or going through an SMB path on Mac are mentioned.
+
+## Solution
+
+The advice in the answer is to remove these entries from the repository entirely. Proceed in this order: clean up the index without writing streams to the working directory, then check out the remaining files.
+
+```bash
+# Clean up the index only, without creating streams in the working directory.
+git -c core.protectNTFS=false read-tree HEAD
+git -c core.protectNTFS=false rm --cached "**/*:Zone.Identifier"
+git commit -m "remove Windows litter"
+
+# Now you can check out only the remaining entries.
+git checkout -f
+```
+
+`rm --cached` removes only the index entries and does not delete files in the working directory. The `-c` option applies a value temporarily to a single command, so the Git configuration file is not changed.
+
+```text
+기대 상태: "*:Zone.Identifier" 항목이 인덱스에서 제거되고,
+checkout -f 이후 나머지 파일만 작업 디렉터리에 기록됩니다.
+```
+
+## Alternative Solutions
+
+The answer also presents a method that temporarily releases the protection option, checks out as is, and then cleans up the stream entries with a deletion commit.
+
+```bash
+git -c core.protectNTFS=false checkout
+```
+
+With this method the entries are written as actual NTFS alternate streams, so those entries later show as deleted in `git status`. Since Git does not read alternate streams back into the repository, this is a normal result; just commit the deletion.
+
+Because an extra step of writing the streams to disk and then removing them is added, the procedure is longer than removing them directly from the index.
+
+<Callout type="warning" title="core.protectNTFS=false turns off protection">
+Applying it with `-c` to a single command only is safer. If you save it as `git config core.protectNTFS false`, as in the supplementary material, Windows path protection disappears for all later checkouts; to revert, use `git config --unset core.protectNTFS`.
+</Callout>
+
+## Additional Notes
+
+To check whether alternate streams have already been written, use the command below in PowerShell, or `dir /r` in CMD.
+
+```powershell
+Get-Item -Stream *
+```
+
+```cmd
+dir /r
+```
+
+Other forbidden-character cases are handled differently. The supplementary material covers a case where `?`, `*`, and `\` allowed on macOS ended up in filenames, so pull and checkout failed on Windows. The root fix there is to rename the files on a separate branch, merge it, and pull again. The `core.protectNTFS` setting is therefore closer to a temporary workaround.
+
+Meanwhile, "Checkout conflict with files" is a separate problem where uncommitted local changes block a branch switch. In that case, cleaning up the working directory with stash or commit is the solution; the cause differs from the filename issue, so do not approach it by changing options.
+
+## Sources
+
+- StackOverflow: [Using git, how can I checkout a commit containing files that have invalid file names?](https://stackoverflow.com/questions/79991383/using-git-how-can-i-checkout-a-commit-containing-files-that-have-invalid-file-n) — Author: AxD(question), grawity(answer) (CC BY-SA)
+- Velog: [\[bugs\] Git 파일명에 의한 pull/checkout 오류 해결하기](https://velog.io/@ss-won/bugs-Git-%ED%8C%8C%EC%9D%BC%EB%AA%85%EC%97%90-%EC%9D%98%ED%95%9C-pullcheckout-%EC%98%A4%EB%A5%98error-invalid-path-file-path) — Author: Jung Wish
+- Tistory: [GitHub에서 "Checkout conflict with files" 오류 해결](https://aeon2580.tistory.com/entry/GitHub-Checkout-conflict-with-files-%EC%98%A4%EB%A5%98-%ED%95%B4%EA%B2%B0) — Author: 천지조율(아무것도 안하면 아무것도 아닌것이 된다. 기록하자..)
