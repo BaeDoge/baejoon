@@ -1,0 +1,154 @@
+---
+title: "[Coding Test] LeetCode 1765 Map of Highest Peak"
+publishedAt: "2026-12-24"
+summary: "A note on the multi-source BFS solution that assigns every cell the distance to the nearest water cell, based on LeetCode 1765."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Breadth-First Search"
+  - "Matrix"
+---
+
+## Problem
+
+An integer matrix `isWater` is given with m rows and n columns. A value of 0 means a land cell, and 1 means a water cell. You must assign a height to every cell; heights must be at least 0, and water cells must have height 0.
+
+Also, two cells that directly touch horizontally or vertically must differ in height by at most 1. Within these constraints, assign heights so that the maximum height over the whole matrix is as large as possible, and return an integer matrix `height[i][j]` where each entry is the height of that cell.
+
+```text
+입력: isWater = [[0,1],[0,0]]
+출력: [[1,0],[2,1]]
+
+입력: isWater = [[0,0,1],[1,0,0],[0,0,0]]
+출력: [[1,1,0],[0,1,1],[1,2,2]]
+```
+
+The constraints are as follows.
+
+- `m == isWater.length`, `n == isWater[i].length`
+- `1 <= m, n <= 1000`
+- `isWater[i][j]` is 0 or 1, and at least one water cell exists.
+
+There may be multiple valid answers; the problem states that you may return any of them. Official tags: array, breadth-first search, matrix.
+
+## Approach
+
+The key point is that the constraint "adjacent height difference at most 1" creates an upper bound on distance. Following the path from a cell to the nearest water cell, the height can grow by at most 1 per step, so that cell's height cannot exceed its grid distance to a water cell. The condition that water cells have height 0 is the starting point of this path calculation.
+
+Paradoxically, this upper bound can be filled simultaneously for every cell. If you put "the distance to the nearest water cell" into each cell, the distance difference between adjacent cells is at most 1, and water cells have distance 0, so all constraints are satisfied. It is also the maximum value each cell can take, so the overall maximum height becomes maximal as well.
+
+Therefore the problem turns into a shortest-path computation where all weights are 1 and there are multiple sources, and multi-source BFS is the standard approach. Put all water cells into the initial queue, then repeat assigning current value + 1 to unvisited adjacent cells until the queue is empty.
+
+<Spoiler title="Hint 1">
+Instead of searching for "the nearest water" separately for each land cell, treat all water cells as a single group of starting points and run the search only once.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+"Water = 0" and "adjacent difference ≤ 1" have the same form as distance constraints, so filling in the minimum distance to each cell automatically satisfies the conditions. The visited marker can be replaced by the initial value (-1) of the result matrix, and `deque` is a good fit for the queue.
+</Spoiler>
+
+<Spoiler title="Solution Outline">
+1) Initialize the entire result matrix to -1. 2) Set water cells to 0 and push all their coordinates into the queue. 3) Pop a cell from the queue and write `current value + 1` into unvisited (-1) neighbors up, down, left, and right, then push them into the queue. 4) When the queue is empty, return the result matrix.
+</Spoiler>
+
+## Solution
+
+If you put water cells into the queue with initial distance 0, the BFS level becomes the distance to water directly. Each cell only receives a value when it is `-1` and then enters the queue, so every cell is processed at most once.
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def highestPeak(self, isWater: List[List[int]]) -> List[List[int]]:
+        m, n = len(isWater), len(isWater[0])
+        height = [[-1] * n for _ in range(m)]
+
+        queue = deque()
+        for i in range(m):
+            for j in range(n):
+                if isWater[i][j] == 1:
+                    height[i][j] = 0
+                    queue.append((i, j))
+
+        directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+        while queue:
+            i, j = queue.popleft()
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < m and 0 <= nj < n and height[ni][nj] == -1:
+                    height[ni][nj] = height[i][j] + 1
+                    queue.append((ni, nj))
+
+        return height
+```
+
+By implementation, the complexity is as follows: initialization scans all cells once, and in BFS each cell enters the queue at most once and only checks its four adjacent cells.
+
+<StatGrid>
+  <Stat value="O(m·n)" label="Time complexity" detail="Each cell is processed in the queue at most once"></Stat>
+  <Stat value="O(m·n)" label="Space complexity" detail="Answer matrix and queue"></Stat>
+</StatGrid>
+
+Since `m` and `n` are each 1000, the number of cells is at most 1 million. Thanks to the constraint that there is at least one water cell, no `-1` can remain when BFS terminates.
+
+## Alternative Approaches
+
+Instead of BFS, you can also use a relaxation approach that repeats four-direction sweeps while values keep decreasing. Fix water cells at 0, initialize land cells to a large value, then update whenever the current value is greater than an adjacent cell's value + 1.
+
+```python
+from typing import List
+
+class Solution:
+    def highestPeak(self, isWater: List[List[int]]) -> List[List[int]]:
+        m, n = len(isWater), len(isWater[0])
+        INF = 10 ** 9
+        height = [[0 if cell == 1 else INF for cell in row] for row in isWater]
+
+        changed = True
+        while changed:
+            changed = False
+            # Propagate downward
+            for i in range(1, m):
+                for j in range(n):
+                    if height[i][j] > height[i - 1][j] + 1:
+                        height[i][j] = height[i - 1][j] + 1
+                        changed = True
+            # Propagate upward
+            for i in range(m - 2, -1, -1):
+                for j in range(n):
+                    if height[i][j] > height[i + 1][j] + 1:
+                        height[i][j] = height[i + 1][j] + 1
+                        changed = True
+            # Propagate rightward
+            for i in range(m):
+                for j in range(1, n):
+                    if height[i][j] > height[i][j - 1] + 1:
+                        height[i][j] = height[i][j - 1] + 1
+                        changed = True
+            # Propagate leftward
+            for i in range(m):
+                for j in range(n - 2, -1, -1):
+                    if height[i][j] > height[i][j + 1] + 1:
+                        height[i][j] = height[i][j + 1] + 1
+                        changed = True
+
+        return height
+```
+
+Since every cell is reachable, a land cell can reach a water cell via an L-shaped path, and the maximum distance is at most `m + n - 2`. Therefore the number of sweep iterations is proportional to this maximum distance, and since one sweep is O(m·n), the worst case becomes O((m+n)·m·n). This is one order of iteration higher than multi-source BFS, which gets the same result in O(m·n), so for this problem with a large constraint bound the BFS approach is advantageous.
+
+## Additional Notes
+
+The original problem statement notes that this problem is identical to 01 Matrix (LeetCode 542). Both problems have the structure of "computing grid shortest distances using cells with a specific value as starting points," so the same code can be reused as long as only the starting-point condition differs.
+
+<Callout type="info" title="There is more than one correct answer">
+The values filled by multi-source BFS are unique as the minimum distance for each cell, but the problem statement also accepts other assignments that satisfy only the adjacent height difference constraint. So even if your grading result and matrix form differ, it is accepted as correct as long as the conditions are met.
+</Callout>
+
+Since the number of cells can reach 1 million, exploring adjacent cells with recursive DFS risks a stack overflow. It is safer to use an explicit queue or loop, such as iterative BFS or sweeps, and `deque` is a better fit for the queue than a list structure where front deletion is costly.
+
+## Sources
+
+- LeetCode: [LeetCode 1765 - Map of Highest Peak](https://leetcode.com/problems/map-of-highest-peak/)
