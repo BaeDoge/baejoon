@@ -1,0 +1,52 @@
+---
+title: "[트러블슈팅] Python 3 dict.iteritems 제거 호환 오류"
+publishedAt: "2026-12-28"
+summary: "Python 3 환경에서 제거된 딕셔너리 반복자 메서드를 호출할 때 발생하는 예외를 해결하는 절차입니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Python 3.4 환경에서 NetworkX 라이브러리의 `write_shp()` 함수를 실행하면 실패합니다. 이전 단계에서 `xrange`를 `range`로 수정한 후 나타나는 오류입니다. `nx_shp.py` 파일의 192번째 줄에서 딕셔너리 객체에 `.iteritems()` 메서드를 호출하는 과정에서 예외가 발생합니다.
+```python
+import networkx as nx
+# 네트워크X 그래프 객체 redVial이 있다고 가정
+nx.write_shp(redVial, "shapefiles")
+```
+실행 시 다음과 같은 추적 정보가 출력됩니다.
+```text
+Traceback (most recent call last):
+  File "asdf.py", line 4, in <module>
+    nx.write_shp(redVial, "shapefiles")
+  File "C:\Python34\lib\site-packages\networkx\readwrite\nx_shp.py", line 192, in write_shp
+    for key, data in e[2].iteritems():
+AttributeError: 'dict' object has no attribute 'iteritems'
+```
+
+## 원인
+
+Python 3 버전부터 내장 객체 API 변경 사항에 따라 `dict.iteritems()` 메서드가 완전히 제거되었습니다. Python 2 기반의 레거시 라이브러리 코드를 Python 3 인터프리터에서 실행하면 해당 메서드를 찾을 수 없습니다. 이는 언어 버전 상승에 따른 표준 내장 객체 동작 변경으로 인한 호환성 문제입니다.
+
+## 해결 방법
+
+오류를 유발한 소스 파일에서 딕셔너리 순회 방식을 Python 3 표준 함수로 교체해야 합니다. `nx_shp.py` 파일의 `write_shp` 함수 내부에서 `.iteritems()` 호출 부분을 `.items()`으로 변경하면 됩니다. 변경 후 코드를 실행하면 딕셔너리의 키와 값 쌍을 정상적으로 반복할 수 있습니다.
+```python
+# 수정된 소스 코드 예시
+def write_shp_example(e):
+    for key, data in e[2].items():
+        print(key, data)
+```
+
+## 다른 해결 방법
+
+외부 라이브러리 소스 수정이 제한된 환경에서는 호출 전 객체 상태를 검증하는 절차가 필요합니다. 딕셔너리 변수가 `None`인지 확인한 후에 순회 작업을 수행하면 유사한 예외를 예방할 수 있습니다. 이 방법은 동적으로 할당되는 변수에 안전하게 접근해야 할 때 유용합니다.
+
+## 추가 참고사항
+
+Python 3.0 내장 변경 사항에 따라 `dict.iterkeys()`와 `dict.itervalues()` 역시 각각 `dict.keys()`와 `dict.values()`로 대체해야 합니다. 외부 패키지를 설치하거나 업그레이드할 때는 현재 사용 중인 인터프리터 버전과의 API 호환성을 반드시 확인해야 합니다. 레거시 코드를 최신 환경으로 이전할 때는 표준 라이브러리 변경 이력을 사전에 검토하는 것이 안정성에 도움이 됩니다.
+
+## 출처
+
+- StackOverflow: [Error: " 'dict' object has no attribute 'iteritems' "](https://stackoverflow.com/questions/30418481/error-dict-object-has-no-attribute-iteritems) — 작성자: friveraa(질문), rafaelc(답변) (CC BY-SA)
+- Tistory: [FastAPI 오류: 'AttributeError: 'NoneType' object has no attribute 'items'' 해결하기](https://fixlog.tistory.com/101) — 작성자: Fixlog 노트
+- Tistory: [pandas AttributeError: 'DataFrame' object has no attribute 'iterrows' 오류 해결하기](https://workauto.tistory.com/entry/pandas-AttributeError-DataFrame-object-has-no-attribute-iterrows-%EC%98%A4%EB%A5%98-%ED%95%B4%EA%B2%B0%ED%95%98%EA%B8%B0) — 작성자: 업무 자동화

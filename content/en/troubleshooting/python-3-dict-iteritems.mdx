@@ -1,0 +1,52 @@
+---
+title: "[Troubleshooting] Python 3 dict.iteritems Removal Compatibility Error"
+publishedAt: "2026-12-28"
+summary: "This procedure resolves the exception raised when calling a removed dictionary iterator method in a Python 3 environment."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+The `write_shp()` function from the NetworkX library fails when executed in a Python 3.4 environment. This error appears after modifying `xrange` to `range` in the previous step. An exception occurs while calling the `.iteritems()` method on a dictionary object at line 192 of the `nx_shp.py` file.
+```python
+import networkx as nx
+# Assume a NetworkX graph object named redVial exists
+nx.write_shp(redVial, "shapefiles")
+```
+The following traceback is printed during execution.
+```text
+Traceback (most recent call last):
+  File "asdf.py", line 4, in <module>
+    nx.write_shp(redVial, "shapefiles")
+  File "C:\Python34\lib\site-packages\networkx\readwrite\nx_shp.py", line 192, in write_shp
+    for key, data in e[2].iteritems():
+AttributeError: 'dict' object has no attribute 'iteritems'
+```
+
+## Cause
+
+The `dict.iteritems()` method was completely removed starting with Python 3 due to built-in object API changes. Legacy library code based on Python 2 cannot locate this method when executed in a Python 3 interpreter. This is a compatibility issue caused by changes to standard built-in object behavior following the language version upgrade.
+
+## Solution
+
+You must replace the dictionary iteration method with a Python 3 standard function in the source file causing the error. Change the `.iteritems()` call inside the `write_shp` function of the `nx_shp.py` file to `.items()`. Executing the modified code will allow normal iteration over dictionary key-value pairs.
+```python
+# Example of modified source code
+def write_shp_example(e):
+    for key, data in e[2].items():
+        print(key, data)
+```
+
+## Alternative Solutions
+
+Environments that restrict modifying external library source code require a procedure to verify object state before calling. Checking whether the dictionary variable is `None` before performing iteration can prevent similar exceptions. This approach is useful when safely accessing dynamically assigned variables.
+
+## Additional Notes
+
+Due to Python 3.0 built-in changes, `dict.iterkeys()` and `dict.itervalues()` must also be replaced with `dict.keys()` and `dict.values()`, respectively. Always verify API compatibility with your current interpreter version when installing or upgrading external packages. Reviewing standard library change logs beforehand will improve stability when migrating legacy code to modern environments.
+
+## Sources
+
+- StackOverflow: [Error: " 'dict' object has no attribute 'iteritems' "](https://stackoverflow.com/questions/30418481/error-dict-object-has-no-attribute-iteritems) — Author: friveraa(question), rafaelc(answer) (CC BY-SA)
+- Tistory: [FastAPI 오류: 'AttributeError: 'NoneType' object has no attribute 'items'' 해결하기](https://fixlog.tistory.com/101) — Author: Fixlog 노트
+- Tistory: [pandas AttributeError: 'DataFrame' object has no attribute 'iterrows' 오류 해결하기](https://workauto.tistory.com/entry/pandas-AttributeError-DataFrame-object-has-no-attribute-iterrows-%EC%98%A4%EB%A5%98-%ED%95%B4%EA%B2%B0%ED%95%98%EA%B8%B0) — Author: 업무 자동화
