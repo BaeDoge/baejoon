@@ -1,0 +1,55 @@
+---
+title: "[트러블슈팅] Python 리스트와 NumPy 배열의 += 연산 오동작"
+publishedAt: "2026-12-28"
+summary: "빈 리스트에 NumPy 배열을 += 연산자로 결합할 때 발생하는 브로드캐스팅 오류와 __iadd__ 직접 호출 시의 동작 차이를 분석합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+빈 Python 리스트에 NumPy 배열을 `+=` 연산자로 결합하려고 하면 `ValueError`가 발생합니다. 다음 코드를 실행하면 브로드캐스팅 규칙 위반 오류가 즉시 보고됩니다.
+```py
+import numpy as np
+x = []
+x += np.array([1, 2])
+```
+```text
+ValueError: operands could not be broadcast together with shapes (0,) (2,)
+```
+문서는 `+=` 연산자가 `x = x.__iadd__(y)`와 동일하다고 명시하지만, 실제 실행 결과는 이와 다릅니다. `list.__iadd__`를 직접 호출하면 오류 없이 배열 요소가 리스트에 순차적으로 추가됩니다. 이 차이는 연산자 해석 과정의 내부 순서에서 기인합니다.
+
+## 원인
+
+Python의 `+=` 연산자는 시퀀스 결합보다 숫자형 덧셈 연산을 먼저 시도하는 내부 해상도 순서를 따릅니다. 우선 왼쪽 피연산자의 `__iadd__`를 확인한 후, 실패 시 오른쪽 피연산자의 `__radd__` 또는 `__add__`를 탐색합니다. NumPy의 `ndarray`는 `__radd__` 대신 C 레벨의 `nb_add` 슬롯을 통해 숫자형 프로토콜을 구현하고 있습니다. 이 과정에서 빈 리스트가 숫자 연산을 지원하지 않아 실패하면, NumPy 배열의 원소별 계산이 우선 호출됩니다. 이로 인해 서로 다른 차원의 배열 간 브로드캐스팅 규칙 위반 오류가 발생합니다. `list.__iadd__`를 직접 호출하면 이러한 연산자 해석 단계를 건너뛰고 시퀀스 결합 프로토콜로 바로 이동합니다.
+
+## 해결 방법
+
+빈 리스트에 NumPy 배열의 요소를 추가하려면 `+=` 연산자 대신 명시적인 확장 메서드를 사용해야 합니다. `list.extend()` 메서드는 더미 더하기 연산이나 숫자형 프로토콜 탐색 과정을 완전히 우회합니다. 해당 메서드는 내장 C 함수인 `_list_extend()`로 직접 라우팅되어 시퀀스 결합을 수행합니다.
+```py
+import numpy as np
+x = []
+y = np.array([1, 2])
+x.extend(y)
+print(x)
+```
+이 방식은 연산자 오버로딩 탐색 로직의 영향을 받지 않으며 안정적으로 요소를 추가합니다.
+
+## 다른 해결 방법
+
+명시적 메서드 호출 대신 내장 함수 `list.__iadd__`를 직접 호출하는 방식도 동일한 결과를 얻습니다. 이 방법은 연산자 해석 단계를 생략하고 리스트 클래스의 인플레이스 결합 메서드를 직접 실행합니다.
+```py
+import numpy as np
+x = []
+y = np.array([1, 2])
+list.__iadd__(x, y)
+print(x)
+```
+`list.__iadd__`는 리스트 객체를 직접 수정하므로 좌변에 대한 재할당은 불필요합니다. 반환값을 변수에 할당하는 코드는 제거해야 합니다.
+
+## 추가 참고사항
+
+Python 공식 문서상 `+=`는 `x = x.__iadd__(y)`와 동일하다고 기술되어 있으나, 실제 CPython 구현은 연산자 해석 단계에서 두 가지 서로 다른 메서드 테이블을 참조합니다. 숫자형 연산은 `PyNumberMethods` 테이블을, 시퀀스 결합은 `PySequenceMethods` 테이블을 사용합니다. NumPy 배열의 경우 `__radd__` 대신 C 레벨의 `nb_add` 슬롯을 정의하므로 피연산자 탐색 순서에서 숫자형 해석이 먼저 실행되면 브로드캐스팅 오류로 이어집니다. 이 동작은 공식 문서에 명시되지 않은 구현 세부 사항이므로 시퀀스 확장은 항상 `extend()` 메서드를 권장합니다.
+
+## 출처
+
+- StackOverflow: [Why is there a list broadcasting error with "+=" but not "__iadd__"?](https://stackoverflow.com/questions/80016150/why-is-there-a-list-broadcasting-error-with-but-not-iadd) — 작성자: 朱爱兵(질문), JadenV15(답변) (CC BY-SA)

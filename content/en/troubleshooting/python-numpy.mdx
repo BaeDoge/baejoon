@@ -1,0 +1,57 @@
+---
+title: "[Troubleshooting] Python List and NumPy Array `+=` Operator Malfunction"
+publishedAt: "2026-12-28"
+summary: "Analyzes the broadcasting error that occurs when combining a NumPy array with an empty list using the `+=` operator, and the behavioral difference when calling `__iadd__` directly."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Attempting to combine a NumPy array with an empty Python list using the `+=` operator triggers a `ValueError`. Running the following code immediately reports a broadcasting rule violation error.
+```py
+import numpy as np
+x = []
+x += np.array([1, 2])
+```
+```text
+ValueError: operands could not be broadcast together with shapes (0,) (2,)
+```
+The documentation states that the `+=` operator is equivalent to `x = x.__iadd__(y)`. However, the actual execution result differs. Calling `list.__iadd__` directly adds the array elements to the list sequentially without errors. This discrepancy stems from the internal order of the operator resolution process.
+
+## Cause
+
+Python's `+=` operator follows an internal resolution order that attempts numeric addition before sequence concatenation. It first checks the left operand's `__iadd__`. If that fails, it searches for the right operand's `__radd__` or `__add__`. NumPy's `ndarray` implements the numeric protocol via a C-level `nb_add` slot instead of `__radd__`.
+
+When the empty list fails to support numeric operations, element-wise calculation on the NumPy array is triggered first. This causes a broadcasting rule violation error between arrays of different dimensions. Calling `list.__iadd__` directly skips this operator resolution step and moves straight to the sequence concatenation protocol.
+
+## Solution
+
+To add NumPy array elements to an empty list, use an explicit extension method instead of the `+=` operator. The `list.extend()` method completely bypasses the dummy addition operation and numeric protocol lookup. This method routes directly to the built-in C function `_list_extend()` to perform sequence concatenation.
+```py
+import numpy as np
+x = []
+y = np.array([1, 2])
+x.extend(y)
+print(x)
+```
+This approach is unaffected by operator overloading resolution logic and adds elements reliably.
+
+## Alternative Solutions
+
+Instead of an explicit method call, directly invoking the built-in `list.__iadd__` function yields the same result. This method skips the operator resolution step and executes the list class's in-place concatenation method directly.
+```py
+import numpy as np
+x = []
+y = np.array([1, 2])
+list.__iadd__(x, y)
+print(x)
+```
+Since `list.__iadd__` modifies the list object directly, reassignment to the left-hand side is unnecessary. Code that assigns the return value to a variable must be removed.
+
+## Additional Notes
+
+Although Python's official documentation describes `+=` as equivalent to `x = x.__iadd__(y)`, the actual CPython implementation references two distinct method tables during operator resolution. Numeric operations use the `PyNumberMethods` table, while sequence concatenation uses the `PySequenceMethods` table. For NumPy arrays, defining the `nb_add` slot instead of `__radd__` means numeric resolution executes first during operand lookup. This leads to a broadcasting error. Because this behavior is an undocumented implementation detail, always recommend the `extend()` method for sequence expansion.
+
+## Sources
+
+- StackOverflow: [Why is there a list broadcasting error with "+=" but not "__iadd__"?](https://stackoverflow.com/questions/80016150/why-is-there-a-list-broadcasting-error-with-but-not-iadd) — Author: 朱爱兵(question), JadenV15(answer) (CC BY-SA)
