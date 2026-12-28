@@ -1,0 +1,66 @@
+---
+title: "[Coding Test] LeetCode 3227 - Vowels Game in a String"
+publishedAt: "2026-12-28"
+summary: "This game theory problem determines whether Alice wins if the string contains at least one vowel."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Math"
+  - "String"
+  - "Brainteaser"
+  - "Game Theory"
+---
+
+## Problem
+
+Alice and Bob play a game on a string `s`. Alice goes first. On each turn, they delete a substring according to specific rules. Alice must delete a non-empty substring containing an odd number of vowels. Bob must delete a non-empty substring containing an even number of vowels. The player unable to make a valid move loses. Both players play optimally. Return `true` if Alice wins, otherwise return `false`. Vowels are a, e, i, o, u. The string length is at most 10^5.
+
+## Approach
+
+This problem requires applying properties of combinatorial game theory. Alice must have at least one vowel in the string to make a move on the first turn. If there are no vowels, Alice cannot find a substring containing an odd number of vowels and loses immediately.
+
+<Spoiler title="Hint 1">The outcome of the game is determined solely by whether the string contains any vowels.</Spoiler>
+<Spoiler title="Hint 2">If the total number of vowels is odd, Alice can delete the entire string and win immediately. Even if the count is even, removing one vowel changes the remaining count to odd on Bob's turn, forcing him into a losing position.</Spoiler>
+Therefore, you can determine the winner by simply checking if the total vowel count is zero.
+
+<Spoiler title="Solution Outline">
+<Steps>
+<Step title="Step 1: Count Vowels">Iterate through the string once to calculate the total number of vowels.</Step>
+<Step title="Step 2: Compare Condition">Check if the calculated vowel count is greater than zero.</Step>
+<Step title="Step 3: Return Result">Return `true` to indicate Alice's victory if the condition is met, otherwise return `false`.</Step>
+</Steps>
+</Spoiler>
+
+## Solution
+
+```python
+class Solution:
+    def vowelsGame(self, s: str) -> bool:
+        vowels = set('aeiou')
+        count = 0
+        for char in s:
+            if char in vowels:
+                count += 1
+        return count > 0
+```
+<StatGrid>
+<Stat value="O(N)" label="Time Complexity" detail="Single pass through the string length"></Stat>
+<Stat value="O(1)" label="Space Complexity" detail="Constant space for the vowel set and counter"></Stat>
+</StatGrid>
+The code uses a set for fast vowel lookup. It scans the string once in a loop, accumulating the vowel count. Finally, it compares the counter to zero and returns the result.
+
+## Alternative Approaches
+
+A simulation-based approach is not feasible. The branching factor of the game tree grows exponentially, making it impossible to process within the time limit.
+
+Approaching this with a mathematical paradigm reveals that the game state depends entirely on the parity of the vowel count. Even if Bob removes an even number of vowels, the parity of the remaining string's vowel count remains unchanged.
+
+This means Alice only needs the strategy of removing one vowel to guarantee a win. Therefore, simple counting is optimal without using simulation or minimax algorithms.
+
+## Additional Notes
+
+This problem falls into the brain teaser category, combining game theory and string processing. When both players play optimally, the winner is often determined by a specific invariant of the initial state. In this case, the mere existence of vowels serves as that invariant. We utilized the constraint that the string consists only of lowercase English letters to optimize set lookups to constant time. During actual submission, the function name is `vowelsGame`, and the return type is boolean.
+
+## Sources
+
+- LeetCode: [LeetCode 3227 - Vowels Game in a String](https://leetcode.com/problems/vowels-game-in-a-string/)
