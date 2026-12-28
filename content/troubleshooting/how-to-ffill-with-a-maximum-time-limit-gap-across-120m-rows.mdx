@@ -1,0 +1,93 @@
+---
+title: "[트러블슈팅] 대용량 센서 데이터 시간 간격 전방 채우기"
+publishedAt: "2026-12-28"
+summary: "1억 2천만 행 이상 데이터에서 시간 간격 제한 조건을 만족하는 전방 채우기 성능 병목을 Numba를 활용해 해결합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+1억 2천만 행 이상의 센서 데이터셋에서 `NaN` 값을 전방 채우기할 때 5분 이내 시간 간격 조건만 허용해야 합니다. 기존 코드는 `groupby()`와 `apply()`를 결합해 그룹 단위로 `ffill(limit=1)`을 실행합니다.
+```python
+import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({
+    'sensor_id': [1, 1, 1, 1, 2, 2],
+    'timestamp': pd.to_datetime(['10:00', '10:03', '10:10', '10:11', '10:00', '10:01']),
+    'temp': [22.1, np.nan, np.nan, 23.0, 19.5, np.nan]
+})
+
+def limit_ffill(group):
+    return group['temp'].ffill(limit=1)
+
+# df['temp'] = df.groupby('sensor_id').apply(limit_ffill)
+```
+이 방식은 작은 데이터에서는 정상 작동하지만 대용량 환경에서 40분이상 소요됩니다. `limit` 매개변수는 행 개수만 제한할 뿐 기준 시점과의 시간 차이를 고려하지 않습니다. 따라서 시간 간격이 5분을 초과하는 구간은 `NaN`으로 유지해야 하는 요구사항을 충족하지 못합니다. 반복적인 그룹 연산은 Python 인터프리터 오버헤드와 메모리 할당 부담으로 인해 파이프라인 실행을 지연시킵니다.
+
+## 원인
+
+Pandas의 `ffill` 함수는 `limit` 인자로 채울 행의 개수만 지정할 수 있습니다. 기준 시점과의 시간 간격 조건을 직접 처리하는 timedelta 제한 기능은 제공되지 않습니다. `groupby().apply()`는 각 그룹마다 Python 레벨의 함수 호출과 임시 DataFrame 객체를 생성합니다. 대용량 데이터에서 이러한 구조적 반복은 CPU 캐시 효율을 떨어뜨리고 가비지 컬렉션 부담을 증가시킵니다. 결과적으로 단일 순회 처리가 필요한 시계열 전방 채우기 작업이 심각한 성능 병목을 유발합니다.
+
+## 해결 방법
+
+Numba의 `@nb.njit` 데코레이터를 활용해 Python 레벨 오버헤드를 제거한 단일 순회 알고리즘을 적용합니다. 먼저 데이터를 `timestamp` 기준으로 정렬하고, `sensor_id`를 `factorize()`로 밀집 정수 인덱스로 변환한 후 타임스탬프를 Unix 초 단위 정수로 처리합니다. 유효값일 경우 센서별 기록 배열을 갱신하고 결과 배열에 현재 값을 할당합니다. 시간 간격이 제한을 초과하는 구간은 `NaN`으로 유지되며, `sort_index()`로 원본 순서를 복원합니다.
+```python
+import pandas as pd
+import numpy as np
+import numba as nb
+
+@nb.njit()
+def ffill_in_group_ignoring_gaps_inner(
+    sensor_id_codes,
+    x_col,
+    last_sensor_reading_ts,
+    last_sensor_reading_x,
+    timestamp_epoch,
+    max_gap_s
+):
+    N = len(sensor_id_codes)
+    ret = np.full(N, np.nan, dtype='float64')
+    for i in range(N):
+        sensor = sensor_id_codes[i]
+        current_ts = timestamp_epoch[i]
+        val = x_col[i]
+
+        if np.isnan(val):
+            if last_sensor_reading_ts[sensor] != 0 and (current_ts - last_sensor_reading_ts[sensor]) <= max_gap_s:
+                ret[i] = last_sensor_reading_x[sensor]
+        else:
+            last_sensor_reading_ts[sensor] = current_ts
+            last_sensor_reading_x[sensor] = val
+            ret[i] = val
+    return ret
+
+def ffill_in_group_ignoring_gaps(df, max_gap_s):
+    df = df.sort_values('timestamp')
+    group_col, timestamp_col, x_col = df['sensor_id'], df['timestamp'], df['temp']
+    sensor_id_codes, sensor_ids_uniques = pd.factorize(group_col)
+    num_sensors = len(sensor_ids_uniques)
+    timestamp_epoch = (timestamp_col - pd.Timestamp("1970-01-01")) // pd.Timedelta("1s")
+    last_sensor_reading_ts = np.zeros(num_sensors, dtype='int64')
+    last_sensor_reading_x = np.full(num_sensors, np.nan, dtype='float64')
+    x_col_arr = x_col.values.astype('float64')
+    new_temp = ffill_in_group_ignoring_gaps_inner(
+        sensor_id_codes, x_col_arr,
+        last_sensor_reading_ts, last_sensor_reading_x,
+        timestamp_epoch.values.astype('int64'), max_gap_s
+    )
+    df['temp'] = new_temp
+    return df.sort_index()
+```
+
+## 다른 해결 방법
+
+원문에서는 `pd.merge_asof`를 고려했으나, 단순 전방 채우기 로직을 구현하기 위해 조인 조건과 기준 테이블 관리를 추가해야 합니다. 이 방식은 코드 복잡도가 높아 유지보수 부담이 증가합니다. 순수 NumPy 벡터화나 Cython 컴파일도 유사한 성능을 기대할 수 있으나, 조건부 분기 로직이 포함된 경우 Numba가 JIT 컴파일 오버헤드가 적고 구현 직관성이 높습니다.
+
+## 추가 참고사항
+
+알고리즘은 입력 데이터가 `timestamp` 기준 오름차순으로 정렬되어 있음을 전제로 합니다. 정렬되지 않은 경우 반드시 먼저 `sort_values('timestamp')`를 실행해야 순회 로직이 올바르게 동작합니다. `max_gap_s` 인자는 초 단위 정수값으로 전달해야 하며, 센서 ID가 희소하게 분포할 경우 `factorize()`가 자동으로 밀집 코드로 매핑합니다.
+
+## 출처
+
+- StackOverflow: [How to ffill with a maximum time limit (GAP) across 120M+ rows?](https://stackoverflow.com/questions/79911487/how-to-ffill-with-a-maximum-time-limit-gap-across-120m-rows) — 작성자: Gооd_Mаn(질문), Nick ODell(답변) (CC BY-SA)

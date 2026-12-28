@@ -1,0 +1,93 @@
+---
+title: "[Troubleshooting] Forward Filling Large-Scale Sensor Data with Time Interval Constraints"
+publishedAt: "2026-12-28"
+summary: "This guide resolves forward-filling performance bottlenecks in datasets exceeding 100 million rows by applying Numba to enforce time-interval constraints."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+When forward-filling `NaN` values in sensor datasets exceeding 120 million rows, only time intervals within five minutes should be allowed. The existing code combines `groupby()` and `apply()` to run `ffill(limit=1)` per group.
+```python
+import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({
+    'sensor_id': [1, 1, 1, 1, 2, 2],
+    'timestamp': pd.to_datetime(['10:00', '10:03', '10:10', '10:11', '10:00', '10:01']),
+    'temp': [22.1, np.nan, np.nan, 23.0, 19.5, np.nan]
+})
+
+def limit_ffill(group):
+    return group['temp'].ffill(limit=1)
+
+# df['temp'] = df.groupby('sensor_id').apply(limit_ffill)
+```
+This approach works fine for small datasets but takes over 40 minutes in large-scale environments. The `limit` parameter only restricts the row count and ignores the time difference from the reference point. Consequently, it fails to meet the requirement to preserve `NaN` values for intervals exceeding five minutes. Repeated group operations delay pipeline execution due to Python interpreter overhead and memory allocation burdens.
+
+## Cause
+
+The Pandas `ffill` function only accepts a row count via the `limit` argument. It does not provide a timedelta restriction feature to directly handle time-interval conditions relative to a reference point. The `groupby().apply()` method generates Python-level function calls and temporary DataFrame objects for each group. This structural repetition degrades CPU cache efficiency and increases garbage collection overhead in large datasets. As a result, time-series forward-filling tasks that require a single pass suffer from severe performance bottlenecks.
+
+## Solution
+
+Apply a single-pass algorithm that eliminates Python-level overhead using Numba's `@nb.njit` decorator. First, sort the data by `timestamp`, convert `sensor_id` to dense integer indices via `factorize()`, and process timestamps as Unix epoch integers. When a valid value exists, update the per-sensor recording array and assign the current value to the result array. Intervals exceeding the time limit remain `NaN`, and the original order is restored using `sort_index()`.
+```python
+import pandas as pd
+import numpy as np
+import numba as nb
+
+@nb.njit()
+def ffill_in_group_ignoring_gaps_inner(
+    sensor_id_codes,
+    x_col,
+    last_sensor_reading_ts,
+    last_sensor_reading_x,
+    timestamp_epoch,
+    max_gap_s
+):
+    N = len(sensor_id_codes)
+    ret = np.full(N, np.nan, dtype='float64')
+    for i in range(N):
+        sensor = sensor_id_codes[i]
+        current_ts = timestamp_epoch[i]
+        val = x_col[i]
+
+        if np.isnan(val):
+            if last_sensor_reading_ts[sensor] != 0 and (current_ts - last_sensor_reading_ts[sensor]) <= max_gap_s:
+                ret[i] = last_sensor_reading_x[sensor]
+        else:
+            last_sensor_reading_ts[sensor] = current_ts
+            last_sensor_reading_x[sensor] = val
+            ret[i] = val
+    return ret
+
+def ffill_in_group_ignoring_gaps(df, max_gap_s):
+    df = df.sort_values('timestamp')
+    group_col, timestamp_col, x_col = df['sensor_id'], df['timestamp'], df['temp']
+    sensor_id_codes, sensor_ids_uniques = pd.factorize(group_col)
+    num_sensors = len(sensor_ids_uniques)
+    timestamp_epoch = (timestamp_col - pd.Timestamp("1970-01-01")) // pd.Timedelta("1s")
+    last_sensor_reading_ts = np.zeros(num_sensors, dtype='int64')
+    last_sensor_reading_x = np.full(num_sensors, np.nan, dtype='float64')
+    x_col_arr = x_col.values.astype('float64')
+    new_temp = ffill_in_group_ignoring_gaps_inner(
+        sensor_id_codes, x_col_arr,
+        last_sensor_reading_ts, last_sensor_reading_x,
+        timestamp_epoch.values.astype('int64'), max_gap_s
+    )
+    df['temp'] = new_temp
+    return df.sort_index()
+```
+
+## Alternative Solutions
+
+The original draft considered `pd.merge_asof`, but implementing simple forward-filling logic requires adding join conditions and reference table management. This approach increases maintenance burden due to higher code complexity. Pure NumPy vectorization or Cython compilation could yield similar performance, but Numba offers lower JIT compilation overhead and higher implementation intuitiveness when conditional branching logic is involved.
+
+## Additional Notes
+
+The algorithm assumes the input data is already sorted in ascending order by `timestamp`. If unsorted, you must run `sort_values('timestamp')` first to ensure the iteration logic works correctly. The `max_gap_s` argument must be passed as an integer representing seconds. The `factorize()` function automatically maps sparsely distributed sensor IDs to dense codes.
+
+## Sources
+
+- StackOverflow: [How to ffill with a maximum time limit (GAP) across 120M+ rows?](https://stackoverflow.com/questions/79911487/how-to-ffill-with-a-maximum-time-limit-gap-across-120m-rows) — Author: Gооd_Mаn(question), Nick ODell(answer) (CC BY-SA)
