@@ -1,0 +1,69 @@
+---
+title: "[Coding Test] LeetCode 3243 - Shortest Distance After Road Addition Queries I"
+publishedAt: "2026-12-28"
+summary: "This problem asks you to find the shortest distance from city 0 to city n-1 after sequentially applying road addition queries."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Breadth-First Search"
+  - "Graph Theory"
+---
+
+## Problem
+
+There are n cities. Initially, only one-way roads exist from index i to i+1. New roads [u, v] are added sequentially based on the queries array. After processing each query, you must return the shortest path length from city 0 to city n-1. All added roads satisfy the condition u &lt; v, so the graph remains a directed acyclic graph. The constraints limit n and the query length to a maximum of 500.
+
+## Approach
+
+Since edges only connect from smaller vertex numbers to larger ones, this structure is ideal for breadth-first search. For each query, simply add the new edge to the adjacency list and run a search starting from vertex 0 up to vertex n-1. Breadth-first search visits nodes level by level, so the first time you reach the target node, you have found the shortest distance. You can immediately break the loop upon encountering the target vertex to reduce unnecessary computations.
+
+<Spoiler title="Hint 1">The initial graph is a straight line, and new roads are always added toward higher indices.</Spoiler>
+<Spoiler title="Hint 2">Use breadth-first search to find the shortest path from city 0 to city n-1 for each query.</Spoiler>
+<Spoiler title="Solution Outline">Initialize the adjacency list, then iterate through the queries to add edges. Run a breadth-first search at each step to record the distance to the target and store the results in an array.</Spoiler>
+
+## Solution
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def shortestDistanceAfterQueries(self, n: int, queries: List[List[int]]) -> List[int]:
+        adj = [[] for _ in range(n)]
+        for i in range(n - 1):
+            adj[i].append(i + 1)
+        
+        result = []
+        for u, v in queries:
+            adj[u].append(v)
+            
+            dist = [-1] * n
+            dist[0] = 0
+            queue = deque([0])
+            
+            while queue:
+                curr = queue.popleft()
+                if curr == n - 1:
+                    break
+                for nxt in adj[curr]:
+                    if dist[nxt] == -1:
+                        dist[nxt] = dist[curr] + 1
+                        queue.append(nxt)
+            
+            result.append(dist[n - 1])
+        return result
+```
+The time complexity is O(Q * (N + Q)) because each query triggers a breadth-first search taking O(N + E). Here, N represents the number of cities, Q is the query length, and E is the maximum number of edges. The space complexity operates at O(N + Q) when accounting for the adjacency list, distance array, and queue. This implementation is sufficiently efficient within the given constraints.
+
+## Alternative Approaches
+
+Since vertices are already listed in topological order, you can calculate the shortest distance using dynamic programming. When adding an edge, update the distance with a single pass from 0 to n-1 using the formula dist[v] = min(dist[v], dist[u] + 1). The dynamic programming approach does not allow early termination upon reaching the target, but its code implementation is straightforward. Given the small constraints, both methods fall within acceptable limits, though breadth-first search may be faster on average.
+
+## Additional Notes
+
+Because the graph follows a directed acyclic structure, applying Dijkstra's algorithm is unnecessary. It is space-efficient since you only need to append edges to the adjacency list without reconstructing the entire graph. Running a breadth-first search every time might become burdensome as query length increases, but it passes without optimization under this problem's constraints. During actual implementation, you must use collections.deque to handle queue operations in O(1) time.
+
+## Sources
+
+- LeetCode: [LeetCode 3243 - Shortest Distance After Road Addition Queries I](https://leetcode.com/problems/shortest-distance-after-road-addition-queries-i/)

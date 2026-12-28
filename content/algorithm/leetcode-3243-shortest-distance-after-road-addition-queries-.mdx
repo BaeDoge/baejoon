@@ -1,0 +1,69 @@
+---
+title: "[코딩테스트] LeetCode 3243 - Shortest Distance After Road Addition Queries I"
+publishedAt: "2026-12-28"
+summary: "도로 추가 쿼리가 순차적으로 적용될 때 매번 0번 도시에서 n-1번 도시까지의 최단 거리를 구하는 문제입니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Breadth-First Search"
+  - "Graph Theory"
+---
+
+## 문제
+
+n개의 도시가 있습니다. 초기에는 인덱스 i에서 i+1로 가는 단방향 도로만 존재합니다. queries 배열에 따라 새 도로 [u, v]가 순차적으로 추가되며, 각 쿼리 처리 후 0번 도시에서 n-1번 도시까지의 최단 경로 길이를 반환해야 합니다. 모든 추가 도로는 u &lt; v 조건을 만족하므로 그래프는 방향성 비순환 그래프 형태를 유지합니다. 제한 조건으로 n과 쿼리 길이가 최대 500입니다.
+
+## 접근 방법
+
+정점 번호가 작은 곳에서 큰 곳으로만 간선이 연결되므로 너비 우선 탐색을 적용하기에 적합합니다. 매 쿼리마다 인접 리스트에 새 간선을 추가한 후 0번 정점에서 시작해 n-1번 정점까지 탐색하면 됩니다. 너비 우선 탐색은 레벨 단위로 노드를 방문하므로 목표 지점에 처음 도달하는 시점이 바로 최단 거리가 됩니다. 탐색 중 목표 정점을 만나면 즉시 루프를 종료하여 불필요한 연산을 줄일 수 있습니다.
+
+<Spoiler title="힌트 1">초기 그래프는 직선 형태이며, 새 도로는 항상 인덱스가 큰 방향으로 추가됩니다.</Spoiler>
+<Spoiler title="힌트 2">너비 우선 탐색을 사용하여 각 쿼리마다 0번에서 n-1번까지의 최단 경로를 탐색하면 됩니다.</Spoiler>
+<Spoiler title="풀이 순서">인접 리스트를 초기화한 후 쿼리를 순회하며 간선을 추가합니다. 매 단계마다 너비 우선 탐색을 실행하여 목표 지점까지의 거리를 기록하고 결과를 배열에 저장합니다.</Spoiler>
+
+## 풀이
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def shortestDistanceAfterQueries(self, n: int, queries: List[List[int]]) -> List[int]:
+        adj = [[] for _ in range(n)]
+        for i in range(n - 1):
+            adj[i].append(i + 1)
+        
+        result = []
+        for u, v in queries:
+            adj[u].append(v)
+            
+            dist = [-1] * n
+            dist[0] = 0
+            queue = deque([0])
+            
+            while queue:
+                curr = queue.popleft()
+                if curr == n - 1:
+                    break
+                for nxt in adj[curr]:
+                    if dist[nxt] == -1:
+                        dist[nxt] = dist[curr] + 1
+                        queue.append(nxt)
+            
+            result.append(dist[n - 1])
+        return result
+```
+시간 복잡도는 각 쿼리마다 O(N + E)의 너비 우선 탐색이 수행되므로 총 O(Q * (N + Q))입니다. 여기서 N은 도시 수, Q는 쿼리 길이이며 E는 최대 간선 수입니다. 공간 복잡도는 인접 리스트와 거리 배열, 큐를 고려할 때 O(N + Q)로 동작합니다. 제한 조건 내에서 충분히 효율적인 구현입니다.
+
+## 다른 풀이 방법
+
+정점이 이미 위상 정렬 순서대로 나열되어 있으므로 동적 계획법으로 최단 거리를 계산할 수 있습니다. 간선을 추가할 때 dist[v] = min(dist[v], dist[u] + 1) 공식을 이용해 0부터 n-1까지 한 번의 순회로 거리를 갱신하면 됩니다. 동적 계획법 방식은 목표 지점 도달 시 조기 탐색을 종료하지는 못하지만 코드 구현이 단순합니다. 제약 조건이 작아 두 방법 모두 허용 범위 내에 있으나 평균적으로 너비 우선 탐색이 더 빠를 수 있습니다.
+
+## 추가 참고사항
+
+그래프가 방향성 비순환 그래프 구조이므로 다익스트라 알고리즘을 적용할 필요가 없습니다. 간선 추가 시 전체 그래프를 재구성하지 않고 인접 리스트에 추가만 하면 되므로 공간 효율적입니다. 쿼리 길이가 커지면 매번 너비 우선 탐색을 돌리는 것이 부담스러울 수 있으나 본 문제의 제한 조건에서는 최적화 없이도 통과 가능합니다. 실제 구현 시 collections.deque를 사용하여 큐 연산을 O(1)로 처리해야 합니다.
+
+## 출처
+
+- LeetCode: [LeetCode 3243 - Shortest Distance After Road Addition Queries I](https://leetcode.com/problems/shortest-distance-after-road-addition-queries-i/)
