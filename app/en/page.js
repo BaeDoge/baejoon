@@ -2,7 +2,6 @@ import Link from 'next/link';
 import SearchBox from '@/components/SearchBox';
 import { getAllPosts, EN_CATEGORIES, getCategoryPath } from '@/lib/posts';
 
-export const revalidate = 300;
 export const metadata = {
   title: 'Learn, build, and share',
   description: 'Practical notes on algorithms, troubleshooting, research papers, and open-source engineering.',

@@ -1,6 +1,7 @@
 import { getAllPosts, getSiteUrl } from '@/lib/posts';
 
-export const revalidate = 3600;
+// Generate the RSS document once per deployment as a static asset.
+export const dynamic = 'force-static';
 
 function escapeXml(value = '') {
   return String(value)

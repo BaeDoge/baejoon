@@ -2,11 +2,7 @@ import Link from 'next/link';
 import SearchBox from '@/components/SearchBox';
 import AdSlot from '@/components/AdSlot';
 import TodayAlgorithm from '@/components/TodayAlgorithm';
-import Guestbook from '@/components/Guestbook';
 import { getAllPosts, CATEGORIES } from '@/lib/posts';
-
-// Refresh the date-based algorithm pick periodically without making every request dynamic.
-export const revalidate = 300;
 
 export const metadata = {
   alternates: {
@@ -55,6 +51,5 @@ export default function HomePage() {
       <div className="center-action"><Link href="/#topics" className="button-secondary">모든 주제 둘러보기 ↗</Link></div>
     </section>
     <section className="community-section"><TodayAlgorithm /></section>
-    <Guestbook />
   </>;
 }

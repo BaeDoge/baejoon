@@ -1,7 +1,13 @@
 import { ImageResponse } from 'next/og';
-import { getPost, EN_CATEGORIES } from '@/lib/posts';
+import { getPost, getAllPosts, EN_CATEGORIES } from '@/lib/posts';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
+}
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 export const alt = 'baejoon English technical article';

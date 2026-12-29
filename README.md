@@ -28,7 +28,7 @@ Read problem descriptions, causes, and practical fixes.
 
 - **Live site:** https://www.baejoon.com
 - **Content:** Algorithms, troubleshooting, research papers, and open-source analysis
-- **Deployment:** Vercel
+- **Deployment:** Cloudflare Workers Static Assets (Next.js static HTML export)
 
 ## Features
 
@@ -43,7 +43,6 @@ Read problem descriptions, causes, and practical fixes.
 - Collapsible hints and solution steps in supported algorithm articles
 - Related-article ranking using multilingual E5 embeddings and explicit topic/tag overlap
 - Automatic article freshness notices for overdue reviews and explicitly marked end-of-life environments
-- Anonymous guestbook with basic moderation checks and a per-IP-hash posting cooldown
 - Korean and English routes with language-aware metadata and article links
 - RSS feed at [`/rss.xml`](https://www.baejoon.com/rss.xml)
 - GitHub Actions checks for category consistency, supported algorithm test manifests, embeddings, lint, and production builds
@@ -52,7 +51,7 @@ Read problem descriptions, causes, and practical fixes.
 
 ![Content and deployment architecture](docs/diagrams/content-platform-architecture.svg)
 
-The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The guestbook API reads and writes the `guestbook_messages` table in Supabase through a server-side secret.
+The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The production build exports HTML, CSS, JavaScript, metadata images, RSS, sitemap, and redirect rules as static files. Cloudflare Workers Static Assets deploys the `out/` directory from the connected GitHub repository whenever a change is pushed to `main`.
 
 ## Technology
 
@@ -60,19 +59,18 @@ The site reads MDX articles from category-specific content directories and rende
 - React
 - MDX and Markdown
 - CSS
-- Supabase (guestbook storage)
-- Vercel
+- Cloudflare Workers Static Assets (static hosting and CDN)
 - GitHub Actions
+- Vercel (domain registration and renewal)
 
 ## Run locally
 
-Requirements: Node.js 20 or later and npm.
+Requirements: Node.js 24 and npm.
 
 ~~~bash
 git clone https://github.com/BaeDoge/baejoon.git
 cd baejoon
 npm install
-cp .env.example .env.local
 npm run dev
 ~~~
 
@@ -84,16 +82,13 @@ For a production build:
 npm run build
 ~~~
 
-### Supabase guestbook setup
+For a production static export:
 
-1. Create a Supabase project.
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor.
-3. Copy the project URL and a server-side secret key into `.env.local`. The API also accepts the legacy `SUPABASE_SERVICE_ROLE_KEY` variable.
-4. Set `GUESTBOOK_HASH_SALT` to a long random value and configure `NEXT_PUBLIC_SITE_URL`.
+~~~bash
+NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
+~~~
 
-Do not expose the Supabase secret through a `NEXT_PUBLIC_*` variable or commit `.env.local`. The API stores an IP hash, not the raw IP address. Its current cooldown checks for an earlier message from the same hash in the preceding minute; this is an application-level best-effort limit, not an atomic distributed rate limiter.
-
-See [.env.example](.env.example) for the variables used by the application.
+The build writes the complete static site to `out/`. No server-side runtime or database credentials are required for production. See [Cloudflare Workers Static Assets deployment](docs/deployment/cloudflare-workers.md) for Git integration, build settings, and the Vercel-registered domain setup.
 
 ## Add an article
 

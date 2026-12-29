@@ -1,0 +1,19 @@
+# Legacy article URLs retained during the Cloudflare Pages migration.
+# Moved paper-review articles.
+/troubleshooting/paper-review-20261106-091633 /paper/paper-review-20261106-091633 301
+/troubleshooting/paper-review-20261106-091633/* /paper/paper-review-20261106-091633/:splat 301
+/troubleshooting/paper-review-20261106-092339 /paper/paper-review-20261106-092339 301
+/troubleshooting/paper-review-20261106-092339/* /paper/paper-review-20261106-092339/:splat 301
+/troubleshooting/paper-review-20261106-093914 /paper/paper-review-20261106-093914 301
+/troubleshooting/paper-review-20261106-093914/* /paper/paper-review-20261106-093914/:splat 301
+/troubleshooting/paper-review-20261106-094242 /paper/paper-review-20261106-094242 301
+/troubleshooting/paper-review-20261106-094242/* /paper/paper-review-20261106-094242/:splat 301
+
+# Category migrations.
+/troubleshooting/moonray /opensource/moonray 301
+/troubleshooting/moonray/* /opensource/moonray/:splat 301
+/troubleshooting/ssl-tls-wolfssl /opensource/ssl-tls-wolfssl 301
+/troubleshooting/ssl-tls-wolfssl/* /opensource/ssl-tls-wolfssl/:splat 301
+/troubleshooting/realms-cg-llm /paper/realms-cg-llm 301
+/troubleshooting/realms-cg-llm/* /paper/realms-cg-llm/:splat 301
+/en/index /en 301

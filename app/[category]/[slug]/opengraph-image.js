@@ -2,9 +2,15 @@
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { getPost, CATEGORIES } from '@/lib/posts';
+import { getPost, getAllPosts, CATEGORIES } from '@/lib/posts';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getAllPosts('ko').map((post) => ({ category: post.category, slug: post.slug }));
+}
 
 export const size = {
   width: 1200,

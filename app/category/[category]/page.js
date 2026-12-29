@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getAllPosts, CATEGORIES } from '@/lib/posts';
 import AdSlot from '@/components/AdSlot';
+export const dynamicParams = false;
+
 export function generateStaticParams(){ return Object.keys(CATEGORIES).map(category=>({category})); }
 export async function generateMetadata({params}) {
   const {category}=await params;

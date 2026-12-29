@@ -13,8 +13,16 @@ import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getAr
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
 const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
-  return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
+  // Include untranslated Korean slugs too, so the static export preserves the
+  // existing "English edition coming soon" pages instead of returning 404.
+  const unique = new Map();
+  for (const post of [...getAllPosts('ko'), ...getAllPosts('en')]) {
+    unique.set(`${post.category}/${post.slug}`, { category: post.category, slug: post.slug });
+  }
+  return [...unique.values()];
 }
 
 export async function generateMetadata({ params }) {

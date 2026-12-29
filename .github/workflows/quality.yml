@@ -6,6 +6,11 @@ on:
   pull_request:
     paths:
       - "app/**"
+      - "public/**"
+      - "docs/deployment/**"
+      - ".node-version"
+      - "README.md"
+      - "README.ko.md"
       - "components/**"
       - "content/**"
       - "content-index/**"
@@ -21,6 +26,11 @@ on:
       - main
     paths:
       - "app/**"
+      - "public/**"
+      - "docs/deployment/**"
+      - ".node-version"
+      - "README.md"
+      - "README.ko.md"
       - "components/**"
       - "content/**"
       - "content-index/**"
@@ -59,7 +69,18 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Build Next.js
+      - name: Build static site
         run: npm run build
         env:
           NEXT_PUBLIC_SITE_URL: https://www.baejoon.com
+
+      - name: Verify Cloudflare static export
+        run: |
+          test -s out/index.html
+          test -s out/404.html
+          test -s out/rss.xml
+          test -s out/sitemap.xml
+          test -s out/robots.txt
+          test -s out/_redirects
+          test -s out/_headers
+          test -s wrangler.jsonc
