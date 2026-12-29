@@ -88,7 +88,7 @@ For a production static export:
 NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
 ~~~
 
-The build writes the complete static site to `out/`. No server-side runtime or database credentials are required for production. See [Cloudflare Workers Static Assets deployment](docs/deployment/cloudflare-pages.md) for Git integration, build settings, and the Vercel-registered domain setup.
+The build writes the complete static site to `out/`. No server-side runtime or database credentials are required for production. See [Cloudflare Workers Static Assets deployment](docs/deployment/cloudflare-workers.md) for Git integration, build settings, and the Vercel-registered domain setup.
 
 ## Add an article
 
