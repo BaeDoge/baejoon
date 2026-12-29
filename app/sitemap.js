@@ -1,3 +1,5 @@
+export const dynamic = 'force-static';
+
 import { getAllPosts, getSiteUrl, EN_CATEGORIES, hasPostTranslation } from '@/lib/posts';
 
 export default function sitemap() {
