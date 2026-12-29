@@ -28,7 +28,7 @@ Read problem descriptions, causes, and practical fixes.
 
 - **Live site:** https://www.baejoon.com
 - **Content:** Algorithms, troubleshooting, research papers, and open-source analysis
-- **Deployment:** Cloudflare Pages (Next.js static HTML export)
+- **Deployment:** Cloudflare Workers Static Assets (Next.js static HTML export)
 
 ## Features
 
@@ -51,7 +51,7 @@ Read problem descriptions, causes, and practical fixes.
 
 ![Content and deployment architecture](docs/diagrams/content-platform-architecture.svg)
 
-The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The production build exports HTML, CSS, JavaScript, metadata images, RSS, sitemap, and redirect rules as static files. Cloudflare Pages deploys the `out/` directory from the connected GitHub repository whenever a change is pushed to `main`.
+The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The production build exports HTML, CSS, JavaScript, metadata images, RSS, sitemap, and redirect rules as static files. Cloudflare Workers Static Assets deploys the `out/` directory from the connected GitHub repository whenever a change is pushed to `main`.
 
 ## Technology
 
@@ -59,7 +59,7 @@ The site reads MDX articles from category-specific content directories and rende
 - React
 - MDX and Markdown
 - CSS
-- Cloudflare Pages (static hosting and CDN)
+- Cloudflare Workers Static Assets (static hosting and CDN)
 - GitHub Actions
 - GitHub Actions
 
@@ -88,7 +88,7 @@ For a production static export:
 NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
 ~~~
 
-The build writes the complete static site to `out/`. No server-side runtime or database credentials are required for production. See [Cloudflare Pages deployment](docs/deployment/cloudflare-pages.md) for Git integration, build settings, and the Vercel-registered domain setup.
+The build writes the complete static site to `out/`. No server-side runtime or database credentials are required for production. See [Cloudflare Workers Static Assets deployment](docs/deployment/cloudflare-pages.md) for Git integration, build settings, and the Vercel-registered domain setup.
 
 ## Add an article
 
