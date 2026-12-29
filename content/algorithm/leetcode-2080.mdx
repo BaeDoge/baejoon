@@ -1,0 +1,171 @@
+---
+title: "[코딩테스트] LeetCode 2080 구간 빈도 쿼리"
+publishedAt: "2026-12-29"
+summary: "값별 등장 인덱스를 오름차순으로 보관하고 이진 탐색으로 세는, 구간 값 빈도 조회 자료구조 설계 문제를 정리합니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Hash Table"
+  - "Binary Search"
+  - "Design"
+  - "Segment Tree"
+---
+
+## 문제
+
+정수 배열 `arr`가 주어지고, 특정 구간의 값 빈도를 되묻는 자료구조를 설계합니다. 구현해야 할 `RangeFreqQuery`는 아래 두 기능을 제공합니다.
+
+- `RangeFreqQuery(int[] arr)`: 0-based 정수 배열 `arr`로 인스턴스를 생성합니다.
+- `int query(int left, int right, int value)`: 부분배열 `arr[left..right]`에서 `value`가 등장한 횟수를 반환합니다.
+
+부분배열은 배열 안에서 연속된 구간을 뜻하며, `arr[left..right]`는 `left`와 `right` 인덱스의 값을 모두 포함합니다. 즉 조회는 양 끝이 닫힌 구간에 대한 개수 세기입니다.
+
+```text
+입력: ["RangeFreqQuery", "query", "query"]
+      [[[12, 33, 4, 56, 22, 2, 34, 33, 22, 12, 34, 56]], [1, 2, 4], [0, 11, 33]]
+출력: [null, 1, 2]
+
+query(1, 2, 4)  -> 1   부분배열 [33, 4] 에서 4가 1번 등장
+query(0, 11, 33) -> 2  전체 배열에서 33이 2번 등장
+```
+
+제약 조건은 다음과 같습니다.
+
+- `1 <= arr.length <= 10^5`
+- `1 <= arr[i], value <= 10^4`
+- `0 <= left <= right < arr.length`
+- `query` 호출은 최대 `10^5`회
+
+## 접근 방법
+
+조회가 최대 10^5회 들어오므로, 호출마다 배열을 처음부터 세는 방식은 최악의 경우 10^10번의 연산이 필요합니다. 대신 값이 등장한 위치만 따로 모으는 쪽으로 사고를 전환하면 질문의 형태가 바뀝니다.
+
+값 `v`가 나오는 인덱스를 오름차순 목록에 담아 두면, 구간의 빈도 조회는 "정렬된 목록 중 `[left, right]` 구간에 속하는 원소 개수 세기"로 환원됩니다. 정렬된 자료에서 구간 개수는 경계 두 곳을 이진 탐색해 차분을 취하는 문제로 풀립니다.
+
+<Spoiler title="힌트 1">
+배열 자체를 조회할 때마다 읽는 대신, 생성 시점에 값별로 어디에 있는지 미리 정리해 두는 방향을 생각해 볼 수 있습니다. 값과 등장 위치를 연결하는 역방향 인덱스를 만드는 것이 핵심입니다.
+</Spoiler>
+
+<Spoiler title="힌트 2">
+배열을 왼쪽에서 오른쪽으로 순회하며 인덱스를 추가하면 각 값의 목록은 자동으로 오름차순이 됩니다. 따라서 정렬 비용을 쓰지 않고 이진 탐색만으로 개수를 셀 수 있습니다.
+</Spoiler>
+
+<Spoiler title="풀이 순서">
+
+1. 생성자에서 배열을 한 번 순회하면서 값별 인덱스 목록을 만듭니다.
+2. 조회에서 값에 대응하는 목록을 가져오고, 목록이 없으면 0을 반환합니다.
+3. 목록에서 `left`보다 크거나 같은 첫 위치와 `right`보다 큰 첫 위치를 각각 이진 탐색합니다.
+4. 두 위치의 차분을 반환합니다.
+</Spoiler>
+
+## 풀이
+
+생성은 원소마다 목록에 한 번씩 추가하는 것뿐이므로 시간 O(N), 공간 O(N)입니다. 조회는 이진 탐색 두 번이므로 해당 값의 목록 길이를 L이라 할 때 O(log L)이고, 전체 배열 길이 기준으로는 최대 O(log N)입니다.
+
+값이 한 번도 등장하지 않은 케이스를 처리할 때, `defaultdict`의 대괄호 접근을 쓰면 빈 목록이 새로 생겨 메모리가 불필요하게 늘어납니다. 확인은 `get`으로 하고 목록이 비어 있으면 즉시 0을 반환합니다.
+
+```python
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
+from typing import List
+
+class RangeFreqQuery:
+    def __init__(self, arr: List[int]):
+        self.positions = defaultdict(list)
+        for index, value in enumerate(arr):
+            self.positions[value].append(index)
+
+    def query(self, left: int, right: int, value: int) -> int:
+        positions = self.positions.get(value)
+        if not positions:
+            return 0
+        start = bisect_left(positions, left)
+        end = bisect_right(positions, right)
+        return end - start
+
+def solve_queries(arr: List[int], queries: List[List[int]]) -> List[int]:
+    structure = RangeFreqQuery(arr)
+    return [structure.query(left, right, value) for left, right, value in queries]
+```
+
+조회가 최대 10^5회이므로 전체 비용은 10^5 × log(10^5) 수준의 이진 탐색 연산에 그칩니다. 호출마다 배열을 스캔하는 방식에 비해 연산량이 자릿수 단위로 적습니다. `solve_queries`는 LeetCode 제출용 클래스를 로컬에서 확인하기 위한 보조 함수이며, 제출 시에는 `RangeFreqQuery` 클래스만 그대로 사용하면 됩니다.
+
+<Callout type="warning" title="구간 끝은 bisect_right">
+`bisect_right(positions, right)`는 값이 `right`보다 큰 첫 위치를 반환하므로, 인덱스가 정확히 `right`인 원소가 함께 집계됩니다. 같은 자리에 `bisect_left`를 쓰면 끝점이 누락되어 개수가 1 작아집니다.
+</Callout>
+
+## 다른 풀이 방법
+
+조회 구간이 계속 바뀐다면 세그먼트 트리 방식도 선택지가 됩니다. 각 노드는 담당 구간의 값들을 정렬해 보관합니다. 조회 구간과 겹치는 O(log N)개의 노드에서만 이진 탐색을 수행합니다.
+
+```python
+from bisect import bisect_left, bisect_right
+from typing import List
+
+class MergeSortTree:
+    def __init__(self, arr: List[int]):
+        self.n = len(arr)
+        self.tree = [None] * (4 * self.n)
+        self._build(1, 0, self.n - 1, arr)
+
+    def _build(self, node: int, left: int, right: int, arr: List[int]) -> None:
+        if left == right:
+            self.tree[node] = [arr[left]]
+            return
+        mid = (left + right) // 2
+        self._build(node * 2, left, mid, arr)
+        self._build(node * 2 + 1, mid + 1, right, arr)
+        lower = self.tree[node * 2]
+        higher = self.tree[node * 2 + 1]
+        merged = []
+        i = j = 0
+        while i < len(lower) and j < len(higher):
+            if lower[i] <= higher[j]:
+                merged.append(lower[i])
+                i += 1
+            else:
+                merged.append(higher[j])
+                j += 1
+        merged.extend(lower[i:])
+        merged.extend(higher[j:])
+        self.tree[node] = merged
+
+    def query(self, left: int, right: int, value: int) -> int:
+        return self._count(1, 0, self.n - 1, left, right, value)
+
+    def _count(self, node: int, node_left: int, node_right: int,
+               left: int, right: int, value: int) -> int:
+        if right < node_left or node_right < left:
+            return 0
+        if left <= node_left and node_right <= right:
+            positions = self.tree[node]
+            return bisect_right(positions, value) - bisect_left(positions, value)
+        mid = (node_left + node_right) // 2
+        return (self._count(node * 2, node_left, mid, left, right, value)
+                + self._count(node * 2 + 1, mid + 1, node_right, left, right, value))
+
+def solve_queries_segment_tree(arr: List[int], queries: List[List[int]]) -> List[int]:
+    tree = MergeSortTree(arr)
+    return [tree.query(left, right, value) for left, right, value in queries]
+```
+
+세 방식의 비용을 하나씩 비교합니다. 값별 인덱스 목록 방식은 생성 O(N), 조회 1회 O(log N), 추가 공간 O(N)입니다.
+
+정렬 병합 세그먼트 트리는 생성 O(N log N), 조회 1회 O(log² N), 추가 공간 O(N log N)입니다. 노드마다 정렬 목록을 보관하므로 메모리 사용량도 더 커집니다.
+
+호출마다 배열을 완전탐색하는 방식은 생성 O(1), 조회 1회 O(N), 추가 공간 O(1)입니다. 다만 조회 횟수가 많아질수록 이 방식의 비용이 선형으로 누적됩니다.
+
+배열 자체를 수정하지 않는 한 조회 비용은 위 수치에서 벗어나지 않습니다. 이 문제처럼 값별 위치 목록만으로 질문이 처리되는 상황에서는 세그먼트 트리보다 목록 방식이 단순합니다.
+
+## 추가 참고사항
+
+값 범위가 1부터 10^4로 좁게 주어져 있으므로, 해시맵 대신 길이 10^4 + 1의 리스트에 인덱스 목록을 저장하는 변형도 가능합니다. 이 경우 값이 곧 인덱스가 되어 해시 계산이 사라지지만, 값 범위를 벗어나는 입력이 들어오면 성립하지 않습니다.
+
+값별 누적 개수 배열처럼 구간 전체 프리픽스를 미리 만드는 방식은 메모리에서 걸립니다. 값이 최대 10^4개이고 배열 길이가 10^5이므로, 값마다 전체 길이의 카운트를 보관하면 원소 수가 10^9에 가까워집니다.
+
+`RangeFreqQuery`는 LeetCode가 정의한 클래스 인터페이스이므로, 로컬에서 확인하려면 위 예시처럼 생성과 조회 호출을 감싸는 보조 함수가 필요합니다. 지문 제약에 따라 `left <= right`가 항상 보장되므로 경계 역전 케이스를 따로 막을 필요는 없습니다.
+
+## 출처
+
+- LeetCode: [LeetCode 2080 - Range Frequency Queries](https://leetcode.com/problems/range-frequency-queries/)
