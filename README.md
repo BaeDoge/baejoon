@@ -57,14 +57,14 @@ The site reads MDX articles from category-specific content directories and rende
 
 | Path | Responsibility |
 | --- | --- |
-| \`app/\` | Korean and English App Router pages and build-time metadata |
-| \`components/\` | Reusable article blocks, search, Python playground, and page UI |
-| \`lib/posts.js\` | MDX loading, post metadata, related-article ranking, and freshness status |
-| \`lib/content-category.js\` | One title/tag classification rule shared by the site and CI validator |
-| \`lib/article-mdx.js\` | Shared MDX components and algorithm code-runner binding for both locales |
-| \`lib/algorithm-runners.js\` | Reads \`ALGORITHM_TESTS\` manifests and prepares example inputs |
-| \`scripts/\` | Content-category checks, algorithm checks, and embedding generation |
-| \`content/\`, \`content-index/\` | Published MDX articles and precomputed multilingual search vectors |
+| `app/` | Korean and English App Router pages and build-time metadata |
+| `components/` | Reusable article blocks, search, Python playground, and page UI |
+| `lib/posts.js` | MDX loading, post metadata, related-article ranking, and freshness status |
+| `lib/content-category.js` | One title/tag classification rule shared by the site and CI validator |
+| `lib/article-mdx.js` | Shared MDX components and algorithm code-runner binding for both locales |
+| `lib/algorithm-runners.js` | Reads `ALGORITHM_TESTS` manifests and prepares example inputs |
+| `scripts/` | Content-category checks, algorithm checks, and embedding generation |
+| `content/`, `content-index/` | Published MDX articles and precomputed multilingual search vectors |
 
 Before changing content or application code, run the same checks used by CI:
 
@@ -75,7 +75,7 @@ npm run lint
 npm run build
 ~~~
 
-The build creates the static export in \`out/\`. Article pages, metadata images, RSS, and the sitemap are generated at build time; the deployed site does not run a Next.js server for visitor requests.
+The build creates the static export in `out/`. Article pages, metadata images, RSS, and the sitemap are generated at build time; the deployed site does not run a Next.js server for visitor requests.
 
 ## Technology
 
