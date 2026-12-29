@@ -28,7 +28,7 @@
 
 - **서비스:** https://www.baejoon.com
 - **콘텐츠:** 알고리즘, 트러블슈팅, 논문 리뷰, 오픈소스 분석
-- **배포:** Cloudflare Pages (Next.js 정적 HTML Export)
+- **배포:** Cloudflare Workers Static Assets (Next.js 정적 HTML Export)
 
 ## 주요 기능
 
@@ -54,7 +54,7 @@
 
 ![콘텐츠 및 배포 아키텍처](docs/diagrams/content-platform-architecture.svg)
 
-게시글은 카테고리별 MDX 디렉터리에서 읽어 메인 페이지, 카테고리, 게시글, 오류 가이드, 실습실 및 영어 페이지로 렌더링합니다. GitHub Actions는 게시글 카테고리 일관성을 검사하고, [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler)의 공통 알고리즘 실행 검증기로 테스트 명세에 연결된 풀이를 실행합니다. 같은 테스트 명세의 입력값은 글 내부 Pyodide 실행기에서 예시로 제공됩니다. 별도 워크플로는 `Xenova/multilingual-e5-small` 임베딩 인덱스를 생성하고 저장소에 갱신합니다. 방문자 요청에서는 미리 계산된 벡터만 사용하므로 모델 추론을 실행하지 않습니다. 운영 빌드는 HTML, CSS, JavaScript, 메타데이터 이미지, RSS, sitemap 및 리디렉션 규칙을 정적 파일로 생성하며 Cloudflare Pages가 GitHub 저장소의 `main` 변경을 자동 배포합니다.
+게시글은 카테고리별 MDX 디렉터리에서 읽어 메인 페이지, 카테고리, 게시글, 오류 가이드, 실습실 및 영어 페이지로 렌더링합니다. GitHub Actions는 게시글 카테고리 일관성을 검사하고, [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler)의 공통 알고리즘 실행 검증기로 테스트 명세에 연결된 풀이를 실행합니다. 같은 테스트 명세의 입력값은 글 내부 Pyodide 실행기에서 예시로 제공됩니다. 별도 워크플로는 `Xenova/multilingual-e5-small` 임베딩 인덱스를 생성하고 저장소에 갱신합니다. 방문자 요청에서는 미리 계산된 벡터만 사용하므로 모델 추론을 실행하지 않습니다. 운영 빌드는 HTML, CSS, JavaScript, 메타데이터 이미지, RSS, sitemap 및 리디렉션 규칙을 정적 파일로 생성하며 Cloudflare Workers Builds가 GitHub 저장소의 `main` 변경을 자동 빌드 및 배포합니다.
 
 ## 기술 스택
 
@@ -90,7 +90,7 @@ npm run build
 NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
 ~~~
 
-완성된 정적 사이트는 `out/`에 생성됩니다. 운영 시 서버 런타임이나 데이터베이스 비밀 키가 필요하지 않습니다. Git 자동 배포 설정과 Vercel에서 등록한 도메인 연결은 [Cloudflare Pages 배포 안내](docs/deployment/cloudflare-pages.md)를 참고하세요.
+완성된 정적 사이트는 `out/`에 생성됩니다. 운영 시 서버 런타임이나 데이터베이스 비밀 키가 필요하지 않습니다. Git 자동 배포 설정과 Vercel에서 등록한 도메인 연결은 [Cloudflare Workers Static Assets 배포 안내](docs/deployment/cloudflare-pages.md)를 참고하세요.
 
 `NEXT_PUBLIC_SITE_URL`은 canonical URL, Open Graph, sitemap 및 RSS를 생성할 때 사용합니다. 예시 값은 [.env.example](.env.example)을 참고하세요.
 
