@@ -58,7 +58,7 @@ print(example)
 
 ## Additional Notes
 
-This issue can occur whenever you define a variable using the name of any Python built-in function or class, such as `dict`, `str`, `int`, or `input`. It is recommended to **avoid using built-in function names** when naming variables. If you accidentally use a built-in function name, you can clean up the namespace by deleting the variable with the `del list` command.
+This issue can occur whenever you define a variable using the name of any Python built-in function or class, such as `dict`, `str`, `int`, or `input`. A variable named after a built-in function shadows that function in the current namespace. Names such as `items` or `records` avoid the collision. If you accidentally use a built-in function name, you can clean up the namespace by deleting the variable with the `del list` command.
 <Callout type="info" title="Namespace Search Rules">
 Python first searches for a name in the local namespace and stops searching upper namespaces if the name exists. Therefore, **if name shadowing occurs, the interpreter will never reference the built-in object**.
 </Callout>
