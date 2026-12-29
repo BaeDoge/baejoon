@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   pageExtensions: ['js', 'jsx', 'md', 'mdx'],
-  // Export every route and metadata asset at build time. Cloudflare Pages serves
+  // Export every route and metadata asset at build time. Cloudflare Workers Static Assets serves
   // the generated files directly, so visitor requests do not invoke Next.js.
   output: 'export',
   images: {
