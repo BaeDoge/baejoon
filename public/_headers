@@ -1,0 +1,10 @@
+# Next.js emits content-hashed files under _next/static, so long-lived caching is safe.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/rss.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*
+  X-Content-Type-Options: nosniff
