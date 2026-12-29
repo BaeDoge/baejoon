@@ -1,0 +1,100 @@
+---
+title: "[Troubleshooting] Non-blocking connect reports SO_ERROR 0"
+publishedAt: "2026-12-29"
+summary: "This note explains why a Linux non-blocking TCP connect can report `SO_ERROR` as 0 right after the socket becomes writable even though the connection failed, and how to detect it reliably."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+On Linux, when connecting with a non-blocking socket, there are reports that `getsockopt`'s `SO_ERROR` reads as 0 immediately after the socket is reported writable. Calling `write()` after that point returns an error, and the connection was never actually established. The asker deliberately targeted a port that was not listening, and confirmed directly on the network that an RST segment came back for each SYN segment. The call sequence that reproduces this is as follows.
+
+```c
+int fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
+
+struct sockaddr_in addr;
+addr.sin_family = AF_INET;
+addr.sin_port = htons(port);          /* 리스닝하지 않는 포트 */
+inet_pton(AF_INET, ip, &addr.sin_addr);
+
+if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    /* errno == EINPROGRESS */
+}
+/* epoll로 EPOLLOUT 대기 → getsockopt(SO_ERROR) 확인 → write() 시도 */
+```
+
+The reported sequence of behavior is shown in the table below.
+
+```text
+connect()            -> -1, errno = EINPROGRESS
+epoll 대기           -> 쓰기 가능(EPOLLOUT) 반환
+getsockopt(SO_ERROR) -> 0
+write()              -> 오류 반환 (연결 실패 상태)
+```
+
+## Cause
+
+The accepted answer explains this not as a mistake in the user's epoll handling but as a long-known interface behavior issue. The moment the socket is notified as writable and the moment connection failure information is reflected in `SO_ERROR` are not guaranteed to coincide.
+
+Even when no process is listening on the target port and an RST arrives, the `getsockopt` call at that moment may still return 0 instead of an error. As a result, logic that treats `SO_ERROR == 0` as proof of a successful connection cannot filter out failed connections.
+
+## Solution
+
+Do not judge connection success or failure by `SO_ERROR` alone. Use a `getpeername()` call, which checks whether a peer address has been assigned to the socket. If the connection failed, `getpeername()` returns `ENOTCONN`, so branch on that value. When you also need the exact error code, combine this with an error slippage step: call `read()` once to pull the pending error into `errno`.
+
+```c
+/* connect() 후 epoll이 쓰기 가능을 알렸을 때 호출 */
+static int finish_connect(int fd)
+{
+    struct sockaddr_storage peer;
+    socklen_t plen = sizeof(peer);
+
+    if (getpeername(fd, (struct sockaddr *)&peer, &plen) < 0) {
+        if (errno == ENOTCONN) {
+            char byte;
+            /* 오류 슬리피지: read()가 errno에 실패 사유를 남긴다 */
+            if (read(fd, &byte, 1) < 0) {
+                return -errno;      /* 예: ECONNREFUSED */
+            }
+        }
+        return -1;
+    }
+    return 0;                       /* 연결 성공 */
+}
+```
+
+After the fix, the branches look like this.
+
+```text
+연결 실패 경로: getpeername() -> -1 (ENOTCONN), read() 슬리피지 후 errno에 실패 사유 확인
+연결 성공 경로: getpeername() -> 0
+```
+
+## Alternative Solutions
+
+The question also proposed an alternative: call `connect()` again and check whether `errno` is `EALREADY` or `EISCONN`. The accepted answer chose the `getpeername()` and `read()` combination instead. The difference is that a re-call judges by status code only, while the chosen approach checks the current socket state without a re-call and also obtains the error code.
+
+<Compare>
+  <ComparePanel title="getpeername() + read()" tone="good">
+    Separates connection success from failure using only a socket state query, and gets the exact error code with a single `read()`. This is the approach Nmap adopted, and it suits scanner or probe logic that must record the failure reason.
+  </ComparePanel>
+  <ComparePanel title="Re-calling connect()" tone="neutral">
+    The alternative mentioned in the question, which checks whether `errno` is `EALREADY` or `EISCONN`. Since this is not the method chosen by the accepted answer, you must verify directly that a re-call does not change the socket state before applying it.
+  </ComparePanel>
+</Compare>
+
+As the asker assumes this is a performance-sensitive path, the one extra call added to the common path is a cost both approaches cannot avoid.
+
+## Additional Notes
+
+The accepted answer's author stated that Nmap uses the same approach and adds the `read()`-based slippage only when an error code is needed. Therefore, it is recommended to treat the `SO_ERROR` value as supplementary information and confirm connection success separately.
+
+<Callout type="important" title="Basis for judging success">
+The fact that `getsockopt(SO_ERROR)` returned 0 alone cannot be taken as proof that the connection was established. The writable notification and the reflection of the error can occur at different times.
+</Callout>
+
+Based on the available material, what is confirmed covers behavior on Linux and the two judgment techniques above. Detailed differences between kernel versions and the return specification of the `read()` slippage are not explicitly confirmed in the provided sources, so verify the branch behavior in your target environment before applying it.
+
+## Sources
+
+- StackOverflow: [TCP socket writable after connect but before ECONNREFUSED error](https://stackoverflow.com/questions/79737571/tcp-socket-writable-after-connect-but-before-econnrefused-error) — Author: user3188445(question), bonsaiviking(answer) (CC BY-SA)

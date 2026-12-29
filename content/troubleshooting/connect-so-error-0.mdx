@@ -1,0 +1,98 @@
+---
+title: "[트러블슈팅] 논블로킹 connect SO_ERROR 0"
+publishedAt: "2026-12-29"
+summary: "Linux 논블로킹 TCP connect가 쓰기 가능으로 알린 직후 `SO_ERROR`가 0이어도 연결이 실패하는 현상과 판정 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+Linux에서 논블로킹 소켓으로 연결을 시도할 때, 소켓이 쓰기 가능 상태로 알린 직후 `getsockopt`의 `SO_ERROR` 값이 0으로 읽히는 경우가 보고되었습니다. 그 시점 이후 `write()`를 호출하면 오류가 반환되며, 연결은 실제로 성립하지 않은 상태입니다. 질문자는 리스닝하지 않는 포트를 일부러 대상으로 삼았고, 각 SYN 세그먼트에 대응하는 RST 세그먼트가 오가는 것을 네트워크에서 직접 확인했습니다. 재현되는 호출 순서는 다음과 같습니다.
+
+```c
+int fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
+
+struct sockaddr_in addr;
+addr.sin_family = AF_INET;
+addr.sin_port = htons(port);          /* 리스닝하지 않는 포트 */
+inet_pton(AF_INET, ip, &addr.sin_addr);
+
+if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    /* errno == EINPROGRESS */
+}
+/* epoll로 EPOLLOUT 대기 → getsockopt(SO_ERROR) 확인 → write() 시도 */
+```
+
+보고된 동작 순서는 아래 표와 같습니다.
+
+```text
+connect()            -> -1, errno = EINPROGRESS
+epoll 대기           -> 쓰기 가능(EPOLLOUT) 반환
+getsockopt(SO_ERROR) -> 0
+write()              -> 오류 반환 (연결 실패 상태)
+```
+
+## 원인
+
+채택 답변은 이를 사용자의 epoll 처리 실수가 아니라 오래전부터 알려진 인터페이스 동작 문제로 설명합니다. 즉, 소켓이 쓰기 가능 상태로 통지되는 시점과 연결 실패 정보가 `SO_ERROR`에 반영되는 시점이 동시에 보장되지 않습니다. 대상 포트에서 프로세스가 듣고 있지 않아 RST가 arriving하는 상황에서도, 그 순간의 `getsockopt` 호출은 아직 오류를 반환하지 않고 0을 돌려줄 수 있습니다. 결과적으로 `SO_ERROR == 0`을 연결 성공의 근거로 삼는 로직만으로는 실패한 연결을 걸러내지 못합니다.
+
+## 해결 방법
+
+연결 성패는 `SO_ERROR`만으로 판단하지 않고, 소켓에peer 주소가 할당되었는지 확인하는 `getpeername()` 호출로 판정합니다. 연결이 실패했다면 `getpeername()`은 `ENOTCONN`을 반환하므로 이 값으로 실패 경로를 분기합니다. 오류 코드까지 정확히 알아야 하는 경우에는 `read()`를 한 번 호출해 대기 중인 오류를 `errno`로 끌어내는 방식(오류 슬리피지)을 함께 사용합니다.
+
+```c
+/* connect() 후 epoll이 쓰기 가능을 알렸을 때 호출 */
+static int finish_connect(int fd)
+{
+    struct sockaddr_storage peer;
+    socklen_t plen = sizeof(peer);
+
+    if (getpeername(fd, (struct sockaddr *)&peer, &plen) < 0) {
+        if (errno == ENOTCONN) {
+            char byte;
+            /* 오류 슬리피지: read()가 errno에 실패 사유를 남긴다 */
+            if (read(fd, &byte, 1) < 0) {
+                return -errno;      /* 예: ECONNREFUSED */
+            }
+        }
+        return -1;
+    }
+    return 0;                       /* 연결 성공 */
+}
+```
+
+수정 후 분기 결과는 아래처럼 정리됩니다.
+
+```text
+연결 실패 경로: getpeername() -> -1 (ENOTCONN), read() 슬리피지 후 errno에 실패 사유 확인
+연결 성공 경로: getpeername() -> 0
+```
+
+## 다른 해결 방법
+
+질문에서는 `connect()`를 한 번 더 호출해 `errno`가 `EALREADY` 또는 `EISCONN`인지 확인하는 대안도 제시했습니다. 채택 답변은 이 방식 대신 `getpeername()`과 `read()` 조합을 선택했습니다. 두 방식의 차이는 재호출이 상태 코드로만 판정한다는 점과, 재호출 없이 현재 소켓 상태를 확인하면서 오류 코드까지 확보할 수 있다는 점입니다.
+
+<Compare>
+  <ComparePanel title="getpeername() + read()" tone="good">
+    소켓 상태 조회만으로 연결 성패를 가르고, `read()` 한 번으로 정확한 오류 코드를 얻습니다. Nmap이 채택한 방식이며 실패 사유를 기록해야 하는 스캐너·프로브 로직에 적합합니다.
+  </ComparePanel>
+  <ComparePanel title="connect() 재호출" tone="neutral">
+    질문에서 언급된 대안으로, `EALREADY`나 `EISCONN` 여부를 확인하는 방식입니다. 채택 답변이 선택한 방법은 아니므로, 적용 시에는 재호출이 소켓 상태를 바꾸지 않는 조건을 직접 검증해야 합니다.
+  </ComparePanel>
+</Compare>
+
+성능에 민감한 경로라는 질문자의 전제처럼, 공통 경로에서 한 번의 추가 호출이 들어간다는 점은 두 방식 모두 피할 수 없는 비용입니다.
+
+## 추가 참고사항
+
+채택 답변자는 Nmap에서도 동일한 접근을 쓴다고 밝혔고, 오류 코드가 필요할 때만 `read()` 기반 슬리피지를 추가한다고 설명했습니다. 따라서 `SO_ERROR` 값은 부가 정보로 다루고, 연결 성공 여부는 별도 확인을 거치는 구조가 권장됩니다.
+
+<Callout type="important" title="성공 판정 근거">
+`getsockopt(SO_ERROR)`가 0을 반환했다는 사실만으로는 연결이 수립되었다 말할 수 없습니다. 쓰기 가능 통지와 오류 반영 시점이 어긋날 수 있기 때문입니다.
+</Callout>
+
+자료를 바탕으로 확인된 범위는 Linux 환경에서의 동작과 위 두 가지 판정 기법까지입니다. 커널 버전별 세부 차이와 `read()` 슬리피지의 반환 규격은 제공된 출처에서 명시적으로 확인되지 않으므로, 적용 전에 대상 환경에서 분기 동작을 검증할 필요가 있습니다.
+
+## 출처
+
+- StackOverflow: [TCP socket writable after connect but before ECONNREFUSED error](https://stackoverflow.com/questions/79737571/tcp-socket-writable-after-connect-but-before-econnrefused-error) — 작성자: user3188445(질문), bonsaiviking(답변) (CC BY-SA)
