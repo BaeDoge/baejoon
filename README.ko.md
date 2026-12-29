@@ -90,7 +90,7 @@ npm run build
 NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
 ~~~
 
-완성된 정적 사이트는 `out/`에 생성됩니다. 운영 시 서버 런타임이나 데이터베이스 비밀 키가 필요하지 않습니다. Git 자동 배포 설정과 Vercel에서 등록한 도메인 연결은 [Cloudflare Workers Static Assets 배포 안내](docs/deployment/cloudflare-pages.md)를 참고하세요.
+완성된 정적 사이트는 `out/`에 생성됩니다. 운영 시 서버 런타임이나 데이터베이스 비밀 키가 필요하지 않습니다. Git 자동 배포 설정과 Vercel에서 등록한 도메인 연결은 [Cloudflare Workers Static Assets 배포 안내](docs/deployment/cloudflare-workers.md)를 참고하세요.
 
 `NEXT_PUBLIC_SITE_URL`은 canonical URL, Open Graph, sitemap 및 RSS를 생성할 때 사용합니다. 예시 값은 [.env.example](.env.example)을 참고하세요.
 
