@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getAllPosts, EN_CATEGORIES } from '@/lib/posts';
 import AdSlot from '@/components/AdSlot';
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return Object.keys(EN_CATEGORIES).map((category) => ({ category }));
 }
