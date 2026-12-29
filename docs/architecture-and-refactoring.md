@@ -9,7 +9,7 @@ Baejoon is a Next.js App Router project exported as static assets. Content looku
 | Module | Responsibility |
 | --- | --- |
 | `lib/posts.js` | Read and normalize MDX frontmatter, list posts, calculate freshness, rank related posts, and build troubleshooting groups |
-| `lib/content-category.js` | Single source of truth for title/tag-to-category classification |
+| `lib/content-category.mjs` | Single source of truth for title/tag-to-category classification |
 | `scripts/validate-content-categories.mjs` | Scan Korean and English content using the same classification rules as the runtime |
 | `lib/article-mdx.js` | Register supported MDX blocks and attach Python runner defaults consistently across locales |
 | `lib/algorithm-runners.js` | Parse article test manifests and map verified cases to runnable code blocks |
@@ -17,7 +17,7 @@ Baejoon is a Next.js App Router project exported as static assets. Content looku
 
 ## Consolidated duplication
 
-- Category title and tag rules previously existed independently in `lib/posts.js` and `scripts/validate-content-categories.mjs`. They now live in `lib/content-category.js`; the validator still checks title/tag disagreement, while runtime category fallback retains title-first precedence.
+- Category title and tag rules previously existed independently in `lib/posts.js` and `scripts/validate-content-categories.mjs`. They now live in `lib/content-category.mjs`; the validator still checks title/tag disagreement, while runtime category fallback retains title-first precedence.
 - Korean and English article routes previously repeated the MDX plugin list, supported component map, Python code-block indexing, and `ArticlePre` construction. Those shared mechanics now live in `lib/article-mdx.js`.
 - Locale-specific route copy, canonical URLs, Open Graph locale, JSON-LD language, untranslated-English fallback pages, and article navigation remain in their route files intentionally. Combining those differences into one highly-parameterized page would make the routes harder to audit.
 
