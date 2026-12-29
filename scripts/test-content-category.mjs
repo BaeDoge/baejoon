@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { getPostCategorySignals } from '../lib/content-category.js';
+import { getPostCategorySignals } from '../lib/content-category.mjs';
 
 assert.deepEqual(
   getPostCategorySignals({ title: '[코딩테스트] Two Sum', tag: 'Algorithm' }),
