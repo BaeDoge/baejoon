@@ -57,7 +57,7 @@ You can adjust the target path of the `COPY` command in the Dockerfile to match 
 
 ## Additional Notes
 
-During multi-stage builds, each stage's filesystem is isolated, so it is important to verify beforehand that the `COPY --from` path matches the actual artifact location. The Nginx Alpine image has minimal default settings, so applying an explicit configuration file is recommended for static web servers or SPA deployments. Checking for the existence of the target files using the `RUN ls -la /app/dist` command during the Docker build process can help identify path mismatch issues early.
+During multi-stage builds, each stage has an isolated filesystem, and the `COPY --from` path must match the location of the generated artifacts. Nginx Alpine ships with minimal defaults, so the configuration file determines how static files and SPA routes are served. The `RUN ls -la /app/dist` command shows whether the expected files exist before the copy step.
 
 ## Sources
 
