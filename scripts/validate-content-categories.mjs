@@ -1,23 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getPostCategorySignals } from "../lib/content-category.js";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
-
-const CATEGORY_BY_TAG = new Map([
-  ["algorithm", "algorithm"],
-  ["troubleshooting", "troubleshooting"],
-  ["paper review", "paper"],
-  ["paperreview", "paper"],
-  ["opensource", "opensource"],
-  ["open source", "opensource"],
-]);
-
-const TITLE_RULES = [
-  { category: "algorithm", pattern: /^\[(?:코딩테스트|알고리즘|coding test|algorithm)\]/i },
-  { category: "troubleshooting", pattern: /^\[(?:트러블슈팅|troubleshooting)\]/i },
-  { category: "paper", pattern: /^\[(?:논문리뷰|논문 리뷰|paper review)\]/i },
-  { category: "opensource", pattern: /^\[(?:오픈소스 분석|open source analysis)\]/i },
-];
 
 const categories = ["algorithm", "troubleshooting", "paper", "opensource"];
 const locales = [
@@ -72,9 +57,10 @@ for (const item of locales) {
       }
 
       const title = titleValue || file;
-      const tag = tagValue.trim().toLocaleLowerCase();
-      const fromTitle = TITLE_RULES.find((rule) => rule.pattern.test(title))?.category;
-      const fromTag = CATEGORY_BY_TAG.get(tag);
+      const { titleCategory: fromTitle, tagCategory: fromTag } = getPostCategorySignals({
+        title,
+        tag: tagValue,
+      });
 
       if (fromTitle && fromTag && fromTitle !== fromTag) {
         errors.push(
