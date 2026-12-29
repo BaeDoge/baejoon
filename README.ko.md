@@ -28,7 +28,7 @@
 
 - **서비스:** https://www.baejoon.com
 - **콘텐츠:** 알고리즘, 트러블슈팅, 논문 리뷰, 오픈소스 분석
-- **배포:** Vercel
+- **배포:** Cloudflare Pages (Next.js 정적 HTML Export)
 
 ## 주요 기능
 
@@ -44,7 +44,6 @@
 - 다국어 E5 임베딩과 명시적 태그·유형을 활용한 관련 글 추천
 - 검토일 12개월 초과 또는 지원 종료 환경을 표시하는 문서 상태 안내
 - 브라우저 기반 Python 실습실
-- 기본적인 내용 검증과 IP 해시 기준 작성 간격 제한을 적용한 익명 방명록
 - RSS 피드: https://www.baejoon.com/rss.xml
 - 언어별 메타데이터와 게시글 링크를 지원하는 한국어·영어 페이지
 - 게시글 카테고리, 알고리즘 테스트, 임베딩 생성, lint 및 운영 빌드를 확인하는 GitHub Actions
@@ -55,7 +54,7 @@
 
 ![콘텐츠 및 배포 아키텍처](docs/diagrams/content-platform-architecture.svg)
 
-게시글은 카테고리별 MDX 디렉터리에서 읽어 메인 페이지, 카테고리, 게시글, 오류 가이드, 실습실 및 영어 페이지로 렌더링합니다. GitHub Actions는 게시글 카테고리 일관성을 검사하고, [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler)의 공통 알고리즘 실행 검증기로 테스트 명세에 연결된 풀이를 실행합니다. 같은 테스트 명세의 입력값은 글 내부 Pyodide 실행기에서 예시로 제공됩니다. 별도 워크플로는 `Xenova/multilingual-e5-small` 임베딩 인덱스를 생성하고 저장소에 갱신합니다. 방문자 요청에서는 미리 계산된 벡터만 사용하므로 모델 추론을 실행하지 않습니다. 방명록 API는 Supabase의 `guestbook_messages` 테이블을 서버 측 비밀 키로 읽고 씁니다.
+게시글은 카테고리별 MDX 디렉터리에서 읽어 메인 페이지, 카테고리, 게시글, 오류 가이드, 실습실 및 영어 페이지로 렌더링합니다. GitHub Actions는 게시글 카테고리 일관성을 검사하고, [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler)의 공통 알고리즘 실행 검증기로 테스트 명세에 연결된 풀이를 실행합니다. 같은 테스트 명세의 입력값은 글 내부 Pyodide 실행기에서 예시로 제공됩니다. 별도 워크플로는 `Xenova/multilingual-e5-small` 임베딩 인덱스를 생성하고 저장소에 갱신합니다. 방문자 요청에서는 미리 계산된 벡터만 사용하므로 모델 추론을 실행하지 않습니다. 운영 빌드는 HTML, CSS, JavaScript, 메타데이터 이미지, RSS, sitemap 및 리디렉션 규칙을 정적 파일로 생성하며 Cloudflare Pages가 GitHub 저장소의 `main` 변경을 자동 배포합니다.
 
 ## 기술 스택
 
@@ -63,19 +62,17 @@
 - React
 - MDX 및 Markdown
 - CSS
-- Supabase (방명록 저장소)
 - Vercel
 - GitHub Actions
 
 ## 로컬 실행
 
-요구 사항: Node.js 20 이상, npm.
+요구 사항: Node.js 24, npm.
 
 ~~~bash
 git clone https://github.com/BaeDoge/baejoon.git
 cd baejoon
 npm install
-cp .env.example .env.local
 npm run dev
 ~~~
 
@@ -87,16 +84,15 @@ npm run dev
 npm run build
 ~~~
 
-### Supabase 방명록 설정
+정적 운영 빌드는 다음 명령으로 생성합니다.
 
-1. Supabase 프로젝트를 생성합니다.
-2. Supabase SQL 편집기에서 [`supabase/schema.sql`](supabase/schema.sql)을 실행합니다.
-3. 프로젝트 URL과 서버 측 Secret Key를 `.env.local`에 설정합니다. 기존 프로젝트에서는 `SUPABASE_SERVICE_ROLE_KEY`도 사용할 수 있습니다.
-4. `GUESTBOOK_HASH_SALT`에 충분히 긴 난수를 설정하고 `NEXT_PUBLIC_SITE_URL`을 지정합니다.
+~~~bash
+NEXT_PUBLIC_SITE_URL=https://www.baejoon.com npm run build
+~~~
 
-Supabase Secret Key를 `NEXT_PUBLIC_*` 변수로 노출하거나 `.env.local`을 저장소에 커밋하지 마세요. 방명록은 원본 IP가 아닌 해시를 저장합니다. 동일한 IP 해시에서 1분 내 작성 이력이 있는지 확인하는 애플리케이션 수준 제한이며, 원자성을 보장하는 분산 Rate Limiter는 아닙니다.
+완성된 정적 사이트는 `out/`에 생성됩니다. 운영 시 서버 런타임이나 데이터베이스 비밀 키가 필요하지 않습니다. Git 자동 배포 설정과 Vercel에서 등록한 도메인 연결은 [Cloudflare Pages 배포 안내](docs/deployment/cloudflare-pages.md)를 참고하세요.
 
-사용 환경 변수는 [.env.example](.env.example)을 참고하세요.
+`NEXT_PUBLIC_SITE_URL`은 canonical URL, Open Graph, sitemap 및 RSS를 생성할 때 사용합니다. 예시 값은 [.env.example](.env.example)을 참고하세요.
 
 ## 게시글 추가
 
