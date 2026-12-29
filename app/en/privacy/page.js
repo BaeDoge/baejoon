@@ -26,7 +26,7 @@ export default function EnglishPrivacyPage() {
       </ul>
 
       <h2>Browser-based features</h2>
-      <p>Article search, study tracking, and Python code execution run in the visitor's browser. The browser may download external runtime files to execute Python examples. The website does not operate user accounts or server-side visitor profiles.</p>
+      <p>Article search, study tracking, and Python code execution run in the visitor&apos;s browser. The browser may download external runtime files to execute Python examples. The website does not operate user accounts or server-side visitor profiles.</p>
 
       <h2>Service providers</h2>
       <p>Static website hosting and DNS are planned to be provided by Cloudflare. Source code and deployment automation are managed through GitHub. Domain registration and renewal remain with Vercel. These providers may process technical information required to deliver, secure, and maintain their services under their respective policies and configurations.</p>
