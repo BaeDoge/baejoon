@@ -1,0 +1,115 @@
+---
+title: "[코딩테스트] 누적 가격이 K 이하인 최대 수"
+publishedAt: "2026-12-29"
+summary: "이진 탐색과 비트 자리별 개수 공식을 이용해 누적 가격이 k 이하인 가장 큰 수를 찾는 LeetCode 3007 풀이 정리입니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Math"
+  - "Binary Search"
+  - "Dynamic Programming"
+  - "Bit Manipulation"
+---
+
+## 문제
+
+정수 `k`와 정수 `x`가 주어집니다. 어떤 수 `num`의 가격은 이진법에서 가장 낮은 비트를 1번째 자리로 삼고, x의 배수인 1·2x·3x… 번째 자리에 1이 몇 개 있는지로 정해집니다.
+
+예로 `x = 2`, `num = 233`(이진수 011101001)이면 4·6·8번째 자리가 1이므로 가격은 3입니다. 1부터 `num`까지의 가격을 모두 더한 값을 누적 가격이라 하며, 누적 가격이 `k` 이하이면 `cheap`한 수라고 합니다. 조건을 만족하는 가장 큰 수를 반환합니다.
+
+- 예시 1: `k = 9`, `x = 1` → 출력 `6`. 누적 가격은 6에서 9, 7에서 12가 됩니다.
+- 예시 2: `k = 7`, `x = 2` → 출력 `9`. 누적 가격은 9에서 6, 10에서 8이 됩니다.
+- 제약: `1 <= k <= 10^15`, `1 <= x <= 8`.
+
+## 접근 방법
+
+누적 가격을 F(n)이라 하면 가격은 항상 0 이상이므로 F는 단조 증가합니다. 따라서 F(n)이 k 이하인 가장 큰 n을 이진 탐색으로 찾을 수 있고, 남은 일은 F(n)을 빠르게 계산하는 것입니다.
+
+특정 자리 p에 1이 서 있는 수의 개수는 2^p 주기로 반복됩니다. 0부터 n까지 구간에서 값이 2^(p-1)인 비트가 1인 수의 개수를 셉니다. n+1을 2^p로 나눈 몫을 q, 나머지를 r이라 하면 `q * 2^(p-1) + max(0, r - 2^(p-1))`개입니다. 같은 크기의 블록에서 앞쪽 2^(p-1)개는 0, 뒤쪽 2^(p-1)개가 1로 채워지기 때문입니다. 이 개수를 p = x, 2x, 3x, … 에 대해 더하면 F(n)이 됩니다.
+
+이진 탐색의 상한도 수식으로 잡을 수 있습니다. p = x 자리의 기여만 세어도 개수는 (n+1)/2 - 2^(x-1) 이상입니다. 따라서 `high = 2 * k + (1 << x) + 1`로 두면 F(high)가 항상 k를 넘어 탐색 범위가 안전해집니다.
+
+<Spoiler title="힌트 1">답을 직접 만들지 말고, 누적 가격이 k 이하인 가장 큰 수를 찾는 문제로 바꿔 이진 탐색 대상으로 삼습니다.</Spoiler>
+
+<Spoiler title="힌트 2">비트 자리 하나마다 0부터 n까지 해당 비트가 1인 수의 개수는 2^p 주기로 반복되어 공식으로 세어집니다.</Spoiler>
+
+<Spoiler title="풀이 순서">1) 자리별 개수 공식을 합해 누적 가격을 계산합니다. 2) 누적 가격이 k를 넘는 상한을 정합니다. 3) 이진 탐색으로 조건을 만족하는 최대 값을 확정합니다.</Spoiler>
+
+## 풀이
+
+아래 코드는 자리별 개수 공식을 누적 가격 계산에 사용하고, 이진 탐색으로 답을 확정합니다. `accumulatedPrice`는 값이 n을 넘는 자리에서 루프를 멈추고, `maximumNumber`는 조건을 만족하는 가장 큰 수를 반환합니다.
+
+```python
+class Solution:
+    def accumulatedPrice(self, n: int, x: int) -> int:
+        total = 0
+        p = x
+        while (1 << (p - 1)) <= n:
+            half = 1 << (p - 1)          # 2^(p-1)
+            block = half << 1           # 2^p
+            quotient, remainder = divmod(n + 1, block)
+            total += quotient * half + max(0, remainder - half)
+            p += x
+        return total
+
+    def maximumNumber(self, k: int, x: int) -> int:
+        low, high = 0, 2 * k + (1 << x) + 1
+        while low < high:
+            mid = (low + high + 1) // 2
+            if self.accumulatedPrice(mid, x) <= k:
+                low = mid
+            else:
+                high = mid - 1
+        return low
+```
+
+시간복잡도는 탐색 횟수와 한 번의 평가 비용을 곱한 형태입니다. 상한이 약 2k이므로 이진 탐색은 약 50회 수행됩니다. 평가에서는 2^(p-1)이 n을 초과하는 즉시 멈추므로 자리 수는 log(n)/x개 수준이고, x=1일 때 O(log²k)가 됩니다.
+
+<StatGrid><Stat value="O(log²k / x)" label="시간 복잡도" detail="약 50회 탐색 × 자리 수"></Stat><Stat value="O(1)" label="공간 복잡도" detail="추가 저장소 없음"></Stat></StatGrid>
+
+## 다른 풀이 방법
+
+이진 탐색 대신 상위 비트부터 답을 확정하는 방식도 가능합니다. 누적 가격이 단조 증가하므로, 큰 비트를 먼저 넣었을 때 k를 넘지 않으면 그대로 확정하면 됩니다.
+
+```python
+class Solution:
+    def accumulatedPrice(self, n: int, x: int) -> int:
+        total = 0
+        p = x
+        while (1 << (p - 1)) <= n:
+            half = 1 << (p - 1)
+            block = half << 1
+            quotient, remainder = divmod(n + 1, block)
+            total += quotient * half + max(0, remainder - half)
+            p += x
+        return total
+
+    def maximumNumber(self, k: int, x: int) -> int:
+        limit = 2 * k + (1 << x) + 1
+        answer = 0
+        for bit in range(limit.bit_length() - 1, -1, -1):
+            candidate = answer | (1 << bit)
+            if self.accumulatedPrice(candidate, x) <= k:
+                answer = candidate
+        return answer
+```
+
+두 방법 모두 시간복잡도는 O(log²k / x), 공간복잡도는 O(1)로 같습니다. 차이는 구조에 있습니다. 그리디는 상한을 검증하는 단계가 사라지지만, 매 단계마다 후보의 누적 가격을 새로 계산합니다.
+
+<Compare><ComparePanel title="이진 탐색" tone="good">구간 상한만 잡으면 되고 코드가 짧습니다. 중간값의 누적 가격을 매번 새로 계산합니다.</ComparePanel><ComparePanel title="비트 그리디 구성" tone="neutral">상위 비트부터 답을 확정하므로 탐색 구간이 없습니다. 후보 값을 비트 하나씩 계속 다시 평가합니다.</ComparePanel></Compare>
+
+## 추가 참고사항
+
+1부터 답까지 하나씩 세는 완전탐색은 불가능합니다. k가 10^15까지 주어지면 이진 탐색의 상한도 약 2·10^15 규모가 되고, 선형 스캔은 시간을 감당하지 못합니다.
+
+자리 루프는 2^(p-1)이 n을 초과하는 즉시 끝납니다. n이 작으면 높은 자리는 모두 0이므로 계산량이 크게 줄어듭니다.
+
+상한은 2k + 2^x + 1로 작습니다. k가 10^15이면 상한은 약 2·10^15로 64비트 정수 범위 안에 들어오며, 파이썬처럼 임의 정수를 쓰는 언어에서는 범위 계산을 따로 걱정하지 않아도 됩니다.
+
+<Callout type="warning" title="작은 k와 큰 x">x=8, k=1이면 1부터 127까지는 누적 가격이 모두 0이고 128에서 1이 됩니다. 답이 128이므로 상한을 2k 정도로만 잡으면 답을 놓칩니다.</Callout>
+
+표에 제시된 값으로도 공식을 확인할 수 있습니다. x=1에서 n=6의 누적 가격은 세 자리 기여가 3+3+3=9로 표와 일치하고, n=7에서는 4+4+4=12가 됩니다.
+
+## 출처
+
+- LeetCode: [LeetCode 3007 - Maximum Number That Sum of the Prices Is Less Than or Equal to K](https://leetcode.com/problems/maximum-number-that-sum-of-the-prices-is-less-than-or-equal-to-k/)

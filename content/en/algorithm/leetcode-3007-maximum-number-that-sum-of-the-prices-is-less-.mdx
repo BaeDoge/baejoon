@@ -1,0 +1,115 @@
+---
+title: "[Coding Test] Maximum Number Whose Accumulated Price Is at Most K"
+publishedAt: "2026-12-29"
+summary: "A walkthrough of LeetCode 3007, which finds the largest number whose accumulated price is at most k using binary search and a per-bit counting formula."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Math"
+  - "Binary Search"
+  - "Dynamic Programming"
+  - "Bit Manipulation"
+---
+
+## Problem
+
+You are given an integer `k` and an integer `x`. The price of a number `num` is defined by counting how many 1s sit in the positions that are multiples of x — 1st, 2x, 3x, ... — where the lowest bit in binary counts as position 1.
+
+For example, with `x = 2` and `num = 233` (binary 011101001), positions 4, 6, and 8 are 1, so the price is 3. The accumulated price is the sum of the prices from 1 to `num`. A number is `cheap` if its accumulated price is at most `k`. Return the largest number that satisfies this condition.
+
+- Example 1: `k = 9`, `x = 1` → output `6`. The accumulated price is 9 at 6 and 12 at 7.
+- Example 2: `k = 7`, `x = 2` → output `9`. The accumulated price is 6 at 9 and 8 at 10.
+- Constraints: `1 <= k <= 10^15`, `1 <= x <= 8`.
+
+## Approach
+
+Let F(n) be the accumulated price. Since prices are always non-negative, F is monotonically increasing. So you can binary search for the largest n whose F(n) is at most k, and the remaining work is computing F(n) quickly.
+
+The count of numbers with a 1 at a given position p repeats with period 2^p. Over the range from 0 to n, count how many numbers have the bit of value 2^(p-1) set to 1. Let q be the quotient of (n+1) divided by 2^p and r the remainder; the count is `q * 2^(p-1) + max(0, r - 2^(p-1))`. This holds because within a block of the same size, the first 2^(p-1) entries are filled with 0 and the last 2^(p-1) with 1. Summing this count over p = x, 2x, 3x, ... gives F(n).
+
+The upper bound for the binary search can also be derived with a formula. Even counting only the contribution of position p = x, the count is at least (n+1)/2 - 2^(x-1). So setting `high = 2 * k + (1 << x) + 1` makes F(high) always exceed k, keeping the search range safe.
+
+<Spoiler title="Hint 1">Don't build the answer directly. Reformulate it as finding the largest number whose accumulated price is at most k, and make that the binary search target.</Spoiler>
+
+<Spoiler title="Hint 2">For each bit position, the count of numbers from 0 to n with that bit set to 1 repeats with period 2^p and can be counted with a formula.</Spoiler>
+
+<Spoiler title="Solution Outline">1) Sum the per-position counts to compute the accumulated price. 2) Choose an upper bound where the accumulated price exceeds k. 3) Use binary search to settle on the largest value that satisfies the condition.</Spoiler>
+
+## Solution
+
+The code below uses the per-position count formula to compute the accumulated price, and binary search to settle the answer. `accumulatedPrice` stops the loop once a position exceeds n, and `maximumNumber` returns the largest number that satisfies the condition.
+
+```python
+class Solution:
+    def accumulatedPrice(self, n: int, x: int) -> int:
+        total = 0
+        p = x
+        while (1 << (p - 1)) <= n:
+            half = 1 << (p - 1)          # 2^(p-1)
+            block = half << 1           # 2^p
+            quotient, remainder = divmod(n + 1, block)
+            total += quotient * half + max(0, remainder - half)
+            p += x
+        return total
+
+    def maximumNumber(self, k: int, x: int) -> int:
+        low, high = 0, 2 * k + (1 << x) + 1
+        while low < high:
+            mid = (low + high + 1) // 2
+            if self.accumulatedPrice(mid, x) <= k:
+                low = mid
+            else:
+                high = mid - 1
+        return low
+```
+
+Time complexity is the number of searches multiplied by the cost of one evaluation. Since the upper bound is about 2k, the binary search runs about 50 times. Each evaluation stops as soon as 2^(p-1) exceeds n, so the number of positions is on the order of log(n)/x, giving O(log²k) when x=1.
+
+<StatGrid><Stat value="O(log²k / x)" label="Time complexity" detail="About 50 searches × number of positions"></Stat><Stat value="O(1)" label="Space complexity" detail="No extra storage"></Stat></StatGrid>
+
+## Alternative Approaches
+
+Instead of binary search, you can settle the answer from the highest bit down. The accumulated price increases monotonically, so if adding a large bit keeps the total at or below k, you can keep it as is.
+
+```python
+class Solution:
+    def accumulatedPrice(self, n: int, x: int) -> int:
+        total = 0
+        p = x
+        while (1 << (p - 1)) <= n:
+            half = 1 << (p - 1)
+            block = half << 1
+            quotient, remainder = divmod(n + 1, block)
+            total += quotient * half + max(0, remainder - half)
+            p += x
+        return total
+
+    def maximumNumber(self, k: int, x: int) -> int:
+        limit = 2 * k + (1 << x) + 1
+        answer = 0
+        for bit in range(limit.bit_length() - 1, -1, -1):
+            candidate = answer | (1 << bit)
+            if self.accumulatedPrice(candidate, x) <= k:
+                answer = candidate
+        return answer
+```
+
+Both approaches have time complexity O(log²k / x) and space complexity O(1). The difference is in structure. The greedy version drops the step of validating an upper bound, but it recomputes the candidate's accumulated price at every step.
+
+<Compare><ComparePanel title="Binary search" tone="good">You only need to set a range upper bound, and the code is short. It recomputes the mid value's accumulated price every time.</ComparePanel><ComparePanel title="Bit greedy construction" tone="neutral">It settles the answer from the highest bit down, so there is no search range. It keeps re-evaluating candidate values one bit at a time.</ComparePanel></Compare>
+
+## Additional Notes
+
+Brute force counting one by one from 1 to the answer is not possible. With k up to 10^15, the binary search upper bound is also on the order of 2·10^15, and a linear scan cannot handle the time.
+
+The position loop ends as soon as 2^(p-1) exceeds n. When n is small, all high positions are 0, so the amount of work drops sharply.
+
+The upper bound 2k + 2^x + 1 is small. If k is 10^15, the upper bound is about 2·10^15, which fits within a 64-bit integer range; in languages with arbitrary-precision integers like Python, you don't need to worry about range calculations separately.
+
+<Callout type="warning" title="Small k and large x">With x=8 and k=1, the accumulated price is 0 for every number from 1 to 127 and becomes 1 at 128. The answer is 128, so setting the upper bound to only about 2k would miss it.</Callout>
+
+The formula can also be checked against the values shown in the table. For x=1, the accumulated price of n=6 has three position contributions of 3+3+3=9, matching the table, and n=7 gives 4+4+4=12.
+
+## Sources
+
+- LeetCode: [LeetCode 3007 - Maximum Number That Sum of the Prices Is Less Than or Equal to K](https://leetcode.com/problems/maximum-number-that-sum-of-the-prices-is-less-than-or-equal-to-k/)
