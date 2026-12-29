@@ -13,6 +13,8 @@ import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getAr
 const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
 const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getAllPosts('en').map((post) => ({ category: post.category, slug: post.slug }));
 }
