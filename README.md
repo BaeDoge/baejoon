@@ -61,7 +61,7 @@ The site reads MDX articles from category-specific content directories and rende
 - CSS
 - Cloudflare Workers Static Assets (static hosting and CDN)
 - GitHub Actions
-- GitHub Actions
+- Vercel (domain registration and renewal)
 
 ## Run locally
 
