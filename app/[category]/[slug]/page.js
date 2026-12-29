@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import AdSlot from '@/components/AdSlot';
 import PythonPlayground from '@/components/PythonPlayground';
-import PythonPlayground from '@/components/PythonPlayground';
 import { Callout } from '@/components/ArticleBlocks';
 import { mdxOptions, createArticleMdxComponents } from '@/lib/article-mdx';
 import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostTranslation, getArticleFreshness } from '@/lib/posts';
