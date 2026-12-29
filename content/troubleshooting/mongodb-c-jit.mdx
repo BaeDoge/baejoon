@@ -1,0 +1,72 @@
+---
+title: "[트러블슈팅] MongoDB C# 프로젝션 JIT 과부하"
+publishedAt: "2026-12-29"
+summary: "MongoDB .NET 드라이버에서 `AsQueryable` 프로젝션 실행 시 반복되는 람다 컴파일로 CPU 사용률이 올라가는 문제와 `Find` + `Project` 우회 방법을 정리합니다."
+tag: "Troubleshooting"
+---
+
+## 현상
+
+고동시성 상태에서 `AsQueryable()`로 조회한 뒤 새 DTO 타입으로 프로젝션하는 쿼리를 실행할 때 CPU 사용률이 급격히 올라가는 현상이 보고되었습니다. 원문 작성자는 프로파일링과 드라이버 소스 디버깅을 통해 병목 지점이 `BsonMemberMap.GetPropertySetter()` 메서드임을 확인했습니다. DTO 구조와 프로젝션식이 그대로 유지되는데도 요청마다 프로퍼티 세터용 IL이 다시 컴파일되는 동작이 관찰되었습니다. 이 사례에서 예외 메시지나 오류 출력은 보고되지 않았고, 측정된 변화는 CPU 사용률 증가뿐입니다.
+
+```csharp
+BsonClassMap.RegisterClassMap<DynamicApplication>(cm => { cm.AutoMap(); });
+BsonClassMap.RegisterClassMap<GetDbCodesRespDto>(cm => { cm.AutoMap(); });
+
+var client = new MongoClient(connectionString);
+var db = client.GetDatabase("WebApplication");
+var collection = db.GetCollection<DynamicApplication>("DynamicApplication");
+
+for (int i = 0; i < 100; i++)
+{
+    var d = await collection.AsQueryable()
+        .Where(p => p.Id == "003566cd-3a51-4a24-9842-c32b01db0600")
+        .Select(p => new GetDbCodesRespDto
+        {
+            AppId = p.InternalId,
+            DbCode = p.DbCode
+        })
+        .ToListAsync();
+}
+```
+
+## 원인
+
+`AsQueryable().Select()`의 프로젝션 식은 드라이버가 프로퍼티에 접근하는 방법을 해석하는 과정에서 `BsonMemberMap.GetPropertySetter()`를 거치게 됩니다. 원문에서는 이 메서드에서 `LambdaExpression`이 매 쿼리 실행마다 컴파일되어 과도한 JIT 활동이 발생한다고 지적했습니다. 두 클래스에 `BsonClassMap.RegisterClassMap`과 `AutoMap()`이 등록되어 있어도, DTO 프로젝션 경로에서는 이 컴파일 비용이 재사용되지 않는 동작이 관찰되었습니다. 반면 답변자는 문서 타입 자체를 그대로 반환하는 프로젝션에서는 `GetPropertySetter()` 결과가 이미 캐시되어 `lambdaExpression.Compile()`이 매번 실행되지 않는다고 설명하며 두 경로의 차이를 대비시켰습니다.
+
+## 해결 방법
+
+서버에는 문서 타입 기준의 필드 프로젝션만 요청하고, DTO 변환은 조회가 끝난 뒤 클라이언트 쪽 LINQ로 분리합니다. 이렇게 하면 결과 타입이 `DynamicApplication`이므로 이미 캐시된 프로퍼티 접근기가 재사용됩니다.
+
+```csharp
+var d = await collection.Find(p => p.Id == "003566cd-3a51-4a24-9842-c32b01db0600")
+    .Project<DynamicApplication>(
+        Builders<DynamicApplication>.Projection
+            .Include("InternalId")
+            .Include("DbCode"))
+    .ToListAsync();
+
+var result = d.Select(p => new GetDbCodesRespDto
+{
+    AppId = p.InternalId,
+    DbCode = p.DbCode
+}).ToList();
+```
+
+적용 후에는 실행마다 람다 컴파일이 반복되지 않아 CPU 스파이크가 완화되는 것이 기대 결과입니다. 다만 원문에는 수정 전후의 CPU 사용률이나 처리량 수치가 함께 제시되어 있지 않으므로, 구체적인 개선 폭은 확인되지 않습니다.
+
+## 다른 해결 방법
+
+제공된 자료에는 이 우회 방법 외에 공식적으로 권하는 대안이나 드라이버 측 수정 내역이 등장하지 않습니다. 답변 작성자 본인도 "현재까지 찾은 우회 방법"이라고 표현하고 있어,根本 원인 제거가 아닌 호출 방식 변경에 해당합니다. 이 접근의 대가는 코드 구조상 드러납니다. 프로젝션 결과를 먼저 리스트로 받은 뒤 `Select`로 DTO를 만들기 때문에, 필드 추리는 서버가 담당하되 객체 매핑은 애플리케이션 메모리에서 별도 순회로 수행됩니다. 따라서 LINQ 식 하나로 조회와 변환을 동시에 표현해야 하는 요구가 있다면 이 구조는 요구 조건과 맞지 않을 수 있습니다.
+
+## 추가 참고사항
+
+<Callout type="warning" title="버전과 근거 범위">
+원문에 보고된 버전은 MongoDB .NET 드라이버 3.7.1이며, 캐시 동작에 대한 설명은 답변자가 "looks like ~" 수준의 추측으로 서술하고 있습니다. 다른 드라이버 버전에서 동일하게 재현되는지, 이후 버전에서 수정되었는지는 제공된 자료로 확인되지 않습니다.
+</Callout>
+
+재현 조건은 `DynamicApplication`과 `GetDbCodesRespDto` 두 타입에 대한 자동 클래스 맵 등록, `MongoClient` 생성 후 동일 컬렉션에 대한 반복 조회 100회입니다. 근거 자료는 StackOverflow의 질문과 채택 답변 한 건이며, 질문과 답변이 동일 작성자에 의해 기록되었습니다. 따라서 이 노트의 내용은 공식 문서나 드라이버 이슈 추적이 아니라 개별 사례의 관찰과 우회 코드에 한정됩니다.
+
+## 출처
+
+- StackOverflow: [High CPU usage in MongoDB C# Driver due to JIT compilation of BsonMemberMap.GetPropertySetter during projection](https://stackoverflow.com/questions/79914038/high-cpu-usage-in-mongodb-c-driver-due-to-jit-compilation-of-bsonmembermap-getp) — 작성자: Z.Chen(질문), Z.Chen(답변) (CC BY-SA)

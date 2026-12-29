@@ -1,0 +1,84 @@
+---
+title: "[Troubleshooting] MongoDB C# Projection JIT Overload"
+publishedAt: "2026-12-29"
+summary: "This note covers the CPU spike caused by repeated lambda compilation when running `AsQueryable` projections in the MongoDB .NET driver, along with a `Find` + `Project` workaround."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+High CPU usage was reported when executing queries that fetch data with `AsQueryable()` under high concurrency and then project it into a new DTO type. The original author confirmed through profiling and driver source debugging that the bottleneck is the `BsonMemberMap.GetPropertySetter()` method.
+
+Even though the DTO structure and projection expression stayed exactly the same, IL for the property setters was recompiled on every request. No exception message or error output was reported in this case; the only measured change was increased CPU usage.
+
+```csharp
+BsonClassMap.RegisterClassMap<DynamicApplication>(cm => { cm.AutoMap(); });
+BsonClassMap.RegisterClassMap<GetDbCodesRespDto>(cm => { cm.AutoMap(); });
+
+var client = new MongoClient(connectionString);
+var db = client.GetDatabase("WebApplication");
+var collection = db.GetCollection<DynamicApplication>("DynamicApplication");
+
+for (int i = 0; i < 100; i++)
+{
+    var d = await collection.AsQueryable()
+        .Where(p => p.Id == "003566cd-3a51-4a24-9842-c32b01db0600")
+        .Select(p => new GetDbCodesRespDto
+        {
+            AppId = p.InternalId,
+            DbCode = p.DbCode
+        })
+        .ToListAsync();
+}
+```
+
+## Cause
+
+The projection expression in `AsQueryable().Select()` goes through `BsonMemberMap.GetPropertySetter()` while the driver resolves how to access the properties. The original post points out that this method compiles the `LambdaExpression` on every query execution, producing excessive JIT activity.
+
+This compile cost was observed not being reused along the DTO projection path, even though `BsonClassMap.RegisterClassMap` and `AutoMap()` were registered for both classes.
+
+The responder, by contrast, explained that in a projection returning the document type itself, the `GetPropertySetter()` result is already cached, so `lambdaExpression.Compile()` does not run each time. This highlights the difference between the two paths.
+
+## Solution
+
+Request only field projection based on the document type from the server, and move the DTO conversion to client-side LINQ after the query finishes. Because the result type is then `DynamicApplication`, the already cached property accessors are reused.
+
+```csharp
+var d = await collection.Find(p => p.Id == "003566cd-3a51-4a24-9842-c32b01db0600")
+    .Project<DynamicApplication>(
+        Builders<DynamicApplication>.Projection
+            .Include("InternalId")
+            .Include("DbCode"))
+    .ToListAsync();
+
+var result = d.Select(p => new GetDbCodesRespDto
+{
+    AppId = p.InternalId,
+    DbCode = p.DbCode
+}).ToList();
+```
+
+After applying this, lambda compilation no longer repeats on each execution, so CPU spikes are expected to ease. However, the original post does not provide CPU usage or throughput figures before and after the change, so the exact improvement margin is unconfirmed.
+
+## Alternative Solutions
+
+The provided material contains no officially recommended alternative beyond this workaround, and no driver-side fix history. The answer author also describes it as "the workaround found so far," so it changes the calling pattern rather than removing the root cause.
+
+The trade-off shows up in the code structure. Because the projection result is first collected into a list and then converted to DTOs with `Select`, field reduction is handled by the server while object mapping runs as a separate pass in application memory.
+
+Therefore, if you need a single LINQ expression that performs both the query and the conversion, this structure may not fit your requirements.
+
+## Additional Notes
+
+<Callout type="warning" title="Version and Scope of Evidence">
+The version reported in the original post is MongoDB .NET driver 3.7.1, and the explanation of cache behavior is stated by the responder as speculation at a "looks like ~" level. Whether the same issue reproduces on other driver versions, or was fixed in later versions, cannot be confirmed from the provided material.
+</Callout>
+
+Reproduction conditions are auto class map registration for the two types `DynamicApplication` and `GetDbCodesRespDto`, creating a `MongoClient`, and 100 repeated queries against the same collection. The source material is a single StackOverflow question and its accepted answer, both recorded by the same author.
+
+Therefore, the content of this note is limited to observations and workaround code from an individual case, not official documentation or driver issue tracking.
+
+## Sources
+
+- StackOverflow: [High CPU usage in MongoDB C# Driver due to JIT compilation of BsonMemberMap.GetPropertySetter during projection](https://stackoverflow.com/questions/79914038/high-cpu-usage-in-mongodb-c-driver-due-to-jit-compilation-of-bsonmembermap-getp) — Author: Z.Chen(question), Z.Chen(answer) (CC BY-SA)
