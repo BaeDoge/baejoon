@@ -127,7 +127,7 @@ A full-featured framework including job queues, database integration, and distri
 </ComparePanel>
 </Compare>
 
-`croniter` focuses on **Simple and accurate datetime iteration**. Conversely, if you require operational-level features like job retries, failure notifications, or distributed locks, you should consider frameworks like `APScheduler` or Celery Beat. `croniter` is suitable as an internal engine for these frameworks or for projects that need scheduling logic but want to minimize external dependencies.
+`croniter` focuses on **Simple and accurate datetime iteration**. Conversely, `croniter` does not provide operational features such as job retries, failure notifications, or distributed locks. Frameworks such as `APScheduler` and Celery Beat provide those scheduling features. `croniter` is suitable as an internal engine for these frameworks or for projects that need scheduling logic but want to minimize external dependencies.
 
 ## Security, Licensing, and Adoption Checks
 
