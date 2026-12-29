@@ -62,8 +62,9 @@
 - React
 - MDX 및 Markdown
 - CSS
-- Vercel
+- Cloudflare Workers Static Assets
 - GitHub Actions
+- Vercel (도메인 등록 및 갱신)
 
 ## 로컬 실행
 
