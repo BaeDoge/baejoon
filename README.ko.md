@@ -63,7 +63,7 @@
 | `app/` | 한국어·영어 App Router 페이지와 빌드 시점 메타데이터 |
 | `components/` | 게시글 블록, 검색, Python 실습기 등 재사용 UI |
 | `lib/posts.js` | MDX 로딩, 게시글 메타데이터, 관련 글 추천, 문서 상태 계산 |
-| `lib/content-category.js` | 사이트 런타임과 CI 검증기가 함께 사용하는 제목·tag 분류 규칙 |
+| `lib/content-category.mjs` | 사이트 런타임과 CI 검증기가 함께 사용하는 제목·tag 분류 규칙 |
 | `lib/article-mdx.js` | 두 언어에서 공통 사용하는 MDX 컴포넌트와 알고리즘 실행기 연결 |
 | `lib/algorithm-runners.js` | `ALGORITHM_TESTS` 명세를 읽고 코드 실행 예시 입력 구성 |
 | `scripts/` | 콘텐츠 카테고리 검사, 알고리즘 검사, 임베딩 생성 |
