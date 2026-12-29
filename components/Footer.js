@@ -20,7 +20,7 @@ export default function Footer() {
           <Link href={isEnglish ? '/en/contact' : '/contact'}>{isEnglish ? 'Contact' : '문의'}</Link>
           <Link href={isEnglish ? '/en/privacy' : '/privacy'}>{isEnglish ? 'Privacy policy' : '개인정보 처리방침'}</Link>
           <a href="/rss.xml" rel="alternate" type="application/rss+xml">RSS</a>
-          <a href="https://github.com/BaeDoge/baejoon/blob/main/CONTENT-LICENSING.md" target="_blank" rel="noreferrer">{isEnglish ? 'Content licensing' : '라이선스 안내'}</a>
+          <Link href={isEnglish ? '/en/license' : '/license'}>{isEnglish ? 'Content licensing' : '라이선스 안내'}</Link>
         </nav>
         <small>{isEnglish
           ? `© ${new Date().getFullYear()} baejoon. All Rights Reserved.`
