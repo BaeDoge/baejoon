@@ -66,6 +66,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Test shared content category rules
+        run: node scripts/test-content-category.mjs
+
       - name: Run ESLint
         run: npm run lint
 
