@@ -74,7 +74,7 @@ jobs:
         env:
           NEXT_PUBLIC_SITE_URL: https://www.baejoon.com
 
-      - name: Verify Cloudflare Pages export
+      - name: Verify Cloudflare static export
         run: |
           test -s out/index.html
           test -s out/404.html
