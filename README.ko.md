@@ -60,14 +60,14 @@
 
 | 경로 | 책임 |
 | --- | --- |
-| \`app/\` | 한국어·영어 App Router 페이지와 빌드 시점 메타데이터 |
-| \`components/\` | 게시글 블록, 검색, Python 실습기 등 재사용 UI |
-| \`lib/posts.js\` | MDX 로딩, 게시글 메타데이터, 관련 글 추천, 문서 상태 계산 |
-| \`lib/content-category.js\` | 사이트 런타임과 CI 검증기가 함께 사용하는 제목·tag 분류 규칙 |
-| \`lib/article-mdx.js\` | 두 언어에서 공통 사용하는 MDX 컴포넌트와 알고리즘 실행기 연결 |
-| \`lib/algorithm-runners.js\` | \`ALGORITHM_TESTS\` 명세를 읽고 코드 실행 예시 입력 구성 |
-| \`scripts/\` | 콘텐츠 카테고리 검사, 알고리즘 검사, 임베딩 생성 |
-| \`content/\`, \`content-index/\` | 게시된 MDX 글과 미리 계산한 다국어 검색 벡터 |
+| `app/` | 한국어·영어 App Router 페이지와 빌드 시점 메타데이터 |
+| `components/` | 게시글 블록, 검색, Python 실습기 등 재사용 UI |
+| `lib/posts.js` | MDX 로딩, 게시글 메타데이터, 관련 글 추천, 문서 상태 계산 |
+| `lib/content-category.js` | 사이트 런타임과 CI 검증기가 함께 사용하는 제목·tag 분류 규칙 |
+| `lib/article-mdx.js` | 두 언어에서 공통 사용하는 MDX 컴포넌트와 알고리즘 실행기 연결 |
+| `lib/algorithm-runners.js` | `ALGORITHM_TESTS` 명세를 읽고 코드 실행 예시 입력 구성 |
+| `scripts/` | 콘텐츠 카테고리 검사, 알고리즘 검사, 임베딩 생성 |
+| `content/`, `content-index/` | 게시된 MDX 글과 미리 계산한 다국어 검색 벡터 |
 
 코드나 콘텐츠를 수정한 뒤에는 CI와 동일한 주요 검사를 실행합니다.
 
@@ -78,7 +78,7 @@ npm run lint
 npm run build
 ~~~
 
-빌드 결과는 \`out/\`에 생성됩니다. 게시글, 메타데이터 이미지, RSS, sitemap은 빌드 시점에 생성되며 방문자 요청을 처리하는 Next.js 서버는 운영 환경에 두지 않습니다.
+빌드 결과는 `out/`에 생성됩니다. 게시글, 메타데이터 이미지, RSS, sitemap은 빌드 시점에 생성되며 방문자 요청을 처리하는 Next.js 서버는 운영 환경에 두지 않습니다.
 
 ## 기술 스택
 
