@@ -1,0 +1,131 @@
+---
+title: "[Coding Test] Minimum Operations to Exceed Threshold Value II"
+publishedAt: "2026-12-29"
+summary: "A heap simulation solution that repeatedly merges the two smallest numbers in an array until every element is at least k, counting the required operations."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Array"
+  - "Heap (Priority Queue)"
+  - "Simulation"
+---
+
+## Problem
+
+You are given an integer array `nums` and an integer `k`. One operation follows these fixed rules.
+
+1. Select the two smallest integers `x` and `y` from `nums`.
+2. Remove both values from the array.
+3. Insert `min(x, y) * 2 + max(x, y)` at any position in the array.
+
+You may only perform an operation when the array has at least two elements. Return the minimum number of operations needed for every element to be at least `k`.
+
+Example 1 uses `nums = [2,11,10,1,3]` and `k = 10`. Remove 1 and 2, insert `1*2+2 = 4`, giving `[4,11,10,3]`. Then remove 3 and 4, insert `3*2+4 = 10`, giving `[10,11,10]`, so the answer is 2. Example 2 uses `nums = [1,1,2,4,9]` and `k = 20`: after four operations the array becomes `[33]`, so the answer is 4.
+
+The constraints are `2 <= nums.length <= 2 * 10^5`, `1 <= nums[i] <= 10^9`, and `1 <= k <= 10^9`. Inputs are only given for cases where operations can make every element at least `k`.
+
+## Approach
+
+Because the selectable pair is fixed as "the two smallest values", there is no strategy to consider; the problem becomes simulating the given rule as is. Each step requires repeatedly extracting the two smallest values, so the data structure that fits this condition is a **min-heap**.
+
+The loop stops when the front element of the heap is at least `k`. The new value `2x + y` is greater than or equal to both `x` and `y`, so the array's minimum only moves upward. Since each operation removes one element, the number of operations never exceeds `n - 1`.
+
+<Spoiler title="Hint 1">
+The pair of elements you can choose is uniquely determined at every step. So you don't need a strategy; just repeat the rule as given.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+You need a structure that extracts "the two smallest values" in O(log n) and pushes the newly created value back into the same data structure.
+</Spoiler>
+
+<Spoiler title="Solution Outline">
+Convert the array into a min-heap, then (1) check whether the front element is at least `k`, and if it is smaller, (2) pop two elements, (3) push the computed value and increase the count by 1. (4) Return the count when the condition breaks.
+</Spoiler>
+
+## Solution
+
+Build the heap in O(n) with `heapq.heapify`, then reproduce one operation inside the while loop with two `heappop` calls and one `heappush`. The first popped value is always the smaller one, so you can write `x * 2 + y` without `min`/`max` calls.
+
+```python
+import heapq
+from typing import List
+
+class Solution:
+    def minOperations(self, nums: List[int], k: int) -> int:
+        heap = list(nums)
+        heapq.heapify(heap)
+
+        operations = 0
+        # Perform operations while there are at least 2 elements and values smaller than k remain
+        while len(heap) >= 2 and heap[0] < k:
+            x = heapq.heappop(heap)  # smallest value
+            y = heapq.heappop(heap)  # next smallest value (x <= y)
+            heapq.heappush(heap, x * 2 + y)
+            operations += 1
+
+        return operations
+```
+
+The time complexity is O(n log n). Each operation removes one element, so the loop runs at most `n - 1` times, and each iteration costs O(log n) for three heap operations. Building the initial heap is also O(n), so the overall bound remains O(n log n). The space complexity is O(n) because the input is copied and managed as a heap.
+
+## Alternative Approaches
+
+Instead of a heap, you can implement the same process with **sorting + merging two streams**. The key observation is that the merge results are already in ascending order in the order they are produced.
+
+Suppose the two current smallest values are `x <= y` and the result is `r = 2x + y`. The smaller of the next two values consumed is always at least `y`. If both come from the original array, the new value is `2p + q >= 3y >= 2x + y = r`; if `r` is included, then `2r + p >= r`. In either case the new result is at least `r`.
+
+So treat the sorted original array and the queue holding merge results as two ascending streams, and merge them. This avoids the O(log n) cost per step of a heap; the logarithmic cost remains only for the single sort.
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def minOperations(self, nums: List[int], k: int) -> int:
+        sorted_nums = sorted(nums)  # use a new list so the input is not modified
+        n = len(sorted_nums)
+        i = 0
+        merged = deque()  # merge results also arrive in ascending order
+        operations = 0
+
+        def take_smallest() -> int:
+            nonlocal i
+            if i < n and (not merged or sorted_nums[i] <= merged[0]):
+                value = sorted_nums[i]
+                i += 1
+                return value
+            return merged.popleft()
+
+        def smallest_left():
+            a = sorted_nums[i] if i < n else None
+            b = merged[0] if merged else None
+            if a is None:
+                return b
+            if b is None:
+                return a
+            return a if a <= b else b
+
+        while (n - i) + len(merged) >= 2 and smallest_left() < k:
+            x = take_smallest()
+            y = take_smallest()
+            merged.append(x * 2 + y)
+            operations += 1
+
+        return operations
+```
+
+The time complexity is O(n log n) in total: sorting is O(n log n) and the full operation scan is O(n). The space complexity is O(n), the same as the heap approach because the merge result queue can reach O(n), but the logarithmic cost of heap insertions and deletions disappears, so the constant factor is smaller. The trade-off is that you must verify the assumption that "merge results come out in ascending order" beforehand.
+
+## Additional Notes
+
+<Callout type="warning" title="32-bit integer overflow">
+When `nums[i]` is 10^9, adding two values gives `3 * 10^9`, which exceeds the maximum value of a 32-bit signed integer (about 2.1 * 10^9). When solving in Java or C++, store merge results in a 64-bit integer type; Python automatically expands integer sizes, so you don't need to worry about it.
+</Callout>
+
+Even when several elements have the same value, the multiset of removed values is the same regardless of which indices you pick, so the result count is always fixed. For inputs where an answer exists, as the constraints guarantee, the single remaining element is already at least `k` by the time only one element is left.
+
+If fewer than two elements remain but values smaller than `k` still exist, no answer exists. The `len(heap) >= 2` condition in the code is a defensive check for that situation.
+
+## Sources
+
+- LeetCode: [LeetCode 3066 - Minimum Operations to Exceed Threshold Value II](https://leetcode.com/problems/minimum-operations-to-exceed-threshold-value-ii/)
