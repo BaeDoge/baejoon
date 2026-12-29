@@ -53,6 +53,30 @@ Read problem descriptions, causes, and practical fixes.
 
 The site reads MDX articles from category-specific content directories and renders home, category, article, error-guide, lab, and English routes. GitHub Actions validates article categories and runs supported algorithm test manifests using the shared runtime checker from [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler). The same manifests provide example inputs for inline Pyodide execution. A separate workflow builds multilingual article embeddings with `Xenova/multilingual-e5-small` and updates the checked-in search index; the Next.js runtime reads precomputed vectors and does not load the model for visitor requests. The production build exports HTML, CSS, JavaScript, metadata images, RSS, sitemap, and redirect rules as static files. Cloudflare Workers Static Assets deploys the `out/` directory from the connected GitHub repository whenever a change is pushed to `main`.
 
+## Code map and validation
+
+| Path | Responsibility |
+| --- | --- |
+| `app/` | Korean and English App Router pages and build-time metadata |
+| `components/` | Reusable article blocks, search, Python playground, and page UI |
+| `lib/posts.js` | MDX loading, post metadata, related-article ranking, and freshness status |
+| `lib/content-category.mjs` | One title/tag classification rule shared by the site and CI validator |
+| `lib/article-mdx.js` | Shared MDX components and algorithm code-runner binding for both locales |
+| `lib/algorithm-runners.js` | Reads `ALGORITHM_TESTS` manifests and prepares example inputs |
+| `scripts/` | Content-category checks, algorithm checks, and embedding generation |
+| `content/`, `content-index/` | Published MDX articles and precomputed multilingual search vectors |
+
+Before changing content or application code, run the same checks used by CI:
+
+~~~bash
+npm ci
+node scripts/test-content-category.mjs
+npm run lint
+npm run build
+~~~
+
+The build creates the static export in `out/`. Article pages, metadata images, RSS, and the sitemap are generated at build time; the deployed site does not run a Next.js server for visitor requests.
+
 ## Technology
 
 - Next.js App Router
