@@ -5,19 +5,10 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
-import ArticlePre from '@/components/ArticlePre';
-import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
-import {
-  Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel,
-  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
-} from '@/components/ArticleBlocks';
+import { mdxOptions, createArticleMdxComponents } from '@/lib/article-mdx';
 import { getAllPosts, getPost, getRelatedPosts, CATEGORIES, getSiteUrl, hasPostTranslation, getArticleFreshness } from '@/lib/posts';
 
-const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
-const mdxComponents = {
-  Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel,
-  Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
-};
+
 
 export const dynamicParams = false;
 
@@ -81,38 +72,6 @@ function ArticleJsonLd({ post }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
 }
 
-function getArticleMdxComponents(post) {
-  const runners = new Map(
-    (post.category === 'algorithm' ? getAlgorithmRunnableBlocks(post.content) : [])
-      .map((runner) => [runner.pythonBlockIndex, runner])
-  );
-  let pythonBlockIndex = 0;
-
-  return {
-    ...mdxComponents,
-    pre: (props) => {
-      const code = Array.isArray(props.children) ? props.children[0] : props.children;
-      const className = code?.props?.className || '';
-      const isPython = className.split(/\s+/).some((name) =>
-        ['language-python', 'language-python3', 'language-py'].includes(name)
-      );
-      const currentIndex = isPython ? pythonBlockIndex++ : undefined;
-      const runner = currentIndex === undefined ? null : runners.get(currentIndex);
-
-      return (
-        <ArticlePre
-          {...props}
-          pythonRunnerCode={runner?.initialCode}
-          pythonBlockIndex={runner ? currentIndex : undefined}
-          articleSlug={post.slug}
-          articleTitle={post.title}
-          locale="ko"
-        />
-      );
-    },
-  };
-}
-
 export default async function ArticlePage({ params }) {
   const { category, slug } = await params;
   const post = getPost(category, slug);
@@ -120,7 +79,7 @@ export default async function ArticlePage({ params }) {
   const related = getRelatedPosts(post);
   const hasCodePlayground = post.category === 'algorithm';
   const freshness = getArticleFreshness(post);
-  const articleMdxComponents = getArticleMdxComponents(post);
+  const articleMdxComponents = createArticleMdxComponents(post, 'ko');
 
   return (
     <>
