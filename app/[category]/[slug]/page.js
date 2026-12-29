@@ -19,6 +19,8 @@ const mdxComponents = {
   Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler,
 };
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return getAllPosts().map((post) => ({ category: post.category, slug: post.slug }));
 }
