@@ -38,7 +38,7 @@ class MyException(Exception):
 
 ## Additional Notes
 
-In Python 2 environments, you must use the `super(ClassName, self).__init__(message)` syntax, while Python 3 and above support `super().__init__(message)`. Assigned custom attributes can be accessed at any time as exception instance variables. The standard exception API stores positional arguments in `args`. Custom attributes such as `self.message` are not part of the base exception interface.
+In Python 2 environments, you must use the `super(ClassName, self).__init__(message)` syntax, while Python 3 and above support `super().__init__(message)`. Assigned custom attributes can be accessed at any time as exception instance variables. To maintain compatibility, it is recommended to follow the standard initialization approach based on `args` instead of `self.message`.
 
 ## Sources
 
