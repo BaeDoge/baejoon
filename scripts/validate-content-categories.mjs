@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getPostCategorySignals } from "../lib/content-category.js";
+import { getPostCategorySignals } from "../lib/content-category.mjs";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 
