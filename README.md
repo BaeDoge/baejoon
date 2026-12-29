@@ -60,7 +60,7 @@ The site reads MDX articles from category-specific content directories and rende
 | `app/` | Korean and English App Router pages and build-time metadata |
 | `components/` | Reusable article blocks, search, Python playground, and page UI |
 | `lib/posts.js` | MDX loading, post metadata, related-article ranking, and freshness status |
-| `lib/content-category.js` | One title/tag classification rule shared by the site and CI validator |
+| `lib/content-category.mjs` | One title/tag classification rule shared by the site and CI validator |
 | `lib/article-mdx.js` | Shared MDX components and algorithm code-runner binding for both locales |
 | `lib/algorithm-runners.js` | Reads `ALGORITHM_TESTS` manifests and prepares example inputs |
 | `scripts/` | Content-category checks, algorithm checks, and embedding generation |
