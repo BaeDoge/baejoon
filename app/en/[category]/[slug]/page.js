@@ -1,14 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import remarkGfm from 'remark-gfm';
-import rehypeSlug from 'rehype-slug';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
+import { Callout } from '@/components/ArticleBlocks';
 import { mdxOptions, createArticleMdxComponents } from '@/lib/article-mdx';
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
-
-
 
 export const dynamicParams = false;
 
