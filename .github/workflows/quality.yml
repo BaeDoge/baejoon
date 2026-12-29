@@ -83,3 +83,4 @@ jobs:
           test -s out/robots.txt
           test -s out/_redirects
           test -s out/_headers
+          test -s wrangler.jsonc
