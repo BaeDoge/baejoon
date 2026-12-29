@@ -56,6 +56,30 @@
 
 게시글은 카테고리별 MDX 디렉터리에서 읽어 메인 페이지, 카테고리, 게시글, 오류 가이드, 실습실 및 영어 페이지로 렌더링합니다. GitHub Actions는 게시글 카테고리 일관성을 검사하고, [Python Issue Crawler](https://github.com/BaeDoge/python-issue-crawler)의 공통 알고리즘 실행 검증기로 테스트 명세에 연결된 풀이를 실행합니다. 같은 테스트 명세의 입력값은 글 내부 Pyodide 실행기에서 예시로 제공됩니다. 별도 워크플로는 `Xenova/multilingual-e5-small` 임베딩 인덱스를 생성하고 저장소에 갱신합니다. 방문자 요청에서는 미리 계산된 벡터만 사용하므로 모델 추론을 실행하지 않습니다. 운영 빌드는 HTML, CSS, JavaScript, 메타데이터 이미지, RSS, sitemap 및 리디렉션 규칙을 정적 파일로 생성하며 Cloudflare Workers Builds가 GitHub 저장소의 `main` 변경을 자동 빌드 및 배포합니다.
 
+## 코드 구조와 검증
+
+| 경로 | 책임 |
+| --- | --- |
+| \`app/\` | 한국어·영어 App Router 페이지와 빌드 시점 메타데이터 |
+| \`components/\` | 게시글 블록, 검색, Python 실습기 등 재사용 UI |
+| \`lib/posts.js\` | MDX 로딩, 게시글 메타데이터, 관련 글 추천, 문서 상태 계산 |
+| \`lib/content-category.js\` | 사이트 런타임과 CI 검증기가 함께 사용하는 제목·tag 분류 규칙 |
+| \`lib/article-mdx.js\` | 두 언어에서 공통 사용하는 MDX 컴포넌트와 알고리즘 실행기 연결 |
+| \`lib/algorithm-runners.js\` | \`ALGORITHM_TESTS\` 명세를 읽고 코드 실행 예시 입력 구성 |
+| \`scripts/\` | 콘텐츠 카테고리 검사, 알고리즘 검사, 임베딩 생성 |
+| \`content/\`, \`content-index/\` | 게시된 MDX 글과 미리 계산한 다국어 검색 벡터 |
+
+코드나 콘텐츠를 수정한 뒤에는 CI와 동일한 주요 검사를 실행합니다.
+
+~~~bash
+npm ci
+node scripts/test-content-category.mjs
+npm run lint
+npm run build
+~~~
+
+빌드 결과는 \`out/\`에 생성됩니다. 게시글, 메타데이터 이미지, RSS, sitemap은 빌드 시점에 생성되며 방문자 요청을 처리하는 Next.js 서버는 운영 환경에 두지 않습니다.
+
 ## 기술 스택
 
 - Next.js App Router
