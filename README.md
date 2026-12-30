@@ -40,6 +40,7 @@ Read problem descriptions, causes, and practical fixes.
 - Error-message hub with normalized traceback matching and up to three article recommendations
 - Daily algorithm challenge with difficulty/topic filters, solved tracking, and local study streaks
 - Inline Pyodide execution for algorithm solutions, reusing the same browser runtime as the Python lab
+- A Python code runner in algorithm article sidebars and validated inline solution blocks
 - Collapsible hints and solution steps in supported algorithm articles
 - Related-article ranking using multilingual E5 embeddings and explicit topic/tag overlap
 - Automatic article freshness notices for overdue reviews and explicitly marked end-of-life environments
