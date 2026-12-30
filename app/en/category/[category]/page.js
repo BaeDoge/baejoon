@@ -19,8 +19,8 @@ export async function generateMetadata({ params }) {
     description: item.description,
     robots: hasEnglishPosts ? { index: true, follow: true } : { index: false, follow: true },
     alternates: {
-      canonical: \`/en/category/\${category}\`,
-      ...(hasEnglishPosts ? { languages: { ko: \`/category/\${category}\`, en: \`/en/category/\${category}\` } } : {}),
+      canonical: `/en/category/${category}`,
+      ...(hasEnglishPosts ? { languages: { ko: `/category/${category}`, en: `/en/category/${category}` } } : {}),
     },
     openGraph: { locale: 'en_US', title: item.label, description: item.description },
   };
@@ -36,10 +36,10 @@ export default async function EnglishCategoryPage({ params }) {
     {category === 'algorithm' && <div className="error-hub-promo algorithm-visualizer-promo"><div><strong>Algorithms through animation</strong><p>Explore sorting, searching, shortest paths, and spanning trees one step at a time.</p></div><Link href="/en/category/algorithm/visualizer" className="button-secondary">Open visualizer ↗</Link></div>}
     {category === 'troubleshooting' && <div className="error-hub-promo"><div><strong>Looking for a specific error?</strong><p>Paste an error message and browse matching troubleshooting guides.</p></div><Link href="/en/errors" className="button-secondary">Search error messages ↗</Link></div>}
     <AdSlot />
-    <div className="archive-list">{posts.map((post) => <Link href={\`/en/\${post.category}/\${post.slug}\`} className="archive-card" key={post.slug}>
+    <div className="archive-list">{posts.map((post) => <Link href={`/en/${post.category}/${post.slug}`} className="archive-card" key={post.slug}>
       <div className="archive-meta"><span className="post-category">{post.tag}</span><span>{post.publishedAt} · {post.readingMinutes} min read</span></div>
       <h2>{post.title}</h2><p>{post.summary}</p><span className="archive-link">Read article ↗</span>
     </Link>)}</div>
-    {!posts.length && <div className="translation-empty"><h3>No English articles in this category yet.</h3><p>Translations are being prepared. You can read the original Korean articles in the meantime.</p><Link className="button-secondary" href={\`/category/\${category}\`}>Browse Korean {item.label.toLowerCase()} ↗</Link></div>}
+    {!posts.length && <div className="translation-empty"><h3>No English articles in this category yet.</h3><p>Translations are being prepared. You can read the original Korean articles in the meantime.</p><Link className="button-secondary" href={`/category/${category}`}>Browse Korean {item.label.toLowerCase()} ↗</Link></div>}
   </>;
 }
