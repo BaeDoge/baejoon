@@ -1,0 +1,254 @@
+---
+title: "[Open Source Analysis] h() and the Runtime Entry Point in vuejs/core"
+publishedAt: "2026-12-30"
+summary: "An analysis that traces, through the source code, how the runtime-only entry point and the `h()` render function are split and behave in the Vue 3 core repository."
+tag: "OpenSource"
+---
+
+## Project at a Glance and the Problem It Solves
+
+vuejs/core is an executable framework source repository. Not a collection of learning examples or a link collection, it is a monorepo that manages the framework itself, distributed as the `vue` package on npm, with TypeScript as the primary language. The repository description is "progressive, incrementally-adoptable JavaScript framework for building UI on the web".
+
+Values confirmed from GitHub metadata and repository files at the time of lookup:
+
+- The primary language is TypeScript.
+- Stars 55,594, Forks 9,361.
+- The license is MIT, and the SPDX identifier matches.
+- The default branch is main, and the repository is not archived.
+- The workspace version is 3.5.48 based on `package.json`.
+- The repository was created on 2018-06-12.
+
+The problem this repository addresses shows up in three parts. The first is supporting both technical paths: templates and hand-written render functions. The second is producing different outputs depending on the distribution environment, such as bundlers, native browser ESM, or global scripts. The third is applying TypeScript type checking to JavaScript runtime functions. Below, I check how these three are implemented in actual files, centered on [`packages/vue/src/runtime.ts`](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) and [`packages/runtime-core/src/h.ts`](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts).
+
+## Key Concepts Needed to Understand It
+
+**VNode and `createVNode`** are the minimum unit for reading this repository. `h.ts` imports `createVNode`, `isVNode`, and `setBlockTracking` from `./vnode`, and returns a value of type `VNode` as the rendering result. In other words, the final point of the hand-written render function path is also the VNode creation function, and `h()` is a user-friendly layer built on top of it.
+
+**Variants controlled by build flags** means the source code is compiled into several forms. `runtime.ts` contains the flags `__DEV__`, `__ESM_BUNDLER__`, `__ESM_BROWSER__`, and `__GLOBAL__` used directly in conditionals and string concatenation. These flags act as constants substituted at build time, and from the same source they change whether developer warnings are included and how the guidance text reads.
+
+**Overload-based type checking** is a way of declaring multiple signatures for a single JavaScript function. `h.ts` provides separate overloads for tag strings, text and comment nodes, Fragment, components, and constructors created by `defineComponent`, so the compiler decides at compile time whether the argument combination passed at the call site is valid.
+
+## Repository Structure and Actual Flow
+
+Only the confirmed key paths are traced below.
+
+<FileTree title="Project structure (confirmed paths only)">
+
+```text
+packages/
+  compiler-core/        # Compiler core (LICENSE, README, __tests__/__snapshots__)
+  runtime-core/         # src/h.ts checked — VNode creation and render function layers
+  runtime-dom/          # src/jsx.ts checked — where DOM-specific type definitions live
+  vue/                  # src/runtime.ts checked — distribution entry point
+packages-private/
+  dts-built-test/       # Type tests for build output
+  dts-test/             # h.test-d.ts, ref.test-d.ts, tsx.test-d.tsx, and others
+  sfc-playground/       # SFC playground app
+  template-explorer/    # Local tool for exploring template compilation results
+  vite-debug/
+.github/workflows/      # ci.yml, test.yml, release.yml, size-report.yml, and others
+package.json            # private: true, pnpm workspace root
+```
+
+</FileTree>
+
+The intent behind the package split can be read from the build script arguments in [`package.json`](https://github.com/vuejs/core/blob/main/package.json). `build-all-cjs` bundles `vue runtime compiler reactivity shared`, and individual scripts pass format flags such as `-f esm-bundler`, `-f global`, and `-af cjs`. In other words, `vue` is the top-level distribution package, and `runtime-core` and `runtime-dom` are split into layers beneath it.
+
+The flow splits into build time and run time.
+
+```text
+[빌드 시점]
+packages/vue/src/runtime.ts
+        ├── export * from '@vue/runtime-dom'   (공개 표면 재노출)
+        └── __DEV__  →  initDev()
+        __ESM_BUNDLER__ / __ESM_BROWSER__ / __GLOBAL__  →  경고 문구 분기
+
+[실행 시점: 템플릿 경로]
+컴파일러가 생성한 코드 → createVNode(...)   (patchFlags 지정 가능)
+
+[실행 시점: 수작업 경로]
+h(type, propsOrChildren?, children?)
+        → setBlockTracking(-1)
+        → arguments.length 로 인자 의미 판별
+        → createVNode(...)  →  VNode
+```
+
+What is worth noting is that `runtime.ts` implements no logic of its own and creates the public surface with a single line: `export * from '@vue/runtime-dom'`. The framework's actual features live in the lower-level packages, and the top-level entry point is closer to a thin shell that decides "which variant to expose in which combination". This separation enables the build variant strategy in the next section.
+
+## A Concrete Example of Its Design Choices
+
+[`packages/vue/src/runtime.ts`](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) is short enough that the design intent shows through directly.
+
+```ts
+// This entry exports the runtime only, and is built as
+// `dist/vue.esm-bundler.js` which is used by default for bundlers.
+import { initDev } from './dev'
+import { warn } from '@vue/runtime-dom'
+
+if (__DEV__) {
+  initDev()
+}
+
+export * from '@vue/runtime-dom'
+
+export const compile = (): void => {
+  if (__DEV__) {
+    warn(
+      `Runtime compilation is not supported in this build of Vue.` +
+        (__ESM_BUNDLER__
+          ? ` Configure your bundler to alias "vue" to "vue/dist/vue.esm-bundler.js".`
+          : __ESM_BROWSER__
+            ? ` Use "vue.esm-browser.js" instead.`
+            : __GLOBAL__
+              ? ` Use "vue.global.js" instead.`
+              : ``) /* should not happen */,
+    )
+  }
+}
+```
+
+The runtime-only entry point does not provide the ability to compile string templates. Instead, it keeps a stub named `compile` that throws guidance matching the environment when called in development mode, telling you which build to use. The return type is `void` and the warning also sits inside the `__DEV__` condition, so hitting the same path in a production build passes through with no behavior. This is a point where code that relied on string template rendering can fail silently.
+
+The second example is [`packages/runtime-core/src/h.ts`](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts). The comment at the top of the file states the separation of roles between `h` and `createVNode`.
+
+```ts
+// `h` is a more user-friendly version of `createVNode` that allows omitting the
+// props when possible. It is intended for manually written render functions.
+// Compiler-generated code uses `createVNode` because
+// 1. it is monomorphic and avoids the extra call overhead
+// 2. it allows specifying patchFlags for optimization
+```
+
+Two optimization rationales come out of this. Compiler-generated code must keep a consistent call shape, and it must specify `patchFlags` directly to narrow the patch scope. That is why the human-written layer and the machine-generated layer are separated rather than merged into one function.
+
+The type-side design is more explicit. DOM tag strings connect even built-in element events through types.
+
+```ts
+type HTMLElementEventHandler = {
+  [K in keyof HTMLElementEventMap as `on${Capitalize<K>}`]?: (
+    ev: HTMLElementEventMap[K],
+  ) => any
+}
+
+export function h<K extends keyof HTMLElementTagNameMap>(
+  type: K,
+  children?: RawChildren,
+): VNode
+export function h<K extends keyof HTMLElementTagNameMap>(
+  type: K,
+  props?: (RawProps & HTMLElementEventHandler) | null,
+  children?: RawChildren | RawSlots,
+): VNode
+```
+
+`keyof HTMLElementEventMap` is a mapped type that adds the `on` prefix and capitalizes the first letter of its keys, so passing a built-in tag infers both the event handler property names and their argument types. The component overload without props contains a conditional type called `{} extends P ? null : never`. It allows `null` only when the props type corresponds to `{}`, and otherwise folds the `null` option into `never` to remove it.
+
+There are also two layers of devices for removing argument-resolution ambiguity. On the type side, there is this definition:
+
+```ts
+type RawProps = VNodeProps & {
+  // used to differ from a single VNode object as children
+  __v_isVNode?: never
+  // used to differ from Array children
+  [Symbol.iterator]?: never
+} & Record<string, any>
+```
+
+Declaring `__v_isVNode` and `[Symbol.iterator]` as the `never` type means a type error occurs when a VNode object or an array lands in the props position. The runtime implementation follows the same logic. The provided excerpt is cut off midway, so the rest of the body cannot be checked.
+
+```ts
+export function h(type: any, propsOrChildren?: any, children?: any): VNode {
+  try {
+    // #6913 disable tracking block in h function
+    setBlockTracking(-1)
+    const l = arguments.length
+    if (l === 2) {
+      if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
+        // single vnode without props
+        if (isVNode(propsOrChildren)) {
+          // (the provided excerpt is cut off here, so the rest cannot be checked)
+```
+
+The `arguments.length` and `isArray`·`isVNode` checks decide "is the second argument props or children". The type's `never` marker and the runtime's discriminating logic handle the same distinction statically and dynamically, respectively.
+
+`setBlockTracking(-1)` has a comment that reads "disable tracking block in h function" along with issue number #6913. Generally, when Vue's block tracking is on, dynamic children are collected into the parent block; this appears to be a measure to prevent them from being mixed into that collection when `h` is called inside a hand-written render function. This part is an interpretation based on the comment and general background.
+
+Finally, one of the examples in the comments:
+
+```ts
+// named slots without props requires explicit `null` to avoid ambiguity
+h(Component, null, {})
+```
+
+`h(Component, {})` cannot tell from a single empty object whether it is props or a named slots object. The rule of keeping the three-argument form and requiring an explicit `null` is a choice that makes the call site's intent as clear as a string, instead of reducing overloads.
+
+## Trade-offs Compared with Alternatives
+
+The most direct comparison targets are the two functions that split from the same file. All comparison criteria come from the comments and excerpts confirmed above.
+
+- Who uses it: `h()` is the path for hand-written render functions. `createVNode` is for compiler-generated code.
+- Call shape: `h()` uses multiple overloads and argument branching. `createVNode` uses monomorphic calls to avoid extra call overhead.
+- Omitting props: According to the comment, `h()` supports omitting props. The comments on the `createVNode` side do not mention this.
+- patchFlags: The comments state that the compiler path can specify flags that narrow the patch scope. This is not confirmed on the `h()` side.
+
+This separation did not give up developer convenience; it split the layers. The overloads and argument discrimination in `h()` cost more per call, but they give library authors who do not use templates a typed render function. The compiler path, by contrast, pays that cost at build time and leaves only a simple call at runtime.
+
+The second comparison is when string templates get compiled.
+
+<Compare>
+<ComparePanel title="Runtime-only build" tone="good">
+`packages/vue/src/runtime.ts` is this path. The compiler is not included in the output, which works toward a smaller bundle, but if you use string templates the `compile` stub only throws a development warning and does nothing in production.
+</ComparePanel>
+<ComparePanel title="Build that includes the compiler" tone="info">
+This is the direction where the development-mode warning points to bundler alias configuration or using another distribution file. If you have a requirement to compile strings at runtime, you must choose this side, and the compiler code then enters the bundle as the cost.
+</ComparePanel>
+</Compare>
+
+Concrete numbers for the bundle size difference are not in the material confirmed for this article, so I do not present figures. However, [`package.json`](https://github.com/vuejs/core/blob/main/package.json) defines separate `size-global`, `size-esm-runtime`, and `size-esm` scripts, which confirms that per-variant size tracking is included in the build pipeline.
+
+## Security, Licensing, and Adoption Checks
+
+[`SECURITY.md`](https://github.com/vuejs/core/blob/main/SECURITY.md) accepts vulnerability reports through `security@vuejs.org` and recommends always using the latest versions of Vue and its official companion libraries. In particular, there is a sentence that explicitly narrows the attack surface. It states that XSS through template expressions is not considered a valid attack path. The basis is the premise that it "only occurs when users deliberately use untrusted content as template compilation sources".
+
+<Callout type="warning" title="Do not use user input as template sources">
+In a setup that uses runtime compilation, passing user-provided strings as template sources falls under the policy that the framework does not treat this as a vulnerability. Responsibility at the level of pasting untrusted scripts into the browser console remains with the caller.
+</Callout>
+
+The first adoption step is confirming which distribution variant the project actually uses. The warning text in [`packages/vue/src/runtime.ts`](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) tells bundler environments to alias `"vue"` to `"vue/dist/vue.esm-bundler.js"`, browser ESM to use `vue.esm-browser.js`, and global scripts to use `vue.global.js`. If this configuration conflicts with current requirements, the string template path shows up only as a warning during development and ends with no value in production. In other words, the variant choice determines whether functionality is missing regardless of bundle size, so check both the alias configuration and the import paths.
+
+Second, you need to inspect the codebase for paths where user input reaches template compilation sources. The policy above assumes caller-side input validation rather than framework-side defense, so if a structure exists that passes strings received from the server straight into templates, that point is the only line of defense. On version management, since the recommendation focuses on "keeping the latest version", it is safer to also manage version consistency with the official companion libraries.
+
+Checks for contributing center on workspace conditions. [`package.json`](https://github.com/vuejs/core/blob/main/package.json) specifies `private: true` as `type: "module"`, and `packageManager` as `pnpm@12.29.0`. Since this is a monorepo root rather than a repository that publishes packages, installation and script execution are structured to work on the assumption of the specified package manager.
+
+The type regression path is also confirmed in the same file. `test-dts` runs `build-dts` first and then continues to `test-dts-only`, and this step runs `tsc` for `packages-private/dts-built-test/tsconfig.json` and `packages-private/dts-test/tsconfig.test.json` respectively. Because source types and build output types are checked separately, changes that alter public types must pass re-verification in the actual distribution form.
+
+Last is the license condition. [`LICENSE`](https://github.com/vuejs/core/blob/main/LICENSE) is the standard MIT text, conditioned on retaining the copyright and permission notice in all copies or substantial portions, and it disclaims warranty. The year notation in the notice differs between files. LICENSE reads "Copyright (c) 2018-present, Yuxi (Evan) You and Vue contributors", while [README](https://github.com/vuejs/core/blob/main/README.md) reads "Copyright (c) 2013-present, Yuxi (Evan) You". The applicable condition is MIT in both texts, so there is no practical difference, but when writing notices for redistributed artifacts it is safer to follow the LICENSE file's notation.
+
+## Limitations and Who Should Use It
+
+The onboarding information density of this repository is intentionally low. The README points to the documentation site, and the issue tracker is pinned to bug reports and feature requests only, so questions must go to forums or community chat. This structure does not fit an approach that tries to learn the framework by reading only repository files.
+
+There are technical limits too. `h.ts` splits overloads by call shape — built-in tags, text, Fragment, components, class constructors, and so on — so when a type error occurs you have to trace back which overload failed. To avoid ambiguity you also need to remember rules such as specifying `null` explicitly. Also, the scope confirmed in this article covers only the top-level entry point and the `h()` layer; it does not cover reactivity, the scheduler, or the compiler's internal implementation.
+
+The recommended audience is clear. If you are a team building TypeScript-based web UI, using templates and render functions together, and wanting to keep the choice of bundle variants, this repository's structure gives you those benefits directly. Authors who publish libraries or components may find the `h()` overloads and the `packages-private/dts-test` type test system worth referencing.
+
+Conversely, if compiling string templates at runtime is a hard requirement, you must choose a variant other than the default entry point. If static markup or plain DOM is enough at your scale, without adopting a framework, the layer separation and build concepts this repository requires are excessive cost.
+
+Sources:
+
+- [vuejs/core repository](https://github.com/vuejs/core)
+- [packages/vue/src/runtime.ts](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts)
+- [packages/runtime-core/src/h.ts](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts)
+- [package.json](https://github.com/vuejs/core/blob/main/package.json)
+- [SECURITY.md](https://github.com/vuejs/core/blob/main/SECURITY.md)
+- [LICENSE](https://github.com/vuejs/core/blob/main/LICENSE)
+
+## Sources
+
+- GitHub: [vuejs/core](https://github.com/vuejs/core) — Author: vuejs
+- GitHub: [vuejs/core / LICENSE](https://github.com/vuejs/core/blob/main/LICENSE) — Author: vuejs
+- GitHub: [vuejs/core / SECURITY.md](https://github.com/vuejs/core/blob/main/SECURITY.md) — Author: vuejs
+- GitHub: [vuejs/core / package.json](https://github.com/vuejs/core/blob/main/package.json) — Author: vuejs
+- GitHub: [vuejs/core / packages/vue/src/runtime.ts](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) — Author: vuejs
+- GitHub: [vuejs/core / packages/runtime-core/src/h.ts](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts) — Author: vuejs
+- GitHub: [vuejs/core / packages/runtime-dom/src/jsx.ts](https://github.com/vuejs/core/blob/main/packages/runtime-dom/src/jsx.ts) — Author: vuejs
