@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import styles from './AlgorithmVisualizer.module.css';
 
 const DEFAULT_VALUES = '38, 15, 42, 8, 27, 34, 19';
+const DEFAULT_SEARCH_VALUES = '4, 9, 13, 17, 21, 26, 31, 36, 42, 47, 53, 60';
 const GRAPH_NODES = [
   { id: 'A', x: 48, y: 92 }, { id: 'B', x: 165, y: 35 },
   { id: 'C', x: 165, y: 150 }, { id: 'D', x: 300, y: 35 },
@@ -656,6 +657,8 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
 
   function changeMode(nextMode) {
     updateSetting(() => {
+      if (nextMode === 'search' && arrayInput === DEFAULT_VALUES) setArrayInput(DEFAULT_SEARCH_VALUES);
+      if (nextMode === 'sort' && arrayInput === DEFAULT_SEARCH_VALUES) setArrayInput(DEFAULT_VALUES);
       setMode(nextMode);
       setAlgorithm(nextMode === 'sort' ? 'bubble' : nextMode === 'search' ? 'linear' : 'bfs');
     });
