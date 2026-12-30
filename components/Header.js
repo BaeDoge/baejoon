@@ -8,9 +8,18 @@ import LanguageSwitcher from './LanguageSwitcher';
 export default function Header({ posts, englishPosts }) {
   const pathname = usePathname() || '/';
   const isEnglish = pathname === '/en' || pathname.startsWith('/en/');
+  const base = isEnglish ? '/en' : '';
   const labels = isEnglish
-    ? { tagline: 'Notes on learning and building', algorithm: 'Algorithms', visualizer: 'Visualizer', troubleshooting: 'Troubleshooting', errors: 'Error guides', paper: 'Papers', opensource: 'Open source', lab: 'Playground', about: 'About' }
-    : { tagline: '개발과 기술을 함께 공부하는 기록', algorithm: '알고리즘', visualizer: '시각화', troubleshooting: '트러블슈팅', errors: '오류 가이드', paper: '논문', opensource: '오픈소스 분석', lab: '실습실', about: '소개' };
+    ? { tagline: 'Notes on learning and building', algorithm: 'Algorithms', troubleshooting: 'Troubleshooting', paper: 'Papers', opensource: 'Open source', lab: 'Playground', about: 'About' }
+    : { tagline: '개발과 기술을 함께 공부하는 기록', algorithm: '알고리즘', troubleshooting: '트러블슈팅', paper: '논문', opensource: '오픈소스 분석', lab: '실습실', about: '소개' };
+  const links = [
+    { href: base + '/category/algorithm', label: labels.algorithm },
+    { href: base + '/category/troubleshooting', label: labels.troubleshooting },
+    { href: base + '/category/paper', label: labels.paper },
+    { href: base + '/category/opensource', label: labels.opensource },
+    { href: base + '/lab', label: labels.lab },
+    { href: base + '/about', label: labels.about },
+  ];
 
   return (
     <header className="site-header">
@@ -20,14 +29,10 @@ export default function Header({ posts, englishPosts }) {
           <span>baejoon<small>{labels.tagline}</small></span>
         </Link>
         <nav aria-label={isEnglish ? 'Main navigation' : '주 메뉴'}>
-          <Link href={(isEnglish ? '/en/category/algorithm' : '/category/algorithm')}>{labels.algorithm}</Link>
-          <Link href={isEnglish ? '/en/visualizer' : '/visualizer'}>{labels.visualizer}</Link>
-          <Link href={(isEnglish ? '/en/category/troubleshooting' : '/category/troubleshooting')}>{labels.troubleshooting}</Link>
-          <Link href={isEnglish ? '/en/errors' : '/errors'}>{labels.errors}</Link>
-          <Link href={(isEnglish ? '/en/category/paper' : '/category/paper')}>{labels.paper}</Link>
-          <Link href={(isEnglish ? '/en/category/opensource' : '/category/opensource')}>{labels.opensource}</Link>
-          <Link href={isEnglish ? '/en/lab' : '/lab'}>{labels.lab}</Link>
-          <Link href={isEnglish ? '/en/about' : '/about'}>{labels.about}</Link>
+          {links.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(item.href + '/');
+            return <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className={active ? 'nav-active' : undefined}>{item.label}</Link>;
+          })}
         </nav>
         <SearchBox posts={posts} englishPosts={englishPosts} compact />
         <LanguageSwitcher />
