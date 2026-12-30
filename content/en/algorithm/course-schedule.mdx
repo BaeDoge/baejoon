@@ -1,0 +1,149 @@
+---
+title: "[Coding Test] Course Schedule Topological Sort"
+publishedAt: "2026-12-30"
+summary: "This note summarizes a topological sort solution that models course prerequisites as a directed graph and decides whether a cycle exists."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Depth-First Search"
+  - "Breadth-First Search"
+  - "Graph Theory"
+  - "Topological Sort"
+  - "Directed Acyclic Graph"
+---
+
+## Problem
+
+Courses are numbered from `0` to `numCourses - 1`, and `prerequisites[i] = [ai, bi]` means you must finish course `ai` before taking course `bi`. Return `true` if every course can be completed, otherwise return `false`.
+
+The input for Example 1 is `numCourses = 2`, `prerequisites = [[1,0]]`, and the output is `true`. Finishing course 0 first allows course 1 to be taken, so all courses can be completed.
+
+The input for Example 2 is `numCourses = 2`, `prerequisites = [[1,0],[0,1]]`, and the output is `false`. The two courses are prerequisites for each other, so neither one can be started.
+
+The constraints are `1 ≤ numCourses ≤ 2000`, `0 ≤ prerequisites.length ≤ 5000`. Each element of a pair ranges from `0` to `numCourses - 1`, and all pairs are given without duplicates.
+
+## Approach
+
+Being able to finish every course is the same condition as saying that the graph drawn with prerequisite relations as directed edges has **no cycle**. If A is a prerequisite for B and B is again a prerequisite for A, then as in Example 2 neither can be taken. The problem therefore reduces to deciding whether a directed graph contains a cycle.
+
+<Callout type="important" title="Edge direction is bi → ai">
+`prerequisites[i] = [ai, bi]` means you can take course `ai` only after finishing course `bi`. Therefore you must create an edge pointing from prerequisite course `bi` toward `ai`. Drawing the direction in reverse flips both the in-degree calculation and the cycle detection.
+</Callout>
+
+You can choose one of two detection methods: gradually removing nodes whose in-degree is 0, or recording visit states and finding edges that lead back.
+
+<Spoiler title="Hint 1">
+Finishing every course means the prerequisite graph has no directed cycle.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+The edge list alone cannot tell you which course comes first, so convert it into an adjacency list. Keeping an in-degree array for each course alongside it lets you pick out courses whose prerequisites are all finished right away.
+</Spoiler>
+
+<Spoiler title="Solution Outline">
+1) Build an adjacency list in the `bi → ai` direction and an in-degree array.
+2) Put all courses with in-degree 0 into a queue.
+3) Each time you pop a course from the queue, decrease each neighbor's in-degree by 1 and add courses that reach 0 to the queue.
+4) If the number of processed courses equals `numCourses`, return `true`; if it is smaller, a cycle exists, so return `false`.
+</Spoiler>
+
+## Solution
+
+Use topological sort. A course that enters the queue has all of its prerequisites finished, so it can be processed in order. Courses belonging to a cycle never reach in-degree 0, so they never enter the queue. Since the final decision uses the completion count, no separate cycle check is needed.
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:
+        graph = [[] for _ in range(numCourses)]
+        indegree = [0] * numCourses
+
+        for course, prereq in prerequisites:
+            graph[prereq].append(course)
+            indegree[course] += 1
+
+        queue = deque(i for i in range(numCourses) if indegree[i] == 0)
+        finished = 0
+
+        while queue:
+            course = queue.popleft()
+            finished += 1
+            for nxt in graph[course]:
+                indegree[nxt] -= 1
+                if indegree[nxt] == 0:
+                    queue.append(nxt)
+
+        return finished == numCourses
+```
+
+Let the number of courses be `V = numCourses` and the number of edges be `E = len(prerequisites)`. Building the adjacency list costs `O(E)`, and each node and edge passes through the queue only once. The overall time complexity is therefore `O(V + E)`.
+
+<StatGrid>
+<Stat value="O(V + E)" label="Time complexity" detail="Edge construction and queue traversal, one pass each"></Stat>
+<Stat value="O(V + E)" label="Space complexity" detail="Adjacency list, in-degree array, queue"></Stat>
+</StatGrid>
+
+## Alternative Approaches
+
+Depth-first search divides node visit states into three levels: not visited yet (0), currently being explored (1), and exploration complete (2). An edge coming back into a node that is still being explored is a back edge, which means a cycle. Instead of recursion, it uses an explicit stack holding nodes and neighbor iterators, so it works regardless of the recursion limit.
+
+```python
+from typing import List
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:
+        graph = [[] for _ in range(numCourses)]
+        for course, prereq in prerequisites:
+            graph[prereq].append(course)
+
+        UNVISITED, VISITING, DONE = 0, 1, 2
+        state = [UNVISITED] * numCourses
+
+        for start in range(numCourses):
+            if state[start] != UNVISITED:
+                continue
+            state[start] = VISITING
+            stack = [(start, iter(graph[start]))]
+
+            while stack:
+                node, neighbors = stack[-1]
+                pushed = False
+                for nxt in neighbors:
+                    if state[nxt] == VISITING:
+                        return False
+                    if state[nxt] == UNVISITED:
+                        state[nxt] = VISITING
+                        stack.append((nxt, iter(graph[nxt])))
+                        pushed = True
+                        break
+                if not pushed:
+                    state[node] = DONE
+                    stack.pop()
+
+        return True
+```
+
+The time complexity is `O(V + E)`, the same as topological sort. Each node is pushed onto and popped from the stack once, and each edge is processed only once when its neighbors are checked. The space complexity is the `O(V + E)` of the adjacency list plus at most `O(V)` nodes stored in the stack.
+
+<Compare>
+<ComparePanel title="Topological sort (BFS)" tone="info">
+The order in which courses are popped from the queue is itself a valid completion order, so it can be reused directly for follow-up problems that need an order. The tradeoff is that you must maintain a separate in-degree array.
+</ComparePanel>
+<ComparePanel title="Depth-first search (stack)">
+No in-degree array is needed, so one auxiliary array is removed, but you only get the decision result and no order information remains.
+</ComparePanel>
+</Compare>
+
+## Additional Notes
+
+If `prerequisites.length` is 0, every course has in-degree 0 and all of them enter the queue. In DFS as well, each node goes onto and off the stack only once, so both solutions return `true`.
+
+Because the given pairs are guaranteed to be distinct, the same edge is not added twice to the adjacency list. However, a self-pair such as `[i, i]` is not explicitly excluded by the constraints. In that case the course's in-degree can never reach 0, and DFS immediately finds a back edge, so both solutions return `false`.
+
+Even if some courses have no connected edges, the decision criterion is still the total number of courses. Courses in a cycle or downstream of it never reach in-degree 0, so they never enter the queue. The completion count therefore falls short of `numCourses` and `false` is returned.
+
+## Sources
+
+- LeetCode: [LeetCode 207 - Course Schedule](https://leetcode.com/problems/course-schedule/)

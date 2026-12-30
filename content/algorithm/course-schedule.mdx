@@ -1,0 +1,149 @@
+---
+title: "[코딩테스트] Course Schedule 위상 정렬"
+publishedAt: "2026-12-30"
+summary: "과목 선후관계를 방향 그래프로 만들어 사이클 존재 여부를 판정하는 위상 정렬 풀이를 정리합니다."
+tag: "Algorithm"
+difficulty: "Medium"
+topics:
+  - "Depth-First Search"
+  - "Breadth-First Search"
+  - "Graph Theory"
+  - "Topological Sort"
+  - "Directed Acyclic Graph"
+---
+
+## 문제
+
+과목은 `0`부터 `numCourses - 1`까지 번호가 붙어 있으며, `prerequisites[i] = [ai, bi]`는 과목 `ai`를 들으려면 먼저 `bi`를 끝내야 한다는 뜻입니다. 모든 과목을 수강할 수 있으면 `true`, 그렇지 않으면 `false`를 반환합니다.
+
+예시 1의 입력은 `numCourses = 2`, `prerequisites = [[1,0]]`이고 출력은 `true`입니다. 과목 0을 먼저 끝내면 과목 1을 들을 수 있으므로 모든 과목을 이수할 수 있습니다.
+
+예시 2의 입력은 `numCourses = 2`, `prerequisites = [[1,0],[0,1]]`이고 출력은 `false`입니다. 두 과목이 서로 상대방의 선행 조건이 되어 어느 쪽도 시작할 수 없기 때문입니다.
+
+제약 조건은 `1 ≤ numCourses ≤ 2000`, `0 ≤ prerequisites.length ≤ 5000`입니다. 각 쌍의 원소는 `0`부터 `numCourses - 1` 범위를 가지며, 모든 쌍은 서로 중복 없이 주어집니다.
+
+## 접근 방법
+
+모든 과목을 끝까지 이수할 수 있다는 조건은, 선후관계를 방향 간선으로 그린 그래프에 **사이클이 없다**는 조건과 같습니다. A가 B의 선행 조건이고 B가 다시 A의 선행 조건이면 예시 2처럼 둘 중 하나도 들을 수 없게 되기 때문입니다. 따라서 문제는 방향 그래프의 순환 여부 판정 문제로 환원됩니다.
+
+<Callout type="important" title="간선 방향은 bi → ai">
+`prerequisites[i] = [ai, bi]`는 과목 `bi`를 먼저 끝내야 과목 `ai`를 들을 수 있다는 뜻입니다. 따라서 선행 과목 `bi`에서 `ai`로 향하는 간선을 만들어야 합니다. 방향을 반대로 그리면 진입 차수 계산과 사이클 판정이 모두 뒤집힙니다.
+</Callout>
+
+판정 방식은 두 가지 중 하나를 택할 수 있습니다. 진입 차수가 0인 노드부터 단계적으로 제거해 나가는 방법과, 방문 상태를 기록하며 되돌아오는 간선을 찾는 방법입니다.
+
+<Spoiler title="힌트 1">
+모든 과목을 끝낼 수 있다는 것은 선후관계 그래프에 방향 사이클이 없다는 말과 같습니다.
+</Spoiler>
+
+<Spoiler title="힌트 2">
+간선 목록만으로는 이전 과목을 찾을 수 없으므로 인접 리스트로 바꿉니다. 여기에 각 과목의 진입 차수 배열을 함께 두면, 선행 조건이 모두 끝난 과목을 곧바로 골라낼 수 있습니다.
+</Spoiler>
+
+<Spoiler title="풀이 순서">
+1) `bi → ai` 방향의 인접 리스트와 진입 차수 배열을 만듭니다.
+2) 진입 차수가 0인 과목들을 큐에 모두 넣습니다.
+3) 큐에서 과목을 꺼낼 때마다 이웃 과목의 진입 차수를 1씩 줄이고, 0이 된 과목을 큐에 추가합니다.
+4) 처리한 과목 수가 `numCourses`와 같으면 `true`, 작으면 사이클이 존재하는 것이므로 `false`를 반환합니다.
+</Spoiler>
+
+## 풀이
+
+위상 정렬을 사용합니다. 큐에 들어간 과목은 선행 조건이 모두 끝난 과목이므로 순서대로 처리할 수 있습니다. 사이클에 속한 과목은 진입 차수가 0이 되지 않아 큐에 들어가지 않습니다. 마지막에 완료 수로 판정하므로 별도 사이클 검사가 필요 없습니다.
+
+```python
+from collections import deque
+from typing import List
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:
+        graph = [[] for _ in range(numCourses)]
+        indegree = [0] * numCourses
+
+        for course, prereq in prerequisites:
+            graph[prereq].append(course)
+            indegree[course] += 1
+
+        queue = deque(i for i in range(numCourses) if indegree[i] == 0)
+        finished = 0
+
+        while queue:
+            course = queue.popleft()
+            finished += 1
+            for nxt in graph[course]:
+                indegree[nxt] -= 1
+                if indegree[nxt] == 0:
+                    queue.append(nxt)
+
+        return finished == numCourses
+```
+
+과목 수를 `V = numCourses`, 간선 수를 `E = len(prerequisites)`라고 하겠습니다. 인접 리스트 구축에 `O(E)`가 들고, 각 노드와 간선은 큐를 한 번씩만 통과합니다. 따라서 전체 시간복잡도는 `O(V + E)`입니다.
+
+<StatGrid>
+<Stat value="O(V + E)" label="시간 복잡도" detail="간선 구축과 큐 순회 각 1회"></Stat>
+<Stat value="O(V + E)" label="공간 복잡도" detail="인접 리스트, 진입 차수, 큐"></Stat>
+</StatGrid>
+
+## 다른 풀이 방법
+
+깊이 우선 탐색으로 노드의 방문 상태를 세 단계로 나눕니다. 상태는 아직 방문하지 않음(0), 탐색 진행 중(1), 탐색 완료(2)이며, 진행 중인 노드로 다시 들어오는 간선이 되돌아오는 간선, 즉 순환에 해당합니다. 재귀 대신 노드와 이웃 이터레이터가 들어 있는 명시적 스택을 사용하므로 재귀 한도와 무관하게 동작합니다.
+
+```python
+from typing import List
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:
+        graph = [[] for _ in range(numCourses)]
+        for course, prereq in prerequisites:
+            graph[prereq].append(course)
+
+        UNVISITED, VISITING, DONE = 0, 1, 2
+        state = [UNVISITED] * numCourses
+
+        for start in range(numCourses):
+            if state[start] != UNVISITED:
+                continue
+            state[start] = VISITING
+            stack = [(start, iter(graph[start]))]
+
+            while stack:
+                node, neighbors = stack[-1]
+                pushed = False
+                for nxt in neighbors:
+                    if state[nxt] == VISITING:
+                        return False
+                    if state[nxt] == UNVISITED:
+                        state[nxt] = VISITING
+                        stack.append((nxt, iter(graph[nxt])))
+                        pushed = True
+                        break
+                if not pushed:
+                    state[node] = DONE
+                    stack.pop()
+
+        return True
+```
+
+시간복잡도는 위상 정렬과 동일하게 `O(V + E)`입니다. 각 노드는 스택에 한 번 올라가고 내려오며, 간선은 이웃을 검사할 때 한 번씩만 처리되기 때문입니다. 공간복잡도는 인접 리스트의 `O(V + E)`에 스택이 저장하는 노드 수 최대 `O(V)`를 더한 값입니다.
+
+<Compare>
+<ComparePanel title="위상 정렬(BFS)" tone="info">
+큐에 꺼낸 순서 자체가 하나의 이수 순서이므로 순서가 필요한 후속 문제에 그대로 재사용할 수 있습니다. 대신 진입 차수 배열을 따로 유지해야 합니다.
+</ComparePanel>
+<ComparePanel title="깊이 우선 탐색(스택)">
+진입 차수 배열이 필요 없어 부가 배열이 하나 줄지만, 판정 결과만 얻고 순서 정보는 남지 않습니다.
+</ComparePanel>
+</Compare>
+
+## 추가 참고사항
+
+`prerequisites.length`가 0이면 모든 과목의 진입 차수가 0이 되어 큐에 전부 들어갑니다. DFS에서도 각 노드가 한 번씩만 스택에 오르내리므로 두 풀이 모두 `true`를 반환합니다.
+
+주어진 쌍들이 서로 중복하지 않는다는 보장이 있으므로 인접 리스트에 같은 간선이 두 번 추가되지 않습니다. 다만 `[i, i]`처럼 자기 자신으로의 쌍은 제약 조건에서 명시적으로 배제되지 않습니다. 이 경우 해당 과목의 진입 차수가 0이 될 수 없고, DFS에서도 즉시 되돌아오는 간선이 되므로 두 풀이 모두 `false`를 반환합니다.
+
+연결 간선이 없는 과목이 섞여 있어도 판정 기준은 전체 과목 수입니다. 사이클에 속하거나 그 하류에 있는 과목은 진입 차수가 0이 되지 못해 큐에 들어가지 않습니다. 이 때문에 완료 수가 `numCourses`에 미달하여 `false`가 반환됩니다.
+
+## 출처
+
+- LeetCode: [LeetCode 207 - Course Schedule](https://leetcode.com/problems/course-schedule/)
