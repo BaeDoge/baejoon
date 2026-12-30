@@ -7,7 +7,9 @@ tag: "Troubleshooting"
 
 ## Symptom
 
-When applying the `jupyter: python3` option during Quarto document rendering, specifying `n_jobs=-1` in the `sklearn.model_selection.learning_curve` function triggers a `TerminatedWorkerError` exception. Code that runs normally in standard Jupyter notebooks conflicts in the Quarto environment, and the error message explains that the operating system may have forcibly terminated the process due to a segmentation fault or excessive memory usage.
+When applying the `jupyter: python3` option during Quarto document rendering, specifying `n_jobs=-1` in the `sklearn.model_selection.learning_curve` function triggers a `TerminatedWorkerError` exception.
+
+Code that runs normally in standard Jupyter notebooks conflicts in the Quarto environment, and the error message explains that the operating system may have forcibly terminated the process due to a segmentation fault or excessive memory usage.
 
 ```yaml
 ---
@@ -29,11 +31,17 @@ memory usage causing the Operating System to kill the worker.
 
 ## Cause
 
-The Quarto Jupyter kernel executes while maintaining existing process states. When the `joblib` `loky` backend creates worker processes inside the Quarto kernel, an environment conflict occurs, causing the operating system to forcibly terminate the workers. Invoking a separate Python process generates a new interpreter session, allowing `loky` to initialize workers normally.
+The Quarto Jupyter kernel executes while maintaining existing process states.
+
+When the `joblib` `loky` backend creates worker processes inside the Quarto kernel, an environment conflict occurs, causing the operating system to forcibly terminate the workers.
+
+Invoking a separate Python process generates a new interpreter session, allowing `loky` to initialize workers normally.
 
 ## Solution
 
-Instead of executing calculations directly within the Quarto kernel, run them in a separate Python process via the `subprocess` module. Implement a structure that generates the calculation script in a temporary directory, executes it with the `python` command, saves the results to a `.npz` file, and loads them back into the main kernel.
+Instead of executing calculations directly within the Quarto kernel, run them in a separate Python process via the `subprocess` module.
+
+Implement a structure that generates the calculation script in a temporary directory, executes it with the `python` command, saves the results to a `.npz` file, and loads them back into the main kernel.
 
 ```python
 import subprocess, sys, tempfile, textwrap
@@ -78,7 +86,9 @@ Changing the `n_jobs` parameter value from `-1` to `1` disables parallel process
 
 ## Additional Notes
 
-This issue was observed with the combination of Quarto 1.10.18, Python 3.13.5, scikit-learn 1.9.1, and joblib 1.6.0 on Windows 11. Explicitly specifying the `python.exe` path is more stable than `pythonw.exe` when running scripts. The temporary directory is automatically cleaned up after computation using the `tempfile.TemporaryDirectory` context manager.
+This issue was observed with the combination of Quarto 1.10.18, Python 3.13.5, scikit-learn 1.9.1, and joblib 1.6.0 on Windows 11. Explicitly specifying the `python.exe` path is more stable than `pythonw.exe` when running scripts.
+
+The temporary directory is automatically cleaned up after computation using the `tempfile.TemporaryDirectory` context manager.
 
 ## Sources
 

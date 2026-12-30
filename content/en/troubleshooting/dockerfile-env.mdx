@@ -94,7 +94,9 @@ BuildKit can also expose a secret as an environment variable for a single `RUN` 
 
 API keys and database passwords needed by the application at runtime should not be baked into the image. Inject them through the container platform's secret mechanism or a managed secret store.
 
-A local `docker run --env-file` option is convenient for development, but environment variables may still be visible through container configuration or process inspection. For production, prefer the secret-management feature provided by the orchestrator or cloud platform, such as Kubernetes Secrets or a cloud Secret Manager.
+A local `docker run --env-file` option is convenient for development, but environment variables may still be visible through container configuration or process inspection.
+
+For production, prefer the secret-management feature provided by the orchestrator or cloud platform, such as Kubernetes Secrets or a cloud Secret Manager.
 
 ## Summary
 

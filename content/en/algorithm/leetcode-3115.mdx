@@ -17,29 +17,27 @@ Given an integer array `nums`, you must return the maximum distance between the 
 
 ## Approach
 
-Since the value range of elements is very small (up to 100), primality testing can be performed in constant time. By iterating through the array once and recording the first and last indices where a prime appears, the maximum distance is immediately determined by the difference between these two indices. This can be solved with a simple one-pass iteration without checking all combinations, keeping auxiliary space at a constant level.
+The values are at most 100, so primality can be checked using a small precomputed set.
 
-<StatGrid><Stat value="O(N)" label="Time Complexity" detail="Single array pass"></Stat><Stat value="O(1)" label="Space Complexity" detail="Prime set and index variables"></Stat></StatGrid>
+Scan the array once and record the **first and last indices** containing a prime. Their difference is the maximum distance; there is no need to examine every pair.
 
-<details>
-<summary>Hint 1</summary>
-You only need to track the positions where primes appear, without checking all array combinations.
-</details>
-
-<details>
-<summary>Hint 2</summary>
-Since element values are at most 100, you can predefine a prime set or use a simple check to avoid looping every time.
-</details>
-
-<details>
-<summary>Solution Steps</summary>
-1. Prepare a set of primes up to 100.
-2. Initialize variables to store the first and last prime indices.
-3. Iterate through the array, check for primes, and update the indices.
-4. Return the difference between the two indices.
-</details>
 
 ## Solution
+
+<Spoiler title="Hint 1">
+You only need the leftmost and rightmost prime positions, not every possible pair.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+Since values are at most 100, a precomputed set of primes avoids repeated trial division.
+</Spoiler>
+
+<Steps>
+  <Step title="Prepare primes">Create a set containing all primes up to 100.</Step>
+  <Step title="Initialize positions">Set the first and last prime indices to an unset value.</Step>
+  <Step title="Scan once">Record the first prime position and update the last position whenever another prime appears.</Step>
+  <Step title="Return the distance">Subtract the first index from the last index.</Step>
+</Steps>
 
 ```python
 from typing import List
@@ -59,15 +57,25 @@ class Solution:
         return last_idx - first_idx
 ```
 
-The time complexity is O(N) due to a single array pass, and the space complexity is O(1) as it only stores the prime set and index variables.
+<StatGrid>
+  <Stat value="O(N)" label="Time complexity" detail="One pass through the array"></Stat>
+  <Stat value="O(1)" label="Space complexity" detail="Fixed prime set and index variables"></Stat>
+</StatGrid>
+
 
 ## Alternative Approaches
 
-Instead of hardcoding the prime set, you can dynamically generate primes up to 100 using the Sieve of Eratosthenes. Applying the sieve standardizes the primality logic and allows the same iteration structure to handle expanded value ranges. Since the array iteration and index update process remain identical, there is negligible performance difference from the original approach in terms of O(N) time and O(1) space complexity.
+Instead of writing the prime set manually, generate primes up to 100 with the Sieve of Eratosthenes. This is easier to maintain if the allowed value range changes.
+
+The array scan remains the same, so the overall time complexity is still O(N).
+
 
 ## Additional Notes
 
-The LeetCode environment provides the `List` type, so you must import the `typing.List` module. The constraint that element values do not exceed 100 is key; applying a general primality test without leveraging this could increase unnecessary operations. The index distance calculation always simplifies to `max_idx - min_idx`, so there is no need to continuously compare distances between primes found along the way.
+If exactly one prime appears, the first and last indices are the same and the result is 0. The problem guarantees at least one prime, so an empty-prime case does not need separate handling.
+
+The implementation imports `List` explicitly from `typing` because it uses that type annotation.
+
 
 ## Sources
 

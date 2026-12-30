@@ -16,7 +16,9 @@ class MyError(Exception):
 
 ## Cause
 
-The built-in `BaseException` class previously handled the `message` attribute specially, but its use was deprecated in later versions. Directly redefining or assigning `self.message` inside a class conflicts with internal design, causing warnings. Exception messages are standardly stored in the `args` tuple, and string representation is handled by default methods.
+The built-in `BaseException` class previously handled the `message` attribute specially, but its use was deprecated in later versions.
+
+Directly redefining or assigning `self.message` inside a class conflicts with internal design, causing warnings. Exception messages are standardly stored in the `args` tuple, and string representation is handled by default methods.
 
 ## Solution
 
@@ -38,7 +40,9 @@ class MyException(Exception):
 
 ## Additional Notes
 
-In Python 2 environments, you must use the `super(ClassName, self).__init__(message)` syntax, while Python 3 and above support `super().__init__(message)`. Assigned custom attributes can be accessed at any time as exception instance variables. To maintain compatibility, it is recommended to follow the standard initialization approach based on `args` instead of `self.message`.
+In Python 2 environments, you must use the `super(ClassName, self).__init__(message)` syntax, while Python 3 and above support `super().__init__(message)`. Assigned custom attributes can be accessed at any time as exception instance variables.
+
+To maintain compatibility, it is recommended to follow the standard initialization approach based on `args` instead of `self.message`.
 
 ## Sources
 

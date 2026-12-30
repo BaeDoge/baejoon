@@ -48,7 +48,9 @@ for line in wordlistfile:
 
 ## Additional Notes
 
-`hashlib.md5().hexdigest()` returns a `str` type, so verify type matching in hash comparison logic when using binary mode. `'abc' != b'abc'`. Using `line.strip()` is more stable than `line.replace("\n", "")` for both `str` and `bytes`. Since the target hash file is compared against `hexdigest()` output, opening it in text mode (`"r"`) is appropriate.
+`hashlib.md5().hexdigest()` returns a `str` type, so verify type matching in hash comparison logic when using binary mode. `'abc' != b'abc'`. Using `line.strip()` is more stable than `line.replace("\n", "")` for both `str` and `bytes`.
+
+Since the target hash file is compared against `hexdigest()` output, opening it in text mode (`"r"`) is appropriate.
 
 ## Sources
 

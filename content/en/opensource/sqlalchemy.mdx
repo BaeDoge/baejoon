@@ -7,14 +7,23 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-SQLAlchemy is a database toolkit and ORM (Object Relational Mapper) that helps Python application developers efficiently work with SQL databases. This project aims to resolve the Impedance Mismatch between a database's relational structure and Python's object-oriented model. It allows developers to define database schemas and generate queries using Python code instead of writing raw SQL, providing a consistent interface regardless of the underlying database type.
+SQLAlchemy is a database toolkit and ORM (Object Relational Mapper) that helps Python application developers efficiently work with SQL databases.
+
+This project aims to resolve the Impedance Mismatch between a database's relational structure and Python's object-oriented model.
+
+It allows developers to define database schemas and generate queries using Python code instead of writing raw SQL, providing a consistent interface regardless of the underlying database type.
 
 ## Key Concepts Needed to Understand It
 
 Understanding SQLAlchemy's operation requires focusing on two core concepts:
 
-1. **SQLAlchemy Core**: A database abstraction layer separate from the ORM. Through classes like `TypeEngine` defined in `lib/sqlalchemy/sql/type_api.py`, it maps database data types to Python types and allows constructing SQL expressions as Python objects.
-2. **Event System**: A system provided by `lib/sqlalchemy/event/api.py` that lets you execute custom logic at specific moments, such as database connections, mapping configurations, or data changes. For example, you can register listeners that respond to specific events using the `listens_for` decorator.
+1. **SQLAlchemy Core**: A database abstraction layer separate from the ORM.
+
+Through classes like `TypeEngine` defined in `lib/sqlalchemy/sql/type_api.py`, it maps database data types to Python types and allows constructing SQL expressions as Python objects.
+
+2. **Event System**: A system provided by `lib/sqlalchemy/event/api.py` that lets you execute custom logic at specific moments, such as database connections, mapping configurations, or data changes.
+
+For example, you can register listeners that respond to specific events using the `listens_for` decorator.
 
 ```python
 # lib/sqlalchemy/event/api.py의 listens_for 예시
@@ -25,11 +34,17 @@ def on_config():
 
 ## Repository Structure and Actual Flow
 
-The repository is primarily divided into source code under `lib/sqlalchemy/` and documentation under `doc/`. Inside `lib/sqlalchemy/`, the code is organized into modules such as `engine` for managing database connections, `sql` for generating SQL expressions, and `orm` for handling ORM functionality. When a user executes a query, it communicates with the DBAPI through the `engine`, and the compiler in the `sql` module converts Python expressions into SQL strings tailored to the specific database dialect.
+The repository is primarily divided into source code under `lib/sqlalchemy/` and documentation under `doc/`.
+
+Inside `lib/sqlalchemy/`, the code is organized into modules such as `engine` for managing database connections, `sql` for generating SQL expressions, and `orm` for handling ORM functionality.
+
+When a user executes a query, it communicates with the DBAPI through the `engine`, and the compiler in the `sql` module converts Python expressions into SQL strings tailored to the specific database dialect.
 
 ## A Concrete Example of Its Design Choices
 
-The `TypeEngine` class in `lib/sqlalchemy/sql/type_api.py` forms the foundation of the database type system. It uses an `adapt` method to return type implementations specific to a given database dialect. This design abstracts different data type handling across databases, ensuring that when developers use common types like `String` or `Integer`, they are automatically converted to the optimal type for the target database.
+The `TypeEngine` class in `lib/sqlalchemy/sql/type_api.py` forms the foundation of the database type system. It uses an `adapt` method to return type implementations specific to a given database dialect.
+
+This design abstracts different data type handling across databases, ensuring that when developers use common types like `String` or `Integer`, they are automatically converted to the optimal type for the target database.
 
 ```python
 # lib/sqlalchemy/sql/type_api.py의 adapt 메서드 예시
@@ -41,7 +56,13 @@ def adapt(
 
 ## Trade-offs Compared with Alternatives
 
-SQLAlchemy is often compared to the Django ORM. While the Django ORM offers high productivity due to its tight integration with the framework, SQLAlchemy provides greater flexibility as an independent library that can be combined with any Python framework. Additionally, SQLAlchemy offers a separate SQL expression language (Core), allowing developers to safely write complex queries as Python objects without relying on the ORM. On the downside, initial setup can be more complex compared to the Django ORM.
+SQLAlchemy is often compared to the Django ORM.
+
+While the Django ORM offers high productivity due to its tight integration with the framework, SQLAlchemy provides greater flexibility as an independent library that can be combined with any Python framework.
+
+Additionally, SQLAlchemy offers a separate SQL expression language (Core), allowing developers to safely write complex queries as Python objects without relying on the ORM.
+
+On the downside, initial setup can be more complex compared to the Django ORM.
 
 ## Security, Licensing, and Adoption Checks
 

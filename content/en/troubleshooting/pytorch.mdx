@@ -29,7 +29,11 @@ RuntimeError: Expected object of scalar type Double but got scalar type Float fo
 
 ## Cause
 
-PyTorch's `nn.Linear` layer and related operators use `float32` weights by default. If a user-generated data tensor remains in the `double` (`float64`) type when passed to the model, execution halts during internal `matmul` operations due to a scalar type mismatch between the input and weights. This occurs because the type was not explicitly specified during data loading, causing it to be saved in the default 64-bit floating-point format.
+PyTorch's `nn.Linear` layer and related operators use `float32` weights by default.
+
+If a user-generated data tensor remains in the `double` (`float64`) type when passed to the model, execution halts during internal `matmul` operations due to a scalar type mismatch between the input and weights.
+
+This occurs because the type was not explicitly specified during data loading, causing it to be saved in the default 64-bit floating-point format.
 
 ## Solution
 
@@ -43,11 +47,17 @@ After conversion, passing the tensor to the model's `forward` function allows op
 
 ## Alternative Solutions
 
-Alternatively, you can change the model's weights and biases to the `double` type to match the input data type. Calling `net.double()` converts all model parameters to `float64`, making them compatible with the input data. However, this approach may increase memory usage, so it is generally recommended to align the input data type to `float32`.
+Alternatively, you can change the model's weights and biases to the `double` type to match the input data type. Calling `net.double()` converts all model parameters to `float64`, making them compatible with the input data.
+
+However, this approach may increase memory usage, so it is generally recommended to align the input data type to `float32`.
 
 ## Additional Notes
 
-Since PyTorch processes deep learning operations based on `Float32`, data loaded from `DataFrame` or `NumPy` is often initialized as `Double` or `Int`. Ensuring stability requires explicitly specifying the type during the data loading stage or maintaining a consistent type via `.float()` calls. Because default types may vary by version or environment, you must always verify the tensor's `dtype` attribute before implementation.
+Since PyTorch processes deep learning operations based on `Float32`, data loaded from `DataFrame` or `NumPy` is often initialized as `Double` or `Int`.
+
+Ensuring stability requires explicitly specifying the type during the data loading stage or maintaining a consistent type via `.float()` calls.
+
+Because default types may vary by version or environment, you must always verify the tensor's `dtype` attribute before implementation.
 
 ## Sources
 

@@ -23,10 +23,14 @@ SQLSTATE[42000]: Syntax error or access violation: 1250 Table 'expenses' from on
 
 ## 원인
 
-Laravel 11의 `Eloquent/Builder.php`에 정의된 `enforceOrderBy()` 메서드는 명시적인 정렬 조건이 누락된 경우 `getQualifiedKeyName()`을 호출하여 기본 정렬을 자동 생성합니다. 이때 생성된 정렬 컬럼에 **테이블 한정자**가 포함되면 MySQL은 `UNION` 쿼리의 전역 `ORDER BY` 구문에서 해당 테이블 이름을 허용하지 않아 구문 오류를 발생시킵니다.
+Laravel 11의 `Eloquent/Builder.php`에는 명시적인 정렬 조건이 없을 때 기본 정렬을 추가하는 `enforceOrderBy()` 동작이 있습니다.
+
+이 과정에서 생성된 정렬 컬럼에 **테이블 한정자**가 포함될 수 있습니다. MySQL은 `UNION` 결과에 적용되는 전역 `ORDER BY`에서 개별 `SELECT`의 테이블 이름을 직접 참조하는 구문을 허용하지 않으므로 오류가 발생합니다.
+
 <Callout type="warning" title="MySQL UNION 정렬 제한">
-MySQL은 `UNION` 결과 집합에 대한 전역 `ORDER BY` 구문에서 개별 `SELECT` 문에 사용된 테이블 이름을 직접 참조할 수 없습니다. Eloquent가 생성한 테이블 한정자 정렬은 이 제한을 위반하여 쿼리 실행을 차단합니다.
+UNION 결과 집합의 전역 ORDER BY에서는 개별 SELECT의 테이블 이름 대신 결과 컬럼 이름이나 별칭을 사용해야 합니다.
 </Callout>
+
 
 ## 해결 방법
 
@@ -57,7 +61,10 @@ FilamentPHP 환경에서 동일한 문제가 발생한다면 프레임워크 수
 
 ## 추가 참고사항
 
-Tinker 환경에서는 정상 작동하지만 Filament 화면에서 오류가 발생한다면, 원인이 Eloquent가 아닌 Filament의 자동 정렬 기능일 가능성이 높습니다. `ORDER BY` 절을 완전히 제거하는 대신 **명시적인 컬럼 지정**이나 프레임워크 설정 변경을 우선 적용해야 합니다. 환경별 정렬 동작 차이를 확인하면 불필요한 쿼리 수정을 방지할 수 있습니다.
+Tinker에서는 정상 동작하지만 Filament 화면에서만 오류가 발생한다면 Filament가 추가하는 기본 정렬 조건도 확인하세요.
+
+정렬을 무조건 제거하기보다는 **테이블 한정자가 없는 명시적 컬럼 정렬**을 우선 적용하는 편이 안전합니다. 최종적으로는 생성된 SQL의 `ORDER BY` 절을 확인해 원인을 구분하세요.
+
 
 ## 출처
 

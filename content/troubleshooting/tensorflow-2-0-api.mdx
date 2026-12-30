@@ -27,8 +27,10 @@ AttributeError: module 'tensorflow' has no attribute 'Session'
 
 ## 원인
 
-TensorFlow 2.x는 기본 실행 방식을 **이글 실행(Eager Execution)**으로 변경했습니다. 따라서 TensorFlow 1.x 코드에서 사용하던 최상위 `tf.Session()` 호출은 기본 `tensorflow` 모듈에서 제공되지 않아 `AttributeError`가 발생합니다. 다만 세션 기반 호환 API가 모두 사라진 것은 아닙니다. 마이그레이션 과정에서는 `tf.compat.v1.Session()`과 `tf.compat.v1.disable_v2_behavior()`를 사용할 수 있습니다.
-<Callout type="warning" title="주요 변경 사항">TensorFlow 2.0부터는 tf.Session() 대신 이글 실행 모드가 기본이며, 명시적 세션 관리가 필요하지 않습니다.</Callout>
+TensorFlow 2.x는 기본 실행 방식을 **Eager Execution(즉시 실행)**으로 변경했습니다. 따라서 TensorFlow 1.x에서 사용하던 최상위 `tf.Session()` API는 기본 `tensorflow` 모듈에서 제공되지 않아 `AttributeError`가 발생합니다.
+
+세션 기반 호환 API가 모두 사라진 것은 아닙니다. 레거시 코드를 유지해야 한다면 `tf.compat.v1.Session()`과 호환 동작 설정을 사용할 수 있지만, 새 코드라면 2.x 실행 모델에 맞춰 수정하는 편이 좋습니다.
+
 
 ## 해결 방법
 
@@ -62,12 +64,15 @@ print(sess.run([node1, node2]))
 
 ## 추가 참고사항
 
-현재 설치된 TensorFlow 버전을 확인하려면 `tf.__version__`을 실행하면 됩니다.
+설치된 버전은 `tf.__version__`으로 확인할 수 있습니다.
+
 ```python
 import tensorflow as tf
 print(tf.__version__)
 ```
-환경에 따라 `pip install tensorflow`로 설치된 패키지의 기본 버전이 2.x일 수 있으므로, 레거시 코드를 실행하기 전에 버전 매칭을 반드시 확인해야 합니다. 세션 관련 오류가 발생하면 **이글 실행 기반의 API 변경 사항**을 먼저 검토하는 것이 효율적입니다.
+
+환경에 따라 설치된 패키지의 기본 버전이 2.x일 수 있습니다. 레거시 코드를 실행하기 전에는 TensorFlow 버전과 세션 API 사용 여부를 함께 확인하세요.
+
 
 ## 출처
 

@@ -7,34 +7,35 @@ tag: "Algorithm"
 
 ## Problem
 
-Given an integer array `nums`, return an array where each element represents the count of numbers in the array smaller than the corresponding element `nums[i]`. The comparison includes all other elements with different indices; identical values at different indices are counted separately. Constraints: the array length is between 2 and 500, and each element's value ranges from 0 to 100.
+Given an integer array `nums`, return an array where each element represents the count of numbers in the array smaller than the corresponding element `nums[i]`.
+
+The comparison includes all other elements with different indices; identical values at different indices are counted separately. Constraints: the array length is between 2 and 500, and each element's value ranges from 0 to 100.
 
 ## Approach
 
 The simplest approach is brute force, iterating through the entire array for each element to compare. This results in $O(N^2)$ time complexity, which works within the constraints but lacks efficiency.
-To reduce repetitive comparisons, sorting can be utilized. Sorting the array in ascending order means the count of elements smaller than a specific value equals the index where that value first appears. Storing this in a hash map allows constructing the result in $O(N \log N)$ time.
-Additionally, considering the constraint that element values are narrowly bounded between 0 and 100, counting sort can be applied. By counting frequencies and computing prefix sums, the problem can be solved in $O(N + K)$ time and $O(K)$ space.
+
+To reduce repetitive comparisons, sorting can be utilized. Sorting the array in ascending order means the count of elements smaller than a specific value equals the index where that value first appears.
+
+Storing this in a hash map allows constructing the result in $O(N \log N)$ time. Additionally, considering the constraint that element values are narrowly bounded between 0 and 100, counting sort can be applied.
+
+By counting frequencies and computing prefix sums, the problem can be solved in $O(N + K)$ time and $O(K)$ space.
 
 ## Solution
 
-This implementation combines sorting and a hash map. First, create a sorted copy of the input array, then store the count of smaller numbers in a hash map based on the index where each number first appears. Finally, iterate through the original array, look up values in the hash map, and return the resulting array.
+<Spoiler title="Hint 1">
+You only need to know the relative order of the values. Sorting makes that information easy to read.
+</Spoiler>
 
-<details>
-<summary>Hint 1</summary>
-When counting numbers smaller than each element, you only need to know the relative order of the elements.
-</details>
+<Spoiler title="Hint 2">
+In a sorted array, the first index of a value equals the number of elements smaller than it. Use a map to handle duplicates.
+</Spoiler>
 
-<details>
-<summary>Hint 2</summary>
-Sorting the array aligns the count of smaller numbers with the index of each value. Use a hash map to efficiently handle duplicate values.
-</details>
-
-<details>
-<summary>Solution Steps</summary>
-1. Create a sorted copy of the original array.
-2. Iterate through the sorted array and record the count for each unique value in the hash map.
-3. Iterate through the original array, look up values in the hash map, and construct the result.
-</details>
+<Steps>
+  <Step title="Sort a copy">Create a sorted copy without changing the original array.</Step>
+  <Step title="Record first positions">For each value, store its first index in the sorted array.</Step>
+  <Step title="Build the result">Look up each original value and return its stored index.</Step>
+</Steps>
 
 ```python
 class Solution:
@@ -49,8 +50,6 @@ class Solution:
         return [count_map[num] for num in nums]
 ```
 
-Time complexity: Sorting takes $O(N \log N)$, and populating the hash map and generating the result take $O(N)$, resulting in an overall $O(N \log N)$.
-Space complexity: $O(N)$ is required for the sorted array and hash map storage.
 
 ## Alternative Approaches
 
@@ -81,7 +80,11 @@ Space complexity: Uses a fixed-size array of 101 elements, resulting in $O(K)$.
 
 ## Additional Notes
 
-Both approaches work correctly, but considering the problem constraints, the counting sort-based method is theoretically more efficient. If the value range were wider or dynamic, the sorting-based approach would be more suitable, potentially utilizing the `bisect_left` library. However, since handling duplicates requires additional logic, the sorting method with a hash map remains more concise to implement.
+Both approaches work correctly, but considering the problem constraints, the counting sort-based method is theoretically more efficient.
+
+If the value range were wider or dynamic, the sorting-based approach would be more suitable, potentially utilizing the `bisect_left` library.
+
+However, since handling duplicates requires additional logic, the sorting method with a hash map remains more concise to implement.
 
 ## Sources
 

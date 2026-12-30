@@ -7,7 +7,11 @@ tag: "Algorithm"
 
 ## Problem
 
-A 2D grid of size `row x col` is given, where 0 represents water and 1 represents land. Grid cells are connected horizontally and vertically, and the entire grid is surrounded by water. There is exactly one island, and any internal lakes are not connected to the outside water. Since each cell is a square with a side length of 1, calculate and return the total perimeter of the island. The number of rows and columns is at most 100, and cell values are either 0 or 1.
+A 2D grid of size `row x col` is given, where 0 represents water and 1 represents land. Grid cells are connected horizontally and vertically, and the entire grid is surrounded by water.
+
+There is exactly one island, and any internal lakes are not connected to the outside water. Since each cell is a square with a side length of 1, calculate and return the total perimeter of the island.
+
+The number of rows and columns is at most 100, and cell values are either 0 or 1.
 
 <Callout type="tip" title="Input/Output Characteristics">
 The input grid always contains a single connected land area, and the grid boundaries are always water. The return value represents the integer perimeter length.
@@ -15,7 +19,9 @@ The input grid always contains a single connected land area, and the grid bounda
 
 ## Approach
 
-Each land cell initially has 4 sides. When two land cells are adjacent horizontally or vertically, the shared edge pair is excluded from the perimeter, so you only need to account for **shared edges between neighboring cells** exactly once. The total perimeter can be calculated by subtracting twice the number of adjacent land pairs from four times the number of land cells.
+Each land cell initially has 4 sides. When two land cells are adjacent horizontally or vertically, the shared edge pair is excluded from the perimeter, so you only need to account for **shared edges between neighboring cells** exactly once.
+
+The total perimeter can be calculated by subtracting twice the number of adjacent land pairs from four times the number of land cells.
 
 <StatGrid>
 <Stat value="O(R x C)" label="Time Complexity" detail="Single pass proportional to grid size"></Stat>
@@ -52,7 +58,11 @@ This code iterates through the entire grid once, resulting in a time complexity 
 
 ## Alternative Approaches
 
-Depth-First Search (DFS) can be used to visit all land cells of the island and calculate the perimeter. Check the four directions (up, down, left, right) of the current cell and count the **number of exposed edges** facing water or the grid boundary, then sum them up. This method naturally accumulates the count of exposed edges while traversing all adjacent land cells.
+Depth-First Search (DFS) can be used to visit all land cells of the island and calculate the perimeter.
+
+Check the four directions (up, down, left, right) of the current cell and count the **number of exposed edges** facing water or the grid boundary, then sum them up.
+
+This method naturally accumulates the count of exposed edges while traversing all adjacent land cells.
 
 <Compare>
 <ComparePanel title="Iterative Approach" tone="good">

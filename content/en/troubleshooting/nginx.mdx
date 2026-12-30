@@ -27,7 +27,11 @@ CMD ["nginx", "-g", "daemon off;"]
 
 ## Cause
 
-This occurs because the configuration of the default Nginx image does not match the structure of the Vue.js build artifacts. During the build, Vue.js may create subdirectory structures or change path bases, causing the default `root` directive to fail to point accurately to the actual file locations. Additionally, if the verification step is skipped during the multi-stage build process to confirm that the `COPY --from` path was correctly copied to the container filesystem, Nginx will fail to locate the static assets at the specified path, resulting in a 404 error.
+This occurs because the configuration of the default Nginx image does not match the structure of the Vue.js build artifacts.
+
+During the build, Vue.js may create subdirectory structures or change path bases, causing the default `root` directive to fail to point accurately to the actual file locations.
+
+Additionally, if the verification step is skipped during the multi-stage build process to confirm that the `COPY --from` path was correctly copied to the container filesystem, Nginx will fail to locate the static assets at the specified path, resulting in a 404 error.
 
 ## Solution
 
@@ -53,11 +57,19 @@ Mounting this configuration via a Docker volume or overwriting the container's d
 
 ## Alternative Solutions
 
-You can adjust the target path of the `COPY` command in the Dockerfile to match the build artifact structure. Using a wildcard like `COPY --from=build-stage /app/dist/* /usr/share/nginx/html/` prevents subfolder creation, or you can specify the build base path as the root in the Vue.js configuration file. This method works with the default structure alone without applying a separate configuration file, though modifying `nginx.conf` may still be necessary to handle SPA routing.
+You can adjust the target path of the `COPY` command in the Dockerfile to match the build artifact structure.
+
+Using a wildcard like `COPY --from=build-stage /app/dist/* /usr/share/nginx/html/` prevents subfolder creation, or you can specify the build base path as the root in the Vue.js configuration file.
+
+This method works with the default structure alone without applying a separate configuration file, though modifying `nginx.conf` may still be necessary to handle SPA routing.
 
 ## Additional Notes
 
-During multi-stage builds, each stage's filesystem is isolated, so it is important to verify beforehand that the `COPY --from` path matches the actual artifact location. The Nginx Alpine image has minimal default settings, so applying an explicit configuration file is recommended for static web servers or SPA deployments. Checking for the existence of the target files using the `RUN ls -la /app/dist` command during the Docker build process can help identify path mismatch issues early.
+During multi-stage builds, each stage's filesystem is isolated, so it is important to verify beforehand that the `COPY --from` path matches the actual artifact location.
+
+The Nginx Alpine image has minimal default settings, so applying an explicit configuration file is recommended for static web servers or SPA deployments.
+
+Checking for the existence of the target files using the `RUN ls -la /app/dist` command during the Docker build process can help identify path mismatch issues early.
 
 ## Sources
 

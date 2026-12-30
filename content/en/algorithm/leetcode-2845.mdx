@@ -12,11 +12,23 @@ topics:
 
 ## Problem
 
-Given an integer array `nums`, an integer `modulo`, and an integer `k`, return the total number of subarrays that satisfy `cnt % modulo == k`. Here, `cnt` is the count of indices `i` in the subarray `nums[l..r]` such that `nums[i] % modulo == k`. A subarray refers to a contiguous, non-empty sequence of elements. The input array length is at most 100,000, and element values and `modulo` can be up to 1 billion. `k` is strictly less than `modulo`.
+Given an integer array `nums`, an integer `modulo`, and an integer `k`, return the total number of subarrays that satisfy `cnt % modulo == k`.
+
+Here, `cnt` is the count of indices `i` in the subarray `nums[l..r]` such that `nums[i] % modulo == k`. A subarray refers to a contiguous, non-empty sequence of elements.
+
+The input array length is at most 100,000, and element values and `modulo` can be up to 1 billion. `k` is strictly less than `modulo`.
 
 ## Approach
 
-To efficiently count subarrays satisfying the condition, we need the prefix sum technique for fast range sum queries. By converting each element to 1 if `nums[i] % modulo == k` and 0 otherwise, the number of valid indices in a subarray equals the count of 1s in that range. Expressed as prefix sums, this becomes `prefix_sum[r + 1] - prefix_sum[l]`, making the condition `(prefix_sum[r + 1] - prefix_sum[l]) % modulo == k`. Using modular arithmetic properties, we can rearrange this to `prefix_sum[l] % modulo == (prefix_sum[r + 1] - k) % modulo`. Thus, for a fixed right endpoint, the number of valid left endpoints corresponds to how many times the required remainder has appeared in previous prefix sums.
+To efficiently count subarrays satisfying the condition, we need the prefix sum technique for fast range sum queries.
+
+By converting each element to 1 if `nums[i] % modulo == k` and 0 otherwise, the number of valid indices in a subarray equals the count of 1s in that range.
+
+Expressed as prefix sums, this becomes `prefix_sum[r + 1] - prefix_sum[l]`, making the condition `(prefix_sum[r + 1] - prefix_sum[l]) % modulo == k`.
+
+Using modular arithmetic properties, we can rearrange this to `prefix_sum[l] % modulo == (prefix_sum[r + 1] - k) % modulo`.
+
+Thus, for a fixed right endpoint, the number of valid left endpoints corresponds to how many times the required remainder has appeared in previous prefix sums.
 
 ### Learning Steps
 - Express the subarray condition as a difference of prefix sums and rearrange it to compare remainders of left and right endpoints using modular arithmetic properties.
@@ -57,11 +69,19 @@ def countInterestingSubarrays(nums: list[int], modulo: int, k: int) -> int:
 
 ## Alternative Approaches
 
-Instead of a hash map, you can use an array of size `modulo` to directly index remainder values. When `modulo` is very small relative to the array length, direct array access reduces hash computation overhead and can improve constant-time performance. However, if `modulo` reaches 1 billion, memory allocation may become inefficient or restricted, making a hash map the safer choice in general scenarios. A brute-force approach checks all subarrays, resulting in O(N^2) time complexity, which causes timeouts under the given constraints.
+Instead of a hash map, you can use an array of size `modulo` to directly index remainder values.
+
+When `modulo` is very small relative to the array length, direct array access reduces hash computation overhead and can improve constant-time performance.
+
+However, if `modulo` reaches 1 billion, memory allocation may become inefficient or restricted, making a hash map the safer choice in general scenarios.
+
+A brute-force approach checks all subarrays, resulting in O(N^2) time complexity, which causes timeouts under the given constraints.
 
 ## Additional Notes
 
-Python's modulo operator `%` returns a mathematically correct non-negative remainder even for negative numbers, so no special negative handling is needed when calculating `(current_prefix_sum - k) % modulo`. Since the input array can be up to 100,000 elements long, O(N^2) approaches must be avoided. The core of the solution lies in correctly applying modular arithmetic properties to compare prefix sum differences as remainders.
+Python's modulo operator `%` returns a mathematically correct non-negative remainder even for negative numbers, so no special negative handling is needed when calculating `(current_prefix_sum - k) % modulo`.
+
+Since the input array can be up to 100,000 elements long, O(N^2) approaches must be avoided. The core of the solution lies in correctly applying modular arithmetic properties to compare prefix sum differences as remainders.
 
 ## Sources
 

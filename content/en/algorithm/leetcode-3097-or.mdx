@@ -16,13 +16,34 @@ Given an array `nums` and an integer `k`, a subarray is considered special if th
 
 ## Approach
 
-Bitwise OR exhibits monotonic non-decreasing behavior as elements are added to a subarray. This property allows the use of a sliding window technique. Expand the window by moving the right pointer and add elements. When the current window's OR value reaches or exceeds `k`, shrink the window by moving the left pointer. Since OR cannot be reversed, maintain a counting array tracking how many numbers in the window have each bit (0–29) set. When removing an element via the left pointer, if a bit's count drops to zero, clear that bit from the current window's OR value to maintain accuracy.
+Bitwise OR is monotonic: adding an element can only keep the result unchanged or increase it. We can therefore expand a sliding window until its OR reaches `k`, then move the left edge to find the shortest valid window.
+
+OR has no inverse operation. Removing a value with `current_or &= ~value` is incorrect when another value in the window still contains the same bit.
+
+Track the number of set bits at each position in `bit_count[b]`. **Clear a bit from the window OR only when its count becomes zero.**
+
+<Callout type="important" title="Window state">
+- `current_or`: bitwise OR of the current window
+- `bit_count[b]`: number of elements whose b-th bit is set
+</Callout>
+
 
 ## Solution
 
-> **Hint 1** Bitwise OR is monotonic; adding elements either increases or maintains the value. This allows applying a sliding window technique to expand and shrink the window.
-> **Hint 2** Since OR cannot be reversed, maintain a counting array tracking how many times each bit appears in the window. When removing an element via the left pointer, if a bit's count drops to zero, remove that bit from the OR value.
-> **Solution Steps** 1. Move the right pointer and add the current element's bits to the counting array. 2. Calculate the current window's OR value based on the counting array. 3. If the OR value is ≥ k, update the minimum length and move the left pointer to remove elements. 4. Recalculate the OR value after removal and repeat steps 2–3 while the condition holds.
+<Spoiler title="Hint 1">
+Adding elements cannot decrease a bitwise OR result. Think about expanding the right edge, then shrinking the left edge once the condition is met.
+</Spoiler>
+
+<Spoiler title="Hint 2">
+OR cannot be reversed. Count how many elements contain each bit, and clear a bit only after its count reaches zero.
+</Spoiler>
+
+<Steps>
+  <Step title="Expand the window">Add the next value and increase the counts for its set bits.</Step>
+  <Step title="Check the condition">Check whether the current OR is at least `k`.</Step>
+  <Step title="Shrink the window">Update the minimum length, remove the leftmost value, and clear only bits whose counts become zero.</Step>
+  <Step title="Repeat">Keep shrinking while the condition holds, then advance the right edge.</Step>
+</Steps>
 
 ```python
 class Solution:
@@ -55,15 +76,25 @@ class Solution:
         return min_len if min_len != float('inf') else -1
 ```
 
-Time Complexity: O(N). It scales linearly with the array length N, as each element is added and removed at most once. Bit counting updates and OR value adjustments are handled in constant time within a fixed 30-bit range, keeping total operations linear. Space Complexity: O(1). Only a fixed-size array of length 30 for bit counting and a few integer variables are used, requiring constant extra space.
+<StatGrid>
+  <Stat value="O(30N) = O(N)" label="Time complexity" detail="Each value enters and leaves once; 30 bit positions are checked"></Stat>
+  <Stat value="O(30) = O(1)" label="Space complexity" detail="A fixed-size bit counter"></Stat>
+</StatGrid>
+
 
 ## Alternative Approaches
 
-An alternative approach builds a Sparse Table or Segment Tree for fast range OR queries, then applies two pointers or binary search. Sparse Tables build in O(N log N) time and support O(1) range queries. However, they increase memory usage to O(N log N) and add implementation complexity. For this problem, the sliding window with bit counting is more efficient at O(N) time and O(1) space, and immediately shrinking the window upon meeting the condition quickly finds the optimal solution.
+A Sparse Table or Segment Tree can answer range-OR queries efficiently, followed by two pointers or binary search. However, these structures require additional memory and make the implementation more involved.
+
+For this problem, maintaining bit counts inside a sliding window is simpler and uses constant auxiliary space.
+
 
 ## Additional Notes
 
-When `k` is 0, all subarrays have an OR value ≥ 0, so the minimum length is always 1. Since element values are ≤ 1 billion, tracking only 30 bits is sufficient. Python's arbitrary-precision integers eliminate overflow concerns. The inner `while` loop terminates when the window becomes empty or the OR value drops below `k`, allowing processing of the next right element. For the test case `[[5,2,1,8], 7]` flagged in automated checks, the correct answer is length 1 because the subarray `[8]` has an OR value of 8, which satisfies the condition. The expected value in the test specification was updated to 1 to verify algorithm correctness.
+When `k == 0`, every non-empty subarray is valid, so the answer is 1. The implementation handles this case before starting the window.
+
+Since each value is at most 1 billion, 30 bit positions are sufficient. Python integers do not overflow, but the fixed bit range still follows directly from the input constraint.
+
 
 ## Sources
 

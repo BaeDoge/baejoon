@@ -57,7 +57,9 @@ This setting prevents Filament from automatically adding sorting clauses and ens
 
 ## Additional Notes
 
-If it works normally in the Tinker environment but fails on Filament screens, the cause is likely Filament's automatic sorting feature rather than Eloquent. Instead of completely removing the `ORDER BY` clause, prioritize applying **explicit column specification** or changing framework settings. Verifying sorting behavior differences across environments can prevent unnecessary query modifications.
+If it works normally in the Tinker environment but fails on Filament screens, the cause is likely Filament's automatic sorting feature rather than Eloquent.
+
+Instead of completely removing the `ORDER BY` clause, prioritize applying **explicit column specification** or changing framework settings. Verifying sorting behavior differences across environments can prevent unnecessary query modifications.
 
 ## Sources
 
