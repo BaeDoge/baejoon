@@ -107,3 +107,27 @@
 @media(prefers-reduced-motion:reduce){
   .bar,.binaryCell,.progressTrack span{transition:none}
 }
+
+
+/* Extended graph, matrix, and playback states */
+.barDiscarded{opacity:.2;filter:saturate(.35)}
+.barFound{background:#5d9461;box-shadow:0 0 0 3px #5d946126,0 7px 18px #5d946126}
+.expandedGraph{max-width:760px;padding:8px 0}
+.expandedGraph svg{width:100%;height:auto;overflow:visible}
+.edgeSelected{stroke:#6b9b60;stroke-width:5;opacity:.95}
+.edgeActive{stroke:#e0a84c;stroke-width:5;filter:drop-shadow(0 2px 3px #d49a4938)}
+.edgeWeight{fill:#617264;font:700 11px var(--mono);text-anchor:middle;paint-order:stroke;stroke:#fbfdf9;stroke-width:4px;stroke-linejoin:round}
+.nodeDistance{fill:#436f43;font:700 10px var(--mono);text-anchor:middle}
+.legend .legendSelected{background:#6b9b60}
+.matrixWrap{max-width:100%;overflow-x:auto;padding:12px 0 4px}
+.distanceMatrix{width:min(100%,520px);margin:0 auto;border-collapse:separate;border-spacing:6px;table-layout:fixed}
+.distanceMatrix th,.distanceMatrix td{min-width:42px;padding:11px 8px;border:1px solid #e3ebe0;border-radius:8px;background:#fff;color:#526254;text-align:center;font:700 12px var(--mono);font-variant-numeric:tabular-nums}
+.distanceMatrix thead th,.distanceMatrix tbody th{background:#f0f5ed;color:#58734e}
+.distanceMatrix td.matrixActive{border-color:#d69f48;background:#fff0d7;color:#8b5d20;box-shadow:0 3px 10px #d69f4828;transform:scale(1.04)}
+.workspace{transition:box-shadow .25s,border-color .25s}
+.modeTabs button:focus-visible,.transport button:focus-visible,.field select:focus-visible,.field input:focus-visible{outline:3px solid #b8f36b80;outline-offset:2px}
+@media(max-width:760px){
+  .expandedGraph{margin:14px -6px 0}
+  .distanceMatrix{border-spacing:3px}
+  .distanceMatrix th,.distanceMatrix td{min-width:36px;padding:9px 5px;font-size:10px}
+}
