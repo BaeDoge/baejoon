@@ -67,6 +67,18 @@ export default function EnglishHomePage() {
         </Link>)}
       </div>
     </section>
+    <section className="section-block">
+      <Link href="/en/visualizer" className="featured-post">
+        <div className="featured-label">INTERACTIVE LEARNING <span>↗</span></div>
+        <div className="featured-content">
+          <span className="post-category">ALGORITHM LAB</span>
+          <h3>Algorithm visualizer</h3>
+          <p>Step through sorting, binary search, BFS, and DFS and watch each state change.</p>
+          <div className="post-meta">Bubble sort · Selection sort · Insertion sort · BFS · DFS</div>
+        </div>
+        <div className="featured-decoration" aria-hidden="true">↗</div>
+      </Link>
+    </section>
     <section className="section-block latest-section">
       <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>Latest articles</h2></div><span className="muted">Recently published engineering notes, ordered by publication date.</span></div>
       {latestPosts.length > 0 ? <>
