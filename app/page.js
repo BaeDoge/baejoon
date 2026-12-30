@@ -36,6 +36,18 @@ export default function HomePage() {
       <div className="section-heading"><div><span className="eyebrow">EXPLORE TOPICS</span><h2>무엇을 공부할까요?</h2></div><p>지금 필요한 주제를 골라보세요.</p></div>
       <div className="category-grid">{Object.entries(CATEGORIES).map(([key, value]) => <Link className="category-card" href={`/category/${key}`} key={key}><span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span><span className="category-count">TOPIC</span><h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">글 둘러보기 ↗</span></Link>)}</div>
     </section>
+    <section className="section-block">
+      <Link href="/visualizer" className="featured-post">
+        <div className="featured-label">INTERACTIVE LEARNING <span>↗</span></div>
+        <div className="featured-content">
+          <span className="post-category">ALGORITHM LAB</span>
+          <h3>알고리즘 시각화 실험실</h3>
+          <p>정렬, 이진 탐색, BFS와 DFS의 실행 과정을 한 단계씩 확인해 보세요.</p>
+          <div className="post-meta">버블 정렬 · 선택 정렬 · 삽입 정렬 · BFS · DFS</div>
+        </div>
+        <div className="featured-decoration" aria-hidden="true">↗</div>
+      </Link>
+    </section>
     <section className="section-block latest-section">
       <div className="section-heading"><div><span className="eyebrow">LATEST ARTICLES</span><h2>최신 글</h2></div><span className="muted">새로 발행한 기술 기록을 최신순으로 보여줍니다.</span></div>
       {latestPosts.length > 0 && <>
