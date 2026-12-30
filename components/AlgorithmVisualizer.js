@@ -681,7 +681,7 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
     <section className={styles.page}>
       <header className={styles.hero}>
         <span className={styles.eyebrow}>{t.eyebrow}</span>
-        <h1>{locale === 'en' ? <>Understand algorithms<br /><span>through animation.</span></> : <>알고리즘의 흐름을<br /><span>애니메이션으로 이해하기.</span></>}</h1>
+        <h1>{locale === 'en' ? <>Algorithms through<br /><span>animation.</span></> : <>애니메이션으로 보는<br /><span>알고리즘</span></>}</h1>
         <p>{t.intro}</p>
       </header>
 
