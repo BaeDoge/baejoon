@@ -253,13 +253,11 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
   const isLastStep = stepIndex >= steps.length - 1;
 
   useEffect(() => {
-    if (!isPlaying) return undefined;
-    if (isLastStep) {
-      setIsPlaying(false);
-      return undefined;
-    }
+    if (!isPlaying || isLastStep) return undefined;
     const timer = window.setTimeout(() => {
-      setStepIndex((current) => Math.min(current + 1, steps.length - 1));
+      const nextStep = Math.min(stepIndex + 1, steps.length - 1);
+      setStepIndex(nextStep);
+      if (nextStep >= steps.length - 1) setIsPlaying(false);
     }, 1050 / speed);
     return () => window.clearTimeout(timer);
   }, [isPlaying, isLastStep, stepIndex, steps.length, speed]);
