@@ -17,3 +17,9 @@
 /troubleshooting/realms-cg-llm /paper/realms-cg-llm 301
 /troubleshooting/realms-cg-llm/* /paper/realms-cg-llm/:splat 301
 /en/index /en 301
+
+# Algorithm visualizer moved under the algorithm category.
+/visualizer /category/algorithm/visualizer 301
+/visualizer/* /category/algorithm/visualizer/:splat 301
+/en/visualizer /en/category/algorithm/visualizer 301
+/en/visualizer/* /en/category/algorithm/visualizer/:splat 301

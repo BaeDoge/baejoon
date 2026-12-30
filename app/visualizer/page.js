@@ -1,11 +1,10 @@
-import AlgorithmVisualizer from '@/components/AlgorithmVisualizer';
+import LegacyVisualizerRedirect from '@/components/LegacyVisualizerRedirect';
 
 export const metadata = {
-  title: '알고리즘 시각화',
-  description: '정렬, 이진 탐색, BFS와 DFS의 동작을 단계별로 확인하는 인터랙티브 알고리즘 시각화 도구.',
-  alternates: { canonical: '/visualizer', languages: { ko: '/visualizer', en: '/en/visualizer' } },
+  title: '알고리즘 시각화 위치 변경',
+  robots: { index: false, follow: true },
 };
 
-export default function VisualizerPage() {
-  return <AlgorithmVisualizer locale="ko" />;
+export default function LegacyVisualizerPage() {
+  return <LegacyVisualizerRedirect href="/category/algorithm/visualizer" />;
 }

@@ -37,13 +37,13 @@ export default function HomePage() {
       <div className="category-grid">{Object.entries(CATEGORIES).map(([key, value]) => <Link className="category-card" href={`/category/${key}`} key={key}><span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span><span className="category-count">TOPIC</span><h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">글 둘러보기 ↗</span></Link>)}</div>
     </section>
     <section className="section-block">
-      <Link href="/visualizer" className="featured-post">
+      <Link href="/category/algorithm/visualizer" className="featured-post">
         <div className="featured-label">INTERACTIVE LEARNING <span>↗</span></div>
         <div className="featured-content">
           <span className="post-category">ALGORITHM LAB</span>
-          <h3>알고리즘 시각화 실험실</h3>
-          <p>정렬, 이진 탐색, BFS와 DFS의 실행 과정을 한 단계씩 확인해 보세요.</p>
-          <div className="post-meta">버블 정렬 · 선택 정렬 · 삽입 정렬 · BFS · DFS</div>
+          <h3>애니메이션으로 보는 알고리즘</h3>
+          <p>퀵·병합·힙 정렬부터 다익스트라, 벨만–포드, 플로이드–워셜까지 단계별로 확인해 보세요.</p>
+          <div className="post-meta">정렬 8종 · 탐색 2종 · 그래프 알고리즘 8종</div>
         </div>
         <div className="featured-decoration" aria-hidden="true">↗</div>
       </Link>
