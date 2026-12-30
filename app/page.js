@@ -34,7 +34,7 @@ export default function HomePage() {
     <AdSlot className="ad-home" />
     <section className="section-block" id="topics">
       <div className="section-heading"><div><span className="eyebrow">EXPLORE TOPICS</span><h2>무엇을 공부할까요?</h2></div><p>지금 필요한 주제를 골라보세요.</p></div>
-      <div className="category-grid">{Object.entries(CATEGORIES).map(([key, value]) => <Link className="category-card" href={\`/category/\${key}\`} key={key}><span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span><span className="category-count">TOPIC</span><h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">글 둘러보기 ↗</span></Link>)}</div>
+      <div className="category-grid">{Object.entries(CATEGORIES).map(([key, value]) => <Link className="category-card" href={`/category/${key}`} key={key}><span className="category-icon">{({ algorithm: '↗', troubleshooting: '⌘', paper: '◉', opensource: '⌘' })[key]}</span><span className="category-count">TOPIC</span><h3>{value.label}</h3><p>{value.description}</p><span className="card-arrow">글 둘러보기 ↗</span></Link>)}</div>
     </section>
     <section className="section-block">
       <Link href="/category/algorithm/visualizer" className="featured-post">
