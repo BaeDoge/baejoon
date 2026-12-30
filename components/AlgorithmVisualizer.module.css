@@ -131,3 +131,24 @@
   .distanceMatrix{border-spacing:3px}
   .distanceMatrix th,.distanceMatrix td{min-width:36px;padding:9px 5px;font-size:10px}
 }
+
+@keyframes visual-panel-enter{
+  from{opacity:0;transform:translateY(7px) scale(.996)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes step-message-enter{
+  from{opacity:.25;transform:translateY(5px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.visualPanel{animation:visual-panel-enter .28s cubic-bezier(.2,.7,.25,1) both}
+.stepMessage{animation:step-message-enter .22s ease-out both}
+.modeTabs button{transition:background .2s,border-color .2s,color .2s,transform .18s}
+.modeTabs button:active{transform:scale(.97)}
+.graphEdge{transition:stroke .25s,stroke-width .25s,opacity .25s}
+.graphNode,.graphVisited,.graphQueued,.graphCurrent{transition:fill .28s,stroke .28s,stroke-width .28s,filter .28s}
+.distanceMatrix td{transition:background .2s,border-color .2s,transform .2s,color .2s}
+@media(prefers-reduced-motion:reduce){
+  .visualPanel,.stepMessage{animation:none}
+  .modeTabs button:active{transform:none}
+  .graphEdge,.graphNode,.graphVisited,.graphQueued,.graphCurrent,.distanceMatrix td{transition:none}
+}
