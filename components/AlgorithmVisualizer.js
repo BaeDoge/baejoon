@@ -714,7 +714,7 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
         </div>
 
         {(step.kind === 'array' || step.kind === 'search') && (
-          <div className={styles.visualPanel}>
+          <div className={styles.visualPanel} key={algorithm}>
             <div className={styles.visualHeading}><strong>{t.values}</strong><span>{t.step} {stepIndex + 1} {t.of} {steps.length}</span></div>
             {values && step.type !== 'invalid' ? (
               <div className={styles.bars} role="img" aria-label={t.values}>
@@ -759,7 +759,7 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
           </div>
         )}
 
-        <div className={styles.stepMessage} aria-live="polite">
+        <div className={styles.stepMessage} aria-live="polite" key={stepIndex}>
           <span className={styles.messageType}>{step.type === 'complete' ? t.done : step.type === 'found' ? t.status.found : step.type === 'start' ? t.initial : step.type === 'compare' ? t.compare : step.type === 'visit' ? t.visit : step.type === 'relax' ? t.relax : step.type === 'select' ? t.select : step.type === 'reject' ? t.reject : t.step}</span>
           <p>{step.message}</p>
         </div>
