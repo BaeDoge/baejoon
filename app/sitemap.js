@@ -16,7 +16,7 @@ export default function sitemap() {
 
   const categories = Object.keys(EN_CATEGORIES);
   const englishPosts = getAllPosts('en');
-  const englishStaticPages = ['/en/about', '/en/contact', '/en/privacy', '/en/lab', '/en/errors'];
+  const englishStaticPages = ['/en/about', '/en/contact', '/en/privacy', '/en/lab', '/en/errors', '/en/visualizer'];
 
   const staticPages = [
     { path: '/about', changeFrequency: 'monthly', priority: 0.4 },
@@ -24,6 +24,7 @@ export default function sitemap() {
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.2 },
     { path: '/lab', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/errors', changeFrequency: 'weekly', priority: 0.6 },
+    { path: '/visualizer', changeFrequency: 'monthly', priority: 0.8 },
   ];
 
   return [
