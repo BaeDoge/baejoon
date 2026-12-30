@@ -144,9 +144,8 @@ const COMPLEXITY = {
   heap: ['O(n log n)', 'O(1)'], shell: ['O(n²) worst', 'O(1)'], counting: ['O(n + k)', 'O(n + k)'],
   linear: ['O(n)', 'O(1)'], binary: ['O(log n)', 'O(1)'],
   bfs: ['O(V + E)', 'O(V)'], dfs: ['O(V + E)', 'O(V)'],
-  dijkstra: ['O(V² + E)', 'O(V)'], prim: ['O(VE)', 'O(V)'],
-  // Prim is implemented with an edge-list scan in this visualizer. bellman: ['O(VE)', 'O(V)'],
-  floyd: ['O(V³)', 'O(V²)'],
+  dijkstra: ['O(V² + E)', 'O(V)'], bellman: ['O(VE)', 'O(V)'],
+  floyd: ['O(V³)', 'O(V²)'], prim: ['O(VE)', 'O(V)'],
   kruskal: ['O(E log E)', 'O(V)'], topo: ['O(V + E)', 'O(V + E)'],
 };
 
