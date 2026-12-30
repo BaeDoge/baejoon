@@ -52,6 +52,8 @@ const COPY = {
     matrix: '거리 행렬', via: '경유 정점', ready: '진입 차수 0', order: '위상 정렬 순서',
     initial: '첫 단계부터 시작합니다.', complete: '알고리즘 실행이 완료되었습니다.',
     invalid: '정수를 2개 이상 12개 이하로 입력해 주세요.',
+    countingRangeError: '계수 정렬은 최댓값과 최솟값의 차이가 1,000 이하인 데이터에서 실행해 주세요.',
+    done: '완료',
     notSorted: '이진 탐색을 사용하려면 입력 배열을 오름차순으로 정렬해 주세요.',
     noPath: '도달할 수 없는 정점은 ∞로 표시됩니다.',
     startNode: '시작 정점 A를 기준으로 실행합니다.',
@@ -99,6 +101,8 @@ const COPY = {
     queue: 'Queue', stack: 'Stack', distances: 'Current shortest distances', selectedEdges: 'Selected edges',
     matrix: 'Distance matrix', via: 'Via vertex', ready: 'Zero in-degree', order: 'Topological order',
     initial: 'Ready to begin.', complete: 'The algorithm has finished.', invalid: 'Enter 2–12 integers.',
+    countingRangeError: 'For counting sort, keep the difference between the maximum and minimum values at 1,000 or less.',
+    done: 'Done',
     notSorted: 'Sort the input in ascending order before using binary search.',
     noPath: 'Unreachable vertices are shown as ∞.', startNode: 'Execution starts at vertex A.',
     graphNote: 'A sample graph is used. Vertex and edge states change at each step.',
@@ -298,6 +302,10 @@ function makeArrayTrace(values, algorithm, t) {
   } else if (algorithm === 'counting') {
     const min = Math.min(...array);
     const max = Math.max(...array);
+    if (max - min > 1000) {
+      add('invalid', t.countingRangeError);
+      return steps;
+    }
     const counts = Array(max - min + 1).fill(0);
     array.forEach((value, index) => {
       counts[value - min] += 1;
@@ -522,8 +530,8 @@ function makeTopoTrace(t) {
   edges.forEach((edge) => { adjacency[edge.from].push(edge.to); indegree[edge.to] += 1; });
   const queue = nodes.map((node) => node.id).filter((id) => indegree[id] === 0);
   const order = []; const steps = [];
-  const add = (type, message, current = null) => steps.push(graphSnapshot(type, message, nodes, edges, {
-    current, visited: [...order], frontier: [...queue], order: [...order], indegree: { ...indegree },
+  const add = (type, message, current = null, activeEdge = null) => steps.push(graphSnapshot(type, message, nodes, edges, {
+    current, activeEdge, visited: [...order], frontier: [...queue], order: [...order], indegree: { ...indegree },
   }));
   add('start', t.startNode);
   while (queue.length) {
@@ -558,13 +566,12 @@ function Complexity({ label, value }) {
   return <div className={styles.complexityItem}><span>{label}</span><strong>{value}</strong></div>;
 }
 
-function GraphView({ step, t }) {
+function GraphView({ step, t, algorithm }) {
   const nodes = step.nodes || GRAPH_NODES;
   const edges = step.edges || [];
   const selected = new Set((step.selectedEdges || []).map(getEdgeKey));
   const active = step.activeEdge ? getEdgeKey(step.activeEdge) : null;
   const nodeMap = Object.fromEntries(nodes.map((node) => [node.id, node]));
-  const directed = edges.some((edge) => edge.directed);
   return (
     <>
       <div className={styles.graphCanvas + ' ' + styles.expandedGraph}>
@@ -599,7 +606,7 @@ function GraphView({ step, t }) {
       </div>
       <div className={styles.graphStatus}>
         <div><span>{step.distances ? t.distances : step.order ? t.order : t.visited}</span><strong>{step.distances ? nodes.map((node) => node.id + ':' + (step.distances[node.id] === Infinity ? '∞' : step.distances[node.id])).join('  ·  ') : (step.order || step.visited || []).join(' → ') || '—'}</strong></div>
-        <div><span>{step.frontier ? (step.order ? t.ready : t.frontier) : t.selectedEdges}</span><strong>{step.frontier ? step.frontier.join(' · ') || '—' : (step.selectedEdges || []).map((edge) => edge.from + edge.to).join(' · ') || '—'}</strong></div>
+        <div><span>{algorithm === 'prim' || algorithm === 'kruskal' ? t.selectedEdges : step.order ? t.ready : t.frontier}</span><strong>{algorithm === 'prim' || algorithm === 'kruskal' ? (step.selectedEdges || []).map((edge) => edge.from + edge.to).join(' · ') || '—' : step.frontier?.join(' · ') || '—'}</strong></div>
       </div>
       <div className={styles.legend}>
         <span><i className={styles.legendCompare} />{t.current}</span>
@@ -748,12 +755,12 @@ export default function AlgorithmVisualizer({ locale = 'ko' }) {
         {step.kind === 'graph' && (
           <div className={styles.visualPanel}>
             <div className={styles.visualHeading}><strong>{t.algorithms[algorithm]}</strong><span>{t.step} {stepIndex + 1} {t.of} {steps.length}</span></div>
-            <GraphView step={step} t={t} />
+            <GraphView step={step} t={t} algorithm={algorithm} />
           </div>
         )}
 
         <div className={styles.stepMessage} aria-live="polite">
-          <span className={styles.messageType}>{step.type === 'complete' || step.type === 'found' ? t.status.found : step.type === 'start' ? t.initial : step.type === 'compare' ? t.compare : step.type === 'visit' ? t.visit : step.type === 'relax' ? t.relax : step.type === 'select' ? t.select : step.type === 'reject' ? t.reject : t.step}</span>
+          <span className={styles.messageType}>{step.type === 'complete' ? t.done : step.type === 'found' ? t.status.found : step.type === 'start' ? t.initial : step.type === 'compare' ? t.compare : step.type === 'visit' ? t.visit : step.type === 'relax' ? t.relax : step.type === 'select' ? t.select : step.type === 'reject' ? t.reject : t.step}</span>
           <p>{step.message}</p>
         </div>
 
