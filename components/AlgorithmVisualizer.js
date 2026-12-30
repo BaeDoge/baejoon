@@ -144,8 +144,9 @@ const COMPLEXITY = {
   heap: ['O(n log n)', 'O(1)'], shell: ['O(n²) worst', 'O(1)'], counting: ['O(n + k)', 'O(n + k)'],
   linear: ['O(n)', 'O(1)'], binary: ['O(log n)', 'O(1)'],
   bfs: ['O(V + E)', 'O(V)'], dfs: ['O(V + E)', 'O(V)'],
-  dijkstra: ['O(V² + E)', 'O(V)'], bellman: ['O(VE)', 'O(V)'],
-  floyd: ['O(V³)', 'O(V²)'], prim: ['O(V²)', 'O(V)'],
+  dijkstra: ['O(V² + E)', 'O(V)'], prim: ['O(VE)', 'O(V)'],
+  // Prim is implemented with an edge-list scan in this visualizer. bellman: ['O(VE)', 'O(V)'],
+  floyd: ['O(V³)', 'O(V²)'],
   kruskal: ['O(E log E)', 'O(V)'], topo: ['O(V + E)', 'O(V + E)'],
 };
 
@@ -414,7 +415,7 @@ function makeDijkstraTrace(t) {
   }));
   add('start', t.startNode);
   while (done.size < nodes.length) {
-    const current = nodes.map((node) => node.id).filter((id) => !done.has(id)).sort((a, b) => distances[a] - distances[b])[0];
+    const current = nodes.map((node) => node.id).filter((id) => !done.has(id)).reduce((best, id) => best === null || distances[id] < distances[best] ? id : best, null);
     if (current === undefined || distances[current] === Infinity) break;
     done.add(current);
     add('visit', t.visit + ': ' + current, current);
@@ -511,7 +512,7 @@ function makeMstTrace(algorithm, t) {
     visited.push('A');
     while (visited.length < nodes.length) {
       const candidates = edges.filter((edge) => visited.includes(edge.from) !== visited.includes(edge.to));
-      const edge = candidates.sort((a, b) => a.weight - b.weight)[0];
+      const edge = candidates.reduce((best, candidate) => !best || candidate.weight < best.weight ? candidate : best, null);
       if (!edge) break;
       const next = visited.includes(edge.from) ? edge.to : edge.from;
       chosen.push(edge); visited.push(next);
@@ -606,7 +607,7 @@ function GraphView({ step, t, algorithm }) {
       </div>
       <div className={styles.graphStatus}>
         <div><span>{step.distances ? t.distances : step.order ? t.order : t.visited}</span><strong>{step.distances ? nodes.map((node) => node.id + ':' + (step.distances[node.id] === Infinity ? '∞' : step.distances[node.id])).join('  ·  ') : (step.order || step.visited || []).join(' → ') || '—'}</strong></div>
-        <div><span>{algorithm === 'prim' || algorithm === 'kruskal' ? t.selectedEdges : step.order ? t.ready : t.frontier}</span><strong>{algorithm === 'prim' || algorithm === 'kruskal' ? (step.selectedEdges || []).map((edge) => edge.from + edge.to).join(' · ') || '—' : step.frontier?.join(' · ') || '—'}</strong></div>
+        <div><span>{algorithm === 'prim' || algorithm === 'kruskal' ? t.selectedEdges : algorithm === 'bellman' ? t.status.pass : step.order ? t.ready : t.frontier}</span><strong>{algorithm === 'prim' || algorithm === 'kruskal' ? (step.selectedEdges || []).map((edge) => edge.from + edge.to).join(' · ') || '—' : algorithm === 'bellman' ? step.pass ?? '—' : step.frontier?.join(' · ') || '—'}</strong></div>
       </div>
       <div className={styles.legend}>
         <span><i className={styles.legendCompare} />{t.current}</span>
