@@ -68,13 +68,13 @@ export default function EnglishHomePage() {
       </div>
     </section>
     <section className="section-block">
-      <Link href="/en/visualizer" className="featured-post">
+      <Link href="/en/category/algorithm/visualizer" className="featured-post">
         <div className="featured-label">INTERACTIVE LEARNING <span>↗</span></div>
         <div className="featured-content">
           <span className="post-category">ALGORITHM LAB</span>
-          <h3>Algorithm visualizer</h3>
-          <p>Step through sorting, binary search, BFS, and DFS and watch each state change.</p>
-          <div className="post-meta">Bubble sort · Selection sort · Insertion sort · BFS · DFS</div>
+          <h3>Algorithms through animation</h3>
+          <p>Explore quick, merge, and heap sort, then follow Dijkstra, Bellman–Ford, and Floyd–Warshall step by step.</p>
+          <div className="post-meta">8 sorting · 2 searching · 8 graph algorithms</div>
         </div>
         <div className="featured-decoration" aria-hidden="true">↗</div>
       </Link>
