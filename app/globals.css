@@ -365,3 +365,43 @@
 .prose .mdx-spoiler-content{padding:2px 15px 13px;border-top:1px solid #edf2eb;color:#617061;font-size:12px;line-height:1.8}
 .prose .mdx-spoiler-content>:first-child{margin-top:10px}
 .prose .mdx-spoiler-content>:last-child{margin-bottom:0}
+
+
+/* Subtle page transitions and responsive interaction polish */
+@keyframes baejoon-route-enter{
+  from{opacity:0;transform:translate3d(0,12px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes baejoon-overlay-enter{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes baejoon-drawer-enter{
+  from{opacity:.72;transform:translate3d(34px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.main-shell> :not(script){animation:baejoon-route-enter .42s cubic-bezier(.2,.7,.25,1) both}
+.header-inner nav a{position:relative;transition:color .2s ease}
+.header-inner nav a:after{position:absolute;right:0;bottom:-9px;left:0;height:2px;border-radius:2px;background:#8eb77a;content:"";transform:scaleX(0);transform-origin:left;transition:transform .22s ease}
+.header-inner nav a:hover:after,.header-inner nav a.nav-active:after{transform:scaleX(1)}
+.header-inner nav a.nav-active{color:#315f38}
+.button-secondary,.button-primary,.python-playground-trigger,.transport button,.search-results a,.error-hub-promo .button-secondary{transition:transform .18s ease,box-shadow .2s ease,border-color .2s ease,background .2s ease,color .2s ease}
+.button-secondary:hover,.button-primary:hover,.python-playground-trigger:hover{transform:translateY(-2px);box-shadow:0 7px 18px #172f2a12}
+.button-secondary:active,.button-primary:active,.python-playground-trigger:active,.transport button:active{transform:translateY(0) scale(.98)}
+.category-card,.archive-card,.related-card,.featured-post{will-change:transform}
+.search-input-wrap:focus-within{border-color:#a8c89d;box-shadow:0 0 0 4px #b8f36b26,0 8px 24px #182d2510;transition:box-shadow .2s,border-color .2s}
+.python-playground-backdrop{animation:baejoon-overlay-enter .22s ease-out both;backdrop-filter:blur(3px)}
+.python-playground-panel{transform-origin:right center;animation:baejoon-drawer-enter .32s cubic-bezier(.2,.75,.25,1) both}
+.python-playground-head .python-icon-button{transition:transform .2s ease,background .2s ease}
+.python-playground-head .python-icon-button:hover{transform:rotate(90deg);background:#eaf3e5}
+.error-hub-promo{transition:border-color .2s,box-shadow .2s,transform .2s}
+.error-hub-promo:hover{border-color:#c8ddbe;box-shadow:0 8px 24px #172f2a0b}
+.algorithm-visualizer-promo{background:linear-gradient(110deg,#f3f8ef,#fbfcfa 70%);border-color:#d8e7d2}
+.algorithm-visualizer-promo>div{position:relative;padding-left:13px}
+.algorithm-visualizer-promo>div:before{position:absolute;top:3px;bottom:3px;left:0;width:3px;border-radius:3px;background:#8eb77a;content:""}
+@media(prefers-reduced-motion:reduce){
+  .main-shell> :not(script){animation:none}
+  .python-playground-backdrop,.python-playground-panel{animation:none}
+  .header-inner nav a:after{transition:none}
+  .button-secondary,.button-primary,.python-playground-trigger,.transport button,.search-results a{transition:none}
+}
