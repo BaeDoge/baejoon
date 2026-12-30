@@ -102,7 +102,7 @@ SGLang-Omni is specialized for multimodal workloads, offering a significantly mo
 The repository follows the Apache-2.0 license as specified in the `LICENSE` file. This is a permissive open-source license that allows commercial use, modification, and distribution, including patent provisions.
 
 **2. Security Considerations**
-The repository does not include a `SECURITY.md` file. However, you should verify the following supply chain security factors:
+The repository does not include a `SECURITY.md` file. The main supply-chain review points are its pinned dependencies and the native C++ code:
 - **Dependency Management**: Specific versions are pinned in `pyproject.toml`, which may include older packages with known vulnerabilities. Regular dependency updates are required.
 - **Native Code**: C++ code is included in `sglang_omni_mlx/native/src/`, requiring caution regarding memory safety.
 

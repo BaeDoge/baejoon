@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import AdSlot from '@/components/AdSlot';
+import PythonPlayground from '@/components/PythonPlayground';
 import { Callout } from '@/components/ArticleBlocks';
 import { mdxOptions, createArticleMdxComponents } from '@/lib/article-mdx';
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
@@ -113,9 +114,8 @@ export default async function EnglishArticlePage({ params }) {
           <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
           <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'View the original Stack Overflow post'}</a> · <a href={`https://creativecommons.org/licenses/by-sa/${post.contentLicense.replace('CC BY-SA ', '')}/`} target="_blank" rel="noreferrer">{post.contentLicense} terms</a></p>
         </aside>}
-        {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
-      {hasCodePlayground && <aside className="article-sidebar"><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
+      {hasCodePlayground && <aside className="article-sidebar"><PythonPlayground title={post.title} locale="en" triggerLabel="Run code" /><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
     </div>
     <AdSlot className="ad-article-bottom" />
     <section className="related-section">
