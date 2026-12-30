@@ -1,0 +1,89 @@
+---
+title: "[Troubleshooting] UTF-8 0xE9 Byte Decode Error"
+publishedAt: "2026-12-30"
+summary: "This explains why decoding the byte 0xE9 as UTF-8 raises an invalid continuation byte error and how to choose a codec that matches the actual encoding."
+tag: "Troubleshooting"
+---
+
+## Symptom
+
+Decoding a string that contains the byte `\xe9` as UTF-8 stops with an exception in the code below.
+
+```python
+o = "a test of \xe9 char"
+v = o.decode("utf-8")
+```
+
+```text
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "C:\Python27\lib\encodings\utf_8.py", line 16, in decode
+    return codecs.utf_8_decode(input, errors, True)
+UnicodeDecodeError: 'utf8' codec can't decode byte 0xe9 in position 10: invalid continuation byte
+```
+
+Decoding the same string with the `latin-1` codec raises no exception. The byte sequence is not corrupted; the specified codec simply does not match the data's actual encoding.
+
+## Cause
+
+In UTF-8, `0xE9` is `1110 1001` in binary. A byte that starts with `1110` is the start byte of a three-byte character, so it must be followed by two continuation bytes in the `10xx xxxx` form.
+
+In the example string, a space follows `0xE9`, so this condition fails and `invalid continuation byte` is raised. When `0x80 0x80` follows instead, decoding succeeds.
+
+```pycon
+>>> b'\xe9\x80\x80'.decode('utf-8')
+u'\u9000'
+```
+
+Which character a single byte `0xE9` represents depends on the codec. Encoding U+00E9 as UTF-8 gives `b'\xc3\xa9'`, while encoding it as latin-1 gives `b'\xe9'`. The byte sequence in question was therefore produced with a latin-1-family encoding, not UTF-8.
+
+```pycon
+>>> u'\xe9'.encode('utf-8')
+b'\xc3\xa9'
+>>> u'\xe9'.encode('latin-1')
+b'\xe9'
+```
+
+## Solution
+
+Confirm the byte sequence's actual encoding, then specify the codec that matches that encoding in `decode`. This case is latin-1, so the following code runs without an exception.
+
+```python
+o = "a test of \xe9 char"
+v = o.decode("latin-1")
+print(v)
+```
+
+The expected result is:
+
+```text
+a test of é char
+```
+
+## Alternative Solutions
+
+When the text comes from outside, such as a file or CSV, and is not UTF-8, specify the data's original encoding directly on the loader instead of working around it with latin-1. Korean CSV files are often saved as EUC-KR or CP949, so use the `encoding` argument in pandas.
+
+```python
+import pandas as pd
+
+file_path = "d:/pylife/pandas/sales.csv"
+df = pd.read_csv(file_path, encoding="cp949")
+```
+
+If characters that cannot be decoded as EUC-KR are mixed in, choose CP949 (MS949). CP949 uses the extended hangul completion scheme and can represent a wider range of Korean characters than EUC-KR.
+
+<Callout type="warning" title="Limits of specifying latin-1">
+latin-1 maps all 256 bytes to characters, so no error occurs at the decoding step. If you specify latin-1 for a file saved as UTF-8, the text passes through garbled, and the data can be corrupted during later saving or transfer. Verify the encoding first.
+</Callout>
+
+## Additional Notes
+
+The `position` value in the error message is the offset of the problematic byte. `position 10` in the string case and `position 718` in the file-loading case both mean that the byte at that position is `0xE9`, so you can check the original data's encoding from that position.
+
+The reproduced traceback path is `C:\Python27\lib\encodings\utf_8.py`, so this case occurred on Python 2.7 in a Windows environment. The answer mixes Python 2 and 3 notation. The input byte sequence itself is valid in both versions, but the way strings and byte strings are displayed can differ between interpreters.
+
+## Sources
+
+- StackOverflow: [UnicodeDecodeError, invalid continuation byte](https://stackoverflow.com/questions/5552555/unicodedecodeerror-invalid-continuation-byte) — Author: RuiDC(question), Josh Lee(answer) (CC BY-SA)
+- Tistory: [(Python/Pandas) UnicodeDecodeError: 'utf-8' codec can't decode byte 유니코드 디코드 에러(오류)](https://pylife.tistory.com/entry/PythonPandas-UnicodeDecodeError-utf-8-codec-cant-decode-byte) — Author: Py Life
