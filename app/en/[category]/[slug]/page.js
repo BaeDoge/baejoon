@@ -1,17 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import remarkGfm from 'remark-gfm';
-import rehypeSlug from 'rehype-slug';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import AdSlot from '@/components/AdSlot';
-import ArticlePre from '@/components/ArticlePre';
-import { getAlgorithmRunnableBlocks } from '@/lib/algorithm-runners';
-import { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler } from '@/components/ArticleBlocks';
+import PythonPlayground from '@/components/PythonPlayground';
+import { Callout } from '@/components/ArticleBlocks';
+import { mdxOptions, createArticleMdxComponents } from '@/lib/article-mdx';
 import { getAllPosts, getPost, getRelatedPosts, EN_CATEGORIES, getSiteUrl, getArticleFreshness } from '@/lib/posts';
-
-const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'append' }]] } };
-const mdxComponents = { Callout, Badge, StatGrid, Stat, Steps, Step, Compare, ComparePanel, Terminal, FileTree, Figure, Timeline, TimelineItem, Checklist, Kbd, Spoiler };
 
 export const dynamicParams = false;
 
@@ -77,38 +71,6 @@ function ArticleJsonLd({ post }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
 }
 
-function getArticleMdxComponents(post) {
-  const runners = new Map(
-    (post.category === 'algorithm' ? getAlgorithmRunnableBlocks(post.content) : [])
-      .map((runner) => [runner.pythonBlockIndex, runner])
-  );
-  let pythonBlockIndex = 0;
-
-  return {
-    ...mdxComponents,
-    pre: (props) => {
-      const code = Array.isArray(props.children) ? props.children[0] : props.children;
-      const className = code?.props?.className || '';
-      const isPython = className.split(/\s+/).some((name) =>
-        ['language-python', 'language-python3', 'language-py'].includes(name)
-      );
-      const currentIndex = isPython ? pythonBlockIndex++ : undefined;
-      const runner = currentIndex === undefined ? null : runners.get(currentIndex);
-
-      return (
-        <ArticlePre
-          {...props}
-          pythonRunnerCode={runner?.initialCode}
-          pythonBlockIndex={runner ? currentIndex : undefined}
-          articleSlug={post.slug}
-          articleTitle={post.title}
-          locale="en"
-        />
-      );
-    },
-  };
-}
-
 export default async function EnglishArticlePage({ params }) {
   const { category, slug } = await params;
   if (!EN_CATEGORIES[category]) notFound();
@@ -127,7 +89,7 @@ export default async function EnglishArticlePage({ params }) {
   const related = getRelatedPosts(post, 3, 'en');
   const hasCodePlayground = post.category === 'algorithm';
   const freshness = getArticleFreshness(post);
-  const articleMdxComponents = getArticleMdxComponents(post);
+  const articleMdxComponents = createArticleMdxComponents(post, 'en');
   return <>
     <ArticleJsonLd post={post} />
     <div className="article-breadcrumb"><Link href="/en">Home</Link><span>/</span><Link href={`/en/category/${category}`}>{EN_CATEGORIES[category].label}</Link><span>/</span><span>{post.title}</span></div>
@@ -152,9 +114,8 @@ export default async function EnglishArticlePage({ params }) {
           <p>This article includes material adapted from a Stack Overflow contribution. The adapted portion is subject to {post.contentLicense}.</p>
           <p><a href={post.contentLicenseUrl} target="_blank" rel="noreferrer">{post.contentLicenseAttribution || 'View the original Stack Overflow post'}</a> · <a href={`https://creativecommons.org/licenses/by-sa/${post.contentLicense.replace('CC BY-SA ', '')}/`} target="_blank" rel="noreferrer">{post.contentLicense} terms</a></p>
         </aside>}
-        {hasCodePlayground && <div className="article-end"><span>END OF NOTE</span><p>Try running the examples and experimenting with the code.</p><small>Small experiments can make difficult concepts easier to understand.</small></div>}
       </article>
-      {hasCodePlayground && <aside className="article-sidebar"><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
+      {hasCodePlayground && <aside className="article-sidebar"><PythonPlayground title={post.title} locale="en" triggerLabel="Run code" /><div className="sidebar-card"><span className="eyebrow">IN THIS ARTICLE</span><p>Use the article headings to find the section you need.</p><a href="#top">Back to top ↑</a></div><AdSlot className="ad-sidebar" /></aside>}
     </div>
     <AdSlot className="ad-article-bottom" />
     <section className="related-section">

@@ -60,7 +60,7 @@ $ python -m package.package.mypath
 
 ## Additional Notes
 
-Directory structures missing the `__init__.py` file are not recognized as packages, making relative imports impossible. A similar error, `ModuleNotFoundError`, may also occur if the specified package is not installed or not included in the path, so you should verify both the package structure and import paths.
+Directory structures missing the `__init__.py` file are not recognized as packages, making relative imports impossible. A similar `ModuleNotFoundError` occurs when the specified package is not installed or is missing from the import path. The two causes can be distinguished by checking the package directory and the active interpreter's module search path.
 
 <Steps>
 <Step title="Step 1: Check Package Structure">

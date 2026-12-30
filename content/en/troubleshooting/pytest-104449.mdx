@@ -65,7 +65,7 @@ class Test(unittest.TestCase):
 
 ## Additional Notes
 
-`pytest` can run `unittest` tests, but it lacks a separate compatibility layer for fixtures and parametrization. When migrating test suites, consider the differences between `unittest` and `pytest` assertions. Since `unittest.TestCase`-based tests are only partially supported by the `pytest` runner, it is recommended to transition to a `pytest`-native test structure in the long term.
+`pytest` can run `unittest` tests, but `unittest.TestCase` does not expose pytest fixtures and parametrization in the same way as pytest-native tests. The two frameworks also use different assertion APIs, so mixed test suites can have different setup and assertion behavior.
 
 ## Sources
 

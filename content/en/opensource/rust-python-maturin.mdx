@@ -61,13 +61,13 @@ While Maturin is optimized for Rust developer experience (DX), its configuration
 
 * **Licensing**: Maturin adopts a dual-license policy, allowing users to choose between `MIT` or `Apache-2.0`. This provides flexibility for users to select the license that best fits their project's nature.
 * **Security and Stability**: The panic hook implemented in `src/main.rs` provides backtrace information to users upon unexpected errors during release builds, facilitating bug reports. Rather than increasing tool stability, this feature aids debugging by helping developers quickly identify issues when errors occur.
-* **Adoption Considerations**: Since Maturin is continuously updated, verify compatibility with the `rust-version` in `Cargo.toml`. Additionally, `manylinux` policies vary by distribution environment, so it is recommended to pre-test `auditwheel` behavior in your CI/CD pipeline.
+* **Adoption Considerations**: The required Rust version is declared in `Cargo.toml`. `manylinux` policies differ between distributions, and `auditwheel` results can vary across build environments. A CI build matrix exposes these differences for each target distribution.
 
 ## Limitations and Who Should Use It
 
 Maturin is best suited for individual developers or small teams building Python extension modules in Rust. It delivers strong productivity for users who do not want to spend time writing complex build scripts.
 
-Conversely, for large-scale projects requiring complex Python build environments (e.g., various C library dependencies, intricate build-time environment variable configurations), Maturin's automated build approach might become a constraint. Before adoption, it is recommended to verify via the `guide/` documentation whether your project's requirements can be resolved within Maturin's standard build flow.
+Conversely, for large-scale projects requiring complex Python build environments (e.g., various C library dependencies, intricate build-time environment variable configurations), Maturin's automated build approach might become a constraint. The `guide/` documentation describes the standard build flow and its supported configuration options.
 
 ---
 **Key Reference Materials**
