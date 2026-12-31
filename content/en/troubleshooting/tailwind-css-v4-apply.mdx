@@ -7,14 +7,9 @@ tag: "Troubleshooting"
 
 ## Symptom
 
-After switching the `<style lang="postcss">` block of a Vue single-file component to Tailwind CSS v4, the `@apply` directive stops working. The reproduction setup is a Vite-based Vue project with Tailwind CSS v4 added. If the build integration plugin is missing, install it first.
+In a Vue single-file component, applying a custom color utility with Tailwind CSS v4's `@apply` directive makes the build fail. The built-in utility `block` works, but `bg-neutral-0`, which is defined in the project's `@theme`, is not recognized.
 
-```bash
-# Vite 프로젝트에서 Tailwind CSS v4 플러그인이 없는 경우
-npm install -D @tailwindcss/vite
-```
-
-Even after adding the plugin, with `@reference "tailwindcss"` in place, browser inspection shows that no background color is applied to the `header` element. The minimal reproduction code is as follows.
+The component style references the Tailwind package directly:
 
 ```vue
 <style lang="postcss">
@@ -26,7 +21,7 @@ header {
 </style>
 ```
 
-Here, `bg-neutral-0` is not a built-in Tailwind class. It is a custom color specified in the `@theme` block of the project CSS.
+The custom color is defined in the main CSS file:
 
 ```css
 /* ./assets/styles/css/tailwind.css */
@@ -37,13 +32,11 @@ Here, `bg-neutral-0` is not a built-in Tailwind class. It is a custom color spec
 }
 ```
 
-At build time, the following error is printed explicitly.
+The build reports this error:
 
 ```text
 Error: Cannot apply unknown utility class `bg-neutral-0`. Are you using CSS modules or similar and missing `@reference`? https://tailwindcss.com/docs/functions-and-directives#reference-directive
 ```
-
-The key clue is that `@apply block` works normally in the same file while only `@apply bg-neutral-0` fails. Built-in utilities and custom theme values go through different processing paths.
 
 ## Cause
 
@@ -118,20 +111,19 @@ A more fundamental alternative is to stop using `@apply`. Applying classes direc
 
 ## Additional Notes
 
-The same principle holds in a plain CSS setup split across multiple files. If you define a `@theme` variable in `globals.css` and use classes based on that variable with `@apply` in another file, you must add `@reference "./globals.css";` at the top of that file.
+The `@reference` directive makes the theme and utilities from a stylesheet available inside a component style block. If the project uses only Tailwind's default theme, `@reference "tailwindcss"` is sufficient. When the project defines custom colors or utilities with `@theme`, reference the CSS file that contains those definitions.
 
-<Callout type="warning" title="Preprocessor and PostCSS pipeline conditions">
-Tailwind CSS v4 does not officially support Sass, Less, or Stylus, so the `@reference` target must be a CSS file. Projects that keep a PostCSS pipeline must install the `@tailwindcss/postcss` package separately instead of the built-in plugin. Copying v3 configuration into v4 as is can cause parsing errors.
-</Callout>
+```vue
+<style lang="postcss">
+@reference "./../../assets/styles/css/tailwind.css";
 
-When checking your setup, verify the following items in order.
+header {
+  @apply bg-neutral-0;
+}
+</style>
+```
 
-- Confirm that both the `@import "tailwindcss";` and `@theme` definitions are present in the Tailwind entry CSS file.
-- Confirm that the `@reference` target is a CSS file, not a Sass file.
-- Confirm that the Sass and Tailwind entry files do not overlap and are loaded separately.
-- Confirm that the `@tailwindcss/vite` plugin is configured in Vite projects.
-
-If you must keep using `@apply`, changing only the reference target file solves it. If you have no encapsulation requirement, inline classes produce the same result with less configuration.
+Adjust the relative path to match the component's location.
 
 ## Sources
 
