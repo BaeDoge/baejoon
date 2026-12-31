@@ -1,0 +1,167 @@
+---
+title: "[Open Source Analysis] luban-h5 Page Builder and Its Dual Backends"
+publishedAt: "2026-12-31"
+summary: "This note maps the editor and API structure of luban-h5, a drag-and-drop mobile page builder, along with its two backend options (Strapi and Cloudflare), based on the repository source."
+tag: "OpenSource"
+---
+
+## Project at a Glance and the Problem It Solves
+
+luban-h5 is not a reusable library or a collection of learning examples. It is closer to a complete web application that you must clone and run yourself. Based on the provided GitHub metadata, the default branch is `master`, archived status is false, and the primary language is JavaScript.
+
+At the same query time it has 6,251 stars and 1,271 forks. The goal stated in the README is to build mobile pages with drag and drop. It names commercial H5 page builders such as Yiqixiu, Maka, and Baidu H5 as benchmarks, so the product scope is clear.
+
+The problem it solves has two layers. First, when creating marketing mobile pages, non-developers can assemble pages in the editor without depending on developers. Second, one product covers the operational steps of saving edit results, providing QR previews, and collecting form submission data.
+
+The README's feature checklist shows the same scope. The editor includes guides and snap lines, copying, deleting, and editing elements, adding, duplicating, and deleting pages, plus undo and redo. Components are eight types: text, normal button, form button, input field, image, background image, background music, and iframe-format video.
+
+The backend API splits into creating, saving, and updating works, collecting and querying form data, online preview, and QR preview. However, the PSD upload item remains unchecked in the checklist.
+
+## Key Concepts Needed to Understand It
+
+**Separation of the editor and the public engine.** The README's local run steps include `yarn build:engine` as a separate step. The backend views directory also contains `core-editor.ejs` and `engine.ejs` separately. From these two facts alone, you can tell that the editor and the public engine are managed as separate build artifacts. Splitting a heavy design tool from a lightweight public page renderer helps reduce loading cost for visitors, which is the general advantage of this structure.
+
+**API per content type.** Under `back-end/h5-api/api/` there are four directories: `work`, `workform`, `datasource`, and `script`. Each holds `models/`, `controllers/`, `services/`, `config/routes.json`, and `documentation/` in the same form. You can compare the directory names with the README's backend feature list. work maps to works, and workform maps to collecting and querying form data. datasource refers to data sources, and script refers to custom scripts.
+
+**Fixed props schema.** The simple principles item in CONTRIBUTING.md asks you to avoid adding new `props` when adding features. It explains that the current props are already numerous enough. This follows the principle that interfaces exposed externally should be as simple as possible. This request can be read as matching a design where components have a fixed property schema and the editor UI draws that schema. As props grow, the editor UI, engine rendering, and storage schema all shift together.
+
+**Dual backends.** The default path is Strapi with SQLite. `cloudflare/` is documented in the README as an experimental path that replaces it. The same frontend editor supporting different storage and execution environments signals that a loose contract exists between the editor and the API layer.
+
+## Repository Structure and Actual Flow
+
+Confirmed paths organized by responsibility are as follows.
+
+```text
+front-end/h5/src/main.js
+front-end/h5/src/utils/core.js
+front-end/h5/src/components/core/models/page.js
+back-end/h5-api/api/{work,workform,datasource,script}/
+back-end/h5-api/config/            # database.js, server.js, middleware.js, functions/bootstrap.js
+back-end/h5-api/extensions/        # users-permissions, upload, email
+back-end/h5-api/middlewares/serve-fe-dist/index.js
+back-end/h5-api/views/core-editor.ejs, views/engine.ejs
+cloudflare/src/{index.ts,db.ts,preview.ts}     # Hono-based alternative backend
+cloudflare/migrations/{0001_init.sql,0002_file_data.sql}
+docs/                              # VuePress-based docs (getting-started, implementation, migration-guide)
+deploy/                            # ubuntu-install.sh, mirror.sh, api.luban-h5.conf
+```
+
+The three frontend paths are items confirmed from the repository file list; I could not verify their internal implementations. `front-end/h5` holds both the editor and the engine while splitting build targets.
+
+`back-end/h5-api` is not a pure backend that only provides an API. It includes `middlewares/serve-fe-dist/index.js` and two `.ejs` views. Judging from the path names alone, the backend most likely also serves the frontend build artifacts.
+
+The user-facing execution flow can be summarized in four steps by combining the README's feature list with the path layout.
+
+```text
+1. 편집자: front-end/h5 편집기에서 컴포넌트를 배치하고 속성 패널로 설정
+2. 저장: 페이지 스키마를 API로 전송 (back-end/h5-api 또는 cloudflare/ Worker)
+3. 렌더: build:engine으로 생성된 엔진이 스키마를 읽어 모바일 화면을 출력
+4. 수집: 폼 컴포넌트 제출 값은 workform 콘텐츠 타입으로 저장
+```
+
+Among these, the fact that editor artifacts and public pages are served through different views is supported by the two `.ejs` files in `views/` and the preview feature items in the README.
+
+## A Concrete Example of Its Design Choices
+
+For local execution, follow the manual method among the two procedures written in the README. The commands below copy the README's instructions directly, and it tells you to run the frontend part in a separate terminal. After running, the access address is `http://localhost:1337`.
+
+<Terminal title="Local run steps written in the README">
+
+```bash
+git clone https://github.com/ly525/luban-h5
+cd luban-h5
+cd back-end/h5-api && yarn && yarn dev
+# Move to the project root in a new terminal
+cd front-end/h5 && yarn && yarn build:engine && yarn dev
+```
+
+</Terminal>
+
+What is worth noting is that `yarn dev` and `yarn build:engine` are separate. Starting only the dev server makes the editor work, while the engine artifact requires a separate build step.
+
+The design intent shows up more explicitly in the scripts block of the root [package.json](https://github.com/ly525/luban-h5/blob/master/package.json). The version is 1.17.0, runtime dependencies are only `flightplan` and `standard-version`, and there is a single dev dependency, `wrangler`. Below is the full `scripts` block of the root `package.json`.
+
+```json
+{
+  "scripts": {
+    "release-f": "standard-version -f",
+    "release-major": "standard-version -r major",
+    "release-minor": "standard-version -r minor",
+    "release-patch": "standard-version -r patch",
+    "deploy:ecs": "fly production",
+    "build": "npm run cf:build",
+    "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
+    "cf:install": "npm --prefix cloudflare install && npm --prefix front-end/h5 install --ignore-scripts --legacy-peer-deps",
+    "cf:build": "npm run cf:install && node cloudflare/scripts/build-assets.mjs",
+    "cf:deploy": "npm run cf:build && node cloudflare/scripts/deploy.mjs",
+    "cf:dev": "npm --prefix cloudflare run dev"
+  }
+}
+```
+
+First, `build` leads directly to `cf:build`. This means the top-level default build at the root points to the Cloudflare path, not the Strapi path. Note that the repository's default command and the README's manual run steps point to different places.
+
+Second, `cf:install` installs the `cloudflare/` and `front-end/h5` packages and adds `--ignore-scripts --legacy-peer-deps` for the frontend. The former is an option that skips running dependency install scripts, and the latter handles peer dependency conflicts leniently. This can be read as a choice to avoid install failures in a legacy Vue 2 dependency tree. The cost is that native module build steps are skipped.
+
+Third, `deploy` applies D1 migrations remotely and then deploys the Worker. The order chained through `&&` appears intended to force the API to start only after the schema is ready. The older deploy path `deploy:ecs` (`fly production`) also remains, so deployment tooling has accumulated across generations. On the release side, major, minor, and patch steps sit alongside the `-f` option variant, which ties into CONTRIBUTING.md's semantic versioning and `CHANGELOG.md` policy.
+
+## Trade-offs Compared with Alternatives
+
+The most meaningful comparison is not with external projects but with the two backend paths inside the same repository. The README classifies the Cloudflare version as experimental while offering two one-click deploy buttons, one for the default form and one for the R2 form.
+
+<Compare>
+  <ComparePanel title="Strapi path (back-end/h5-api)" tone="info">
+    Run directly as a Node.js server. It inherits an admin UI, a permissions extension, and content-type-based CRUD, so feature coverage is broad. Data is stored in SQLite, and `back-end/init-lubanh5.sql` is provided alongside it.
+  </ComparePanel>
+  <ComparePanel title="Cloudflare path (cloudflare/)" tone="neutral">
+    Runs in the Worker environment and deploys with `wrangler deploy`. Data is stored in D1, and two migrations are provided. Images use R2, or without R2 they are stored in D1 as Base64 within a 1.5MB single-file limit.
+  </ComparePanel>
+</Compare>
+
+Access control also differs. The Strapi path has a `extensions/users-permissions/` path. For the Cloudflare path, the README states that the API is public by default and adds that it recommends using Cloudflare Access in production.
+
+Operational variables remain on the Strapi path. You must run a Node.js server and SQLite yourself, and the README has separate guidance for `sqlite3` and `node-gyp` errors during installation and for the API 403 issue. On the Cloudflare path, the 1.5MB limit applies unless you enable R2 first, and images stored in D1 as Base64 are less storage-efficient.
+
+Meanwhile, the README's ecosystem table lists community backends such as SpringBoot2-JPA and SpringBoot2-Mybatis-plus side by side. If the premise is that the same editor frontend can attach to backends with different tech stacks, this suggests the editor and API layer are separated to some degree.
+
+## Security, Licensing, and Adoption Checks
+
+The first thing to check is the license labeling mismatch. The [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) file contains the full text of GNU GPL Version 3, and the repository metadata SPDX is also GPL-3.0. However, the `license` field in the root `package.json` says `"ISC"`.
+
+The usual interpretation is that the LICENSE file governs the entire repository contents. If you embed or redistribute it in a commercial product, GPL's source disclosure obligations may apply, so legal review is needed according to your own distribution method.
+
+There are four items to judge before adoption. First, confirm what obligations the GPL-3.0 terms create for your distribution method. Second, if you use the Cloudflare path, decide whether to compensate for the API being public by default with policies such as Access.
+
+Third, the cost structure changes with the image storage method. Without R2, you must account for both the 1.5MB limit and the storage impact of D1 Base64 storage. Fourth, check whether the `--ignore-scripts` install method conflicts with required native dependencies. If you choose the Strapi path, it is safer to review the 403-related documentation the README points to before adoption.
+
+The fact that the vulnerability scan workflow `.github/workflows/codeql-analysis.yml` is included in the repository is not enough to conclude code safety. From a supply chain perspective, the only fact worth noting is that `--ignore-scripts` also has the effect of blocking code execution at install time.
+
+## Limitations and Who Should Use It
+
+The constraint that the frontend is Vue 2 based determines the reuse scope. It is hard to pull in components from the latest Vue ecosystem as they are. If your team's main stack is React or Vue 3, it is better to reference only the architecture rather than reuse the editor code directly.
+
+The component types are also fixed to the eight listed in the README: text, normal button, form button, input field, image, background image, background music, and iframe video. Extension is delegated to a separate component repository and the `vue-cli-plugin-lbhc` scaffold.
+
+Upgrade cost is also hard to ignore. `docs/en/migration-guide/` contains separate migration documents for 1.8.0→1.8.1, 1.8.1→1.8.2, and 1.12.0→1.13.0. The fact that CONTRIBUTING.md asks you to hold back on adding props suggests schema changes easily eroded backward compatibility. With the backend split in two directions, you should also decide in advance which path your operations documentation follows.
+
+Teams worth choosing this project are those that want to embed an H5 page builder inside their own service while controlling the code, and have time to take apart a Vue 2 based editor architecture directly. It is also valuable as learning material if you want to observe a drag-and-drop editor, schema-based page definition, and editor/engine separation in a real implementation.
+
+Conversely, if you want to use a managed SaaS right away or expect permission and audit features designed for multi-tenancy and large-scale traffic, you must close the gap between the default Strapi path and the experimental Worker path yourself.
+
+## Sources
+
+- [ly525/luban-h5 repository](https://github.com/ly525/luban-h5)
+- [README.md](https://github.com/ly525/luban-h5/blob/master/README.md)
+- [LICENSE (GPL-3.0)](https://github.com/ly525/luban-h5/blob/master/LICENSE)
+- [package.json](https://github.com/ly525/luban-h5/blob/master/package.json)
+- [CONTRIBUTING.md](https://github.com/ly525/luban-h5/blob/master/CONTRIBUTING.md)
+
+## Sources
+
+- GitHub: [ly525/luban-h5](https://github.com/ly525/luban-h5) — Author: ly525
+- GitHub: [ly525/luban-h5 / LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) — Author: ly525
+- GitHub: [ly525/luban-h5 / package.json](https://github.com/ly525/luban-h5/blob/master/package.json) — Author: ly525
+- GitHub: [ly525/luban-h5 / CONTRIBUTING.md](https://github.com/ly525/luban-h5/blob/master/CONTRIBUTING.md) — Author: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/main.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/main.js) — Author: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/utils/core.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/utils/core.js) — Author: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/components/core/models/page.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/components/core/models/page.js) — Author: ly525

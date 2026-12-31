@@ -1,0 +1,163 @@
+---
+title: "[오픈소스 분석] luban-h5 페이지 빌더와 이중 백엔드"
+publishedAt: "2026-12-31"
+summary: "드래그 앤 드롭으로 모바일 페이지를 조립하는 luban-h5의 편집기와 API 구조, Strapi와 Cloudflare 두 가지 백엔드 선택지를 저장소 원문 기준으로 정리합니다."
+tag: "OpenSource"
+---
+
+## 한눈에 보는 프로젝트와 해결하려는 문제
+
+luban-h5는 재사용 라이브러리나 학습용 예제 모음이 아닙니다. 클론 받아 실제로 띄워야 하는 완결형 웹 애플리케이션에 가깝습니다. 제공된 GitHub 메타데이터 기준 기본 브랜치는 `master`이고, 아카이브 여부는 false이며, 주요 언어는 JavaScript입니다.
+
+같은 조회 시점 기준 스타는 6,251개, 포크는 1,271개입니다. README가 내세우는 목표는 드래그 앤 드롭으로 모바일 페이지를 만들어 내는 것입니다. 벤치마크로는 이치슈우, 마카, 바이두 H5 같은 상용 H5 제작 플랫폼을 직접 꼽고 있어 제품 범위가 분명합니다.
+
+해결하려는 문제는 두 겹입니다. 첫째, 마케팅용 모바일 페이지를 만들 때 개발자에게 의존하지 않고 비개발자가 편집기로 조립하게 하는 것입니다. 둘째, 편집 결과를 저장하고 QR 미리보기까지 제공하며 폼 제출 데이터까지 수집하는 운영 단계를 한 제품에 담는 것입니다.
+
+README의 기능 체크리스트도 같은 범위를 보여줍니다. 편집기에는 참고선과 스냅 라인, 요소 복사·삭제·편집, 페이지 추가·복제·삭제, 실행 취소와 재실행이 포함됩니다. 컴포넌트는 텍스트, 일반 버튼, 폼 버튼, 입력창, 이미지, 배경 이미지, 배경 음악, iframe 형식 비디오 여덟 종입니다.
+
+백엔드 API는 작품 생성·저장·갱신, 폼 데이터 수집과 조회, 온라인 미리보기, QR 미리보기로 나뉩니다. 다만 PSD 업로드 항목은 체크리스트에서 선택되지 않은 채 남아 있습니다.
+
+## 이해에 필요한 핵심 개념
+
+**편집기와 공개 엔진의 분리.** README의 로컬 실행 절차에 `yarn build:engine`이 별도 단계로 등장합니다. 백엔드 뷰 디렉터리에도 `core-editor.ejs`와 `engine.ejs`가 각각 존재합니다. 이 두 사실만으로 편집기와 공개용 엔진이 별개의 빌드 산출물로 관리된다는 점은 알 수 있습니다. 무거운 디자인 툴과 가벼운 공개 페이지 렌더러를 나누면 방문자 로딩 비용을 줄이는 데 유리하다는 것은 이런 구조의 일반적인 이점입니다.
+
+**콘텐츠 타입 단위 API.** `back-end/h5-api/api/` 아래에 `work`, `workform`, `datasource`, `script` 네 디렉터리가 있습니다. 각각 `models/`, `controllers/`, `services/`, `config/routes.json`, `documentation/`을 같은 형태로 들고 있습니다. 디렉터리 이름과 README의 백엔드 기능 목록을 대조해 볼 수 있습니다. work는 작품에, workform은 폼 데이터 수집·조회에 대응합니다. datasource는 데이터 소스, script는 커스텀 스크립트를 가리킵니다.
+
+**고정된 props 스키마.** CONTRIBUTING.md의 단순 원칙 항목은 새 기능을 추가할 때 새로운 `props`를 피하라고 요청합니다. 이유로는 지금 props가 이미 충분히 많다는 설명이 붙어 있습니다. 외부로 노출하는 인터페이스는 단순할수록 좋다는 기준으로 이어집니다. 이 요청은 컴포넌트가 고정된 속성 스키마를 갖고 편집기 UI가 그 스키마를 그린다는 설계와 맞닿아 있다고 해석할 수 있습니다. props가 늘어나면 편집기 UI, 엔진 렌더링, 저장 스키마가 함께 흔들립니다.
+
+**백엔드의 이원화.** 기본 경로는 Strapi와 SQLite입니다. `cloudflare/`는 이를 대체하는 실험 경로로 README에 적혀 있습니다. 같은 프론트엔드 편집기가 서로 다른 저장·실행 환경을 지원한다는 점은 편집기와 API 계층 사이에 느슨한 계약이 존재한다는 신호로 읽힙니다.
+
+## 저장소 구조와 실제 동작 흐름
+
+확인된 경로를 책임 중심으로 정리하면 다음과 같습니다.
+
+```text
+front-end/h5/src/main.js
+front-end/h5/src/utils/core.js
+front-end/h5/src/components/core/models/page.js
+back-end/h5-api/api/{work,workform,datasource,script}/
+back-end/h5-api/config/            # database.js, server.js, middleware.js, functions/bootstrap.js
+back-end/h5-api/extensions/        # users-permissions, upload, email
+back-end/h5-api/middlewares/serve-fe-dist/index.js
+back-end/h5-api/views/core-editor.ejs, views/engine.ejs
+cloudflare/src/{index.ts,db.ts,preview.ts}     # Hono 기반 대체 백엔드
+cloudflare/migrations/{0001_init.sql,0002_file_data.sql}
+docs/                              # VuePress 기반 문서 (getting-started, implementation, migration-guide)
+deploy/                            # ubuntu-install.sh, mirror.sh, api.luban-h5.conf
+```
+
+프론트엔드 세 경로는 저장소 파일 목록에서 확인한 항목이며 내부 구현은 확인하지 못했습니다. `front-end/h5`는 편집기와 엔진을 함께 담고 있으면서 빌드 타깃을 나눕니다.
+
+`back-end/h5-api`는 API만 제공하는 순수 백엔드가 아닙니다. `middlewares/serve-fe-dist/index.js`와 두 개의 `.ejs` 뷰를 포함합니다. 경로 이름만으로 볼 때 프론트엔드 빌드 산출물을 백엔드가 함께 서빙하는 구조일 가능성이 큽니다.
+
+사용자 관점의 실행 흐름은 README의 기능 목록과 경로 구성을 함께 놓으면 아래 네 단계로 정리됩니다.
+
+```text
+1. 편집자: front-end/h5 편집기에서 컴포넌트를 배치하고 속성 패널로 설정
+2. 저장: 페이지 스키마를 API로 전송 (back-end/h5-api 또는 cloudflare/ Worker)
+3. 렌더: build:engine으로 생성된 엔진이 스키마를 읽어 모바일 화면을 출력
+4. 수집: 폼 컴포넌트 제출 값은 workform 콘텐츠 타입으로 저장
+```
+
+이 중 편집기 산출물과 공개 페이지가 서로 다른 뷰로 제공된다는 점은 `views/`의 두 `.ejs` 파일과 README의 미리보기 기능 항목이 뒷받침합니다.
+
+## 구체적인 예제로 보는 설계 선택
+
+로컬 실행은 README에 적힌 두 가지 절차 중 수동 방식을 따르면 됩니다. 아래 명령은 README의 지시를 그대로 옮긴 것이며, 프론트엔드 부분은 별도 터미널에서 실행하라고 안내합니다. 실행 후 접속 주소는 `http://localhost:1337`입니다.
+
+<Terminal title="README에 적힌 로컬 실행 절차">
+
+```bash
+git clone https://github.com/ly525/luban-h5
+cd luban-h5
+cd back-end/h5-api && yarn && yarn dev
+# 새 터미널에서 프로젝트 루트로 이동
+cd front-end/h5 && yarn && yarn build:engine && yarn dev
+```
+
+</Terminal>
+
+주목할 점은 `yarn dev`와 `yarn build:engine`이 분리되어 있다는 사실입니다. 개발 서버만 띄우면 편집기가 동작하고, 엔진 산출물은 별도의 빌드 단계를 필요로 합니다.
+
+설계 의도는 루트 [package.json](https://github.com/ly525/luban-h5/blob/master/package.json)의 스크립트 블록이 더 노골적으로 드러냅니다. 버전은 1.17.0이며, 런타임 의존성은 `flightplan`과 `standard-version` 둘뿐이고 개발 의존성은 `wrangler` 하나입니다. 아래는 루트 `package.json`의 `scripts` 블록 전문입니다.
+
+```json
+{
+  "scripts": {
+    "release-f": "standard-version -f",
+    "release-major": "standard-version -r major",
+    "release-minor": "standard-version -r minor",
+    "release-patch": "standard-version -r patch",
+    "deploy:ecs": "fly production",
+    "build": "npm run cf:build",
+    "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
+    "cf:install": "npm --prefix cloudflare install && npm --prefix front-end/h5 install --ignore-scripts --legacy-peer-deps",
+    "cf:build": "npm run cf:install && node cloudflare/scripts/build-assets.mjs",
+    "cf:deploy": "npm run cf:build && node cloudflare/scripts/deploy.mjs",
+    "cf:dev": "npm --prefix cloudflare run dev"
+  }
+}
+```
+
+첫째, `build`가 곧바로 `cf:build`로 이어집니다. 루트 최상위 기본 빌드가 Strapi 경로가 아니라 Cloudflare 경로를 향한다는 뜻입니다. 따라서 저장소의 기본 명령과 README의 수동 실행 절차가 서로 다른 곳을 가리킨다는 주의가 필요합니다.
+
+둘째, `cf:install`은 `cloudflare/`와 `front-end/h5` 두 패키지를 각각 설치하면서 프론트엔드에 `--ignore-scripts --legacy-peer-deps`를 붙입니다. 전자는 의존성 설치 스크립트를 실행하지 않는 옵션이고, 후자는 peer 의존성 충돌을 관대하게 처리하는 옵션입니다. 레거시 Vue 2 의존성 트리에서 설치 실패를 피하기 위한 선택으로 해석됩니다. 대가로 네이티브 모듈의 빌드 단계가 생략됩니다.
+
+셋째, `deploy`는 D1 마이그레이션을 원격에 적용한 뒤 Worker를 배포합니다. `&&`로 연결된 이 순서에는 스키마가 준비된 상태에서 API가 기동되도록 강제하는 의도가 읽힙니다. 예전 배포 경로인 `deploy:ecs`(`fly production`)도 남아 있어 배포 수단이 여러 세대에 걸쳐 누적되어 있습니다. 릴리스 쪽은 major·minor·patch 세 단계와 `-f` 옵션 변형이 나란히 준비되어 있으며, CONTRIBUTING.md의 시맨틱 버저닝·`CHANGELOG.md` 정책과 맞물립니다.
+
+## 대안과 비교했을 때의 장단점
+
+가장 의미 있는 비교는 외부 프로젝트가 아니라 같은 저장소 안의 두 백엔드 경로입니다. README는 Cloudflare 버전을 실험으로 분류하면서 기본형과 R2형 두 가지 원클릭 배포 버튼을 함께 제공합니다.
+
+<Compare>
+  <ComparePanel title="Strapi 경로 (back-end/h5-api)" tone="info">
+    Node.js 서버로 직접 운영합니다. 관리자 UI, 권한 확장, 콘텐츠 타입 기반 CRUD를 그대로 물려받아 기능 커버리지가 넓습니다. 데이터는 SQLite에 저장되며 `back-end/init-lubanh5.sql`이 함께 제공됩니다.
+  </ComparePanel>
+  <ComparePanel title="Cloudflare 경로 (cloudflare/)" tone="neutral">
+    Worker 환경에서 실행되고 `wrangler deploy`로 배포합니다. 데이터는 D1에 저장하고 마이그레이션 두 종을 제공합니다. 이미지는 R2를 쓰거나, R2가 없으면 단일 파일 1.5MB 제한 안에서 D1 Base64 방식으로 저장합니다.
+  </ComparePanel>
+</Compare>
+
+접근 제어 방식도 다릅니다. Strapi 경로는 `extensions/users-permissions/` 경로가 존재합니다. Cloudflare 경로는 README가 API를 기본적으로 공개한다고 적고, 프로덕션에서는 Cloudflare Access 사용을 권장한다고 덧붙입니다.
+
+운영 변수는 Strapi 경로에 남습니다. Node.js 서버와 SQLite를 직접 운영해야 하며, README는 설치 중 `sqlite3`·`node-gyp` 오류와 API 403 문제에 대한 대응 안내를 따로 두었습니다. Cloudflare 경로는 R2를 먼저 활성화하지 않으면 1.5MB 제한이 적용되고, 이미지가 D1에 Base64로 저장되어 용량 효율이 떨어집니다.
+
+한편 README의 생태계 표는 SpringBoot2-JPA, SpringBoot2-Mybatis-plus 같은 커뮤니티 백엔드를 나란히 제시합니다. 같은 편집기 프론트엔드를 서로 다른 기술 스택의 백엔드에 붙일 수 있다는 전제라면, 편집기와 API 계층이 어느 정도 분리되어 있음을 시사합니다.
+
+## 보안·라이선스·도입 시 확인할 점
+
+가장 먼저 확인해야 할 것은 라이선스 표기 불일치입니다. [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) 파일은 GNU GPL Version 3 전문이고 저장소 메타데이터 SPDX도 GPL-3.0입니다. 그런데 루트 `package.json`의 `license` 필드는 `"ISC"`로 적혀 있습니다.
+
+저장소 전체 내용을 지배하는 것은 LICENSE 파일로 보는 것이 일반적 해석입니다. 상용 제품에 내장하거나 재배포하는 경우 GPL의 소스 공개 의무가 적용될 수 있으므로, 자사 배포 방식에 맞춰 법무 확인이 필요합니다.
+
+도입 전에 판단할 항목은 네 가지입니다. 첫째, GPL-3.0 조건이 자사 배포 방식에서 어떤 의무를 발생시키는지 확정해야 합니다. 둘째, Cloudflare 경로를 쓸 경우 API가 기본적으로 공개된다는 점을 Access 등의 정책으로 보완할지 정해야 합니다. 셋째, 이미지 저장 방식에 따라 비용 구조가 달라집니다. R2가 없으면 1.5MB 제한과 D1 Base64 저장의 용량 영향을 함께 계산해야 합니다. 넷째, `--ignore-scripts` 설치 방식이 필요한 네이티브 의존성과 충돌하지 않는지 확인해야 합니다. Strapi 경로를 선택했다면 README가 안내하는 403 관련 문서도 도입 전에 검토하는 편이 안전합니다.
+
+취약점 스캔 워크플로인 `.github/workflows/codeql-analysis.yml`이 저장소에 포함되어 있다는 사실만으로는 코드 안전성을 단정할 수 없습니다. 공급망 관점에서는 `--ignore-scripts`가 설치 시점 코드 실행을 막는 효과도 동시에 가진다는 점만 사실로 짚어둘 수 있습니다.
+
+## 한계와 추천 대상
+
+프론트엔드가 Vue 2 계열이라는 제약은 재사용 범위를 결정합니다. 최신 Vue 생태계 컴포넌트를 그대로 끌어오기 어렵습니다. 팀의 주 스택이 React나 Vue 3이라면 편집기 코드를 그대로 쓰기보다 아키텍처만 참고하는 편이 낫습니다.
+
+컴포넌트 종류도 README에 열거된 여덟 가지로 고정되어 있습니다. 텍스트, 일반 버튼, 폼 버튼, 입력창, 이미지, 배경 이미지, 배경 음악, iframe 비디오입니다. 확장은 별도 컴포넌트 저장소와 `vue-cli-plugin-lbhc` 스캐폴드로 위임하는 구조입니다.
+
+업그레이드 비용도 무시하기 어렵습니다. `docs/en/migration-guide/`에 1.8.0→1.8.1, 1.8.1→1.8.2, 1.12.0→1.13.0 마이그레이션 문서가 개별 존재합니다. CONTRIBUTING.md가 props 추가를 자제하라고 요청한다는 사실은 스키마 변경이 하위 호환성을 갉아먹기 쉬웠음을 시사합니다. 백엔드가 두 갈래로 나뉜 상태에서는 운영 문서를 어느 경로 기준으로 삼을지도 미리 정해야 합니다.
+
+이 프로젝트를 선택할 만한 대상은 자사 서비스 안에 H5 페이지 빌더를 내장하되 코드를 통제하고 싶고, Vue 2 기반 편집기 아키텍처를 직접 뜯어볼 시간이 있는 팀입니다. 드래그 앤 드롭 편집기, 스키마 기반 페이지 정의, 편집기와 엔진 분리를 실무 구현으로 관찰하고 싶다면 학습 자료로도 가치가 있습니다. 반대로 관리형 SaaS를 바로 쓰고 싶거나 멀티테넌트·대규모 트래픽을 전제로 한 권한·감사 기능을 기대한다면, Strapi 기본 경로와 실험적 Worker 경로 사이의 간격을 스스로 메꿔야 합니다.
+
+## Sources
+
+- [ly525/luban-h5 저장소](https://github.com/ly525/luban-h5)
+- [README.md](https://github.com/ly525/luban-h5/blob/master/README.md)
+- [LICENSE (GPL-3.0)](https://github.com/ly525/luban-h5/blob/master/LICENSE)
+- [package.json](https://github.com/ly525/luban-h5/blob/master/package.json)
+- [CONTRIBUTING.md](https://github.com/ly525/luban-h5/blob/master/CONTRIBUTING.md)
+
+## 출처
+
+- GitHub: [ly525/luban-h5](https://github.com/ly525/luban-h5) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / package.json](https://github.com/ly525/luban-h5/blob/master/package.json) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / CONTRIBUTING.md](https://github.com/ly525/luban-h5/blob/master/CONTRIBUTING.md) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/main.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/main.js) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/utils/core.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/utils/core.js) — 작성자: ly525
+- GitHub: [ly525/luban-h5 / front-end/h5/src/components/core/models/page.js](https://github.com/ly525/luban-h5/blob/master/front-end/h5/src/components/core/models/page.js) — 작성자: ly525
