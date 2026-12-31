@@ -120,17 +120,11 @@ Operational variables remain on the Strapi path. You must run a Node.js server a
 
 Meanwhile, the README's ecosystem table lists community backends such as SpringBoot2-JPA and SpringBoot2-Mybatis-plus side by side. If the premise is that the same editor frontend can attach to backends with different tech stacks, this suggests the editor and API layer are separated to some degree.
 
-## Security, Licensing, and Adoption Checks
+## Security, Licensing, and Operating Conditions
 
-The first thing to check is the license labeling mismatch. The [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) file contains the full text of GNU GPL Version 3, and the repository metadata SPDX is also GPL-3.0. However, the `license` field in the root `package.json` says `"ISC"`.
+The license labels are inconsistent. The [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) file and GitHub metadata specify GPL-3.0, while the `license` field in the root `package.json` says `ISC`. The license terms must be clarified before modifying or redistributing the project.
 
-The usual interpretation is that the LICENSE file governs the entire repository contents. If you embed or redistribute it in a commercial product, GPL's source disclosure obligations may apply, so legal review is needed according to your own distribution method.
-
-There are four items to judge before adoption. First, confirm what obligations the GPL-3.0 terms create for your distribution method. Second, if you use the Cloudflare path, decide whether to compensate for the API being public by default with policies such as Access.
-
-Third, the cost structure changes with the image storage method. Without R2, you must account for both the 1.5MB limit and the storage impact of D1 Base64 storage. Fourth, check whether the `--ignore-scripts` install method conflicts with required native dependencies. If you choose the Strapi path, it is safer to review the 403-related documentation the README points to before adoption.
-
-The fact that the vulnerability scan workflow `.github/workflows/codeql-analysis.yml` is included in the repository is not enough to conclude code safety. From a supply chain perspective, the only fact worth noting is that `--ignore-scripts` also has the effect of blocking code execution at install time.
+The backend's security and storage conditions depend on the deployment path. The README says the Cloudflare backend exposes its API by default, so access control is needed. Without R2, images are stored as Base64 in D1 and each file is limited to 1.5 MB. The Strapi path requires operating Node.js and SQLite directly.
 
 ## Limitations and Who Should Use It
 

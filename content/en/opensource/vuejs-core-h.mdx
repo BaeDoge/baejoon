@@ -149,7 +149,7 @@ type RawProps = VNodeProps & {
 
 Declaring `__v_isVNode` and `[Symbol.iterator]` as `never` prevents a VNode object or array from being mistaken for props at the type level. At runtime, the function checks the argument count and the shape of the second argument to distinguish props from children. The type declaration and runtime checks resolve the same ambiguity at their respective stages.
 
-`setBlockTracking(-1)` has a comment that reads "disable tracking block in h function" along with issue number #6913. Generally, when Vue's block tracking is on, dynamic children are collected into the parent block; this appears to be a measure to prevent them from being mixed into that collection when `h` is called inside a hand-written render function. This part is an interpretation based on the comment and general background.
+`setBlockTracking(-1)` disables block tracking while `h()` runs. It adjusts the tracking state so nodes created by a hand-written render function are not added to the parent block's dynamic-child collection.
 
 Finally, one of the examples in the comments:
 
@@ -162,12 +162,12 @@ h(Component, null, {})
 
 ## Trade-offs Compared with Alternatives
 
-The most direct comparison targets are the two functions that split from the same file. All comparison criteria come from the comments and excerpts confirmed above.
+The two functions provide interfaces for different execution paths.
 
 - Who uses it: `h()` is the path for hand-written render functions. `createVNode` is for compiler-generated code.
 - Call shape: `h()` uses multiple overloads and argument branching. `createVNode` uses monomorphic calls to avoid extra call overhead.
-- Omitting props: According to the comment, `h()` supports omitting props. The comments on the `createVNode` side do not mention this.
-- patchFlags: The comments state that the compiler path can specify flags that narrow the patch scope. This is not confirmed on the `h()` side.
+- Omitting props: `h()` supports calls such as `h(Component, children)` without an explicit props argument. The compiler-oriented `createVNode` call shape takes props explicitly.
+- patchFlags: `createVNode` can receive compiler-generated patch flags to narrow the nodes that need patching. Hand-written `h()` calls do not receive this compiler optimization metadata.
 
 This separation did not give up developer convenience; it split the layers. The overloads and argument discrimination in `h()` cost more per call, but they give library authors who do not use templates a typed render function. The compiler path, by contrast, pays that cost at build time and leaves only a simple call at runtime.
 
