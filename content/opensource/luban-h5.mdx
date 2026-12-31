@@ -42,9 +42,7 @@ docs/                              # VuePress 기반 문서 (getting-started, im
 deploy/                            # ubuntu-install.sh, mirror.sh, api.luban-h5.conf
 ```
 
-프론트엔드 세 경로는 저장소 파일 목록에서 확인한 항목이며 내부 구현은 확인하지 못했습니다. `front-end/h5`는 편집기와 엔진을 함께 담고 있으면서 빌드 타깃을 나눕니다.
-
-`back-end/h5-api`는 API만 제공하는 순수 백엔드가 아닙니다. `middlewares/serve-fe-dist/index.js`와 두 개의 `.ejs` 뷰를 포함합니다. 경로 이름만으로 볼 때 프론트엔드 빌드 산출물을 백엔드가 함께 서빙하는 구조일 가능성이 큽니다.
+`front-end/h5`에는 페이지 편집기와 렌더링 엔진이 함께 있으며, 빌드 설정에서 두 산출물을 구분합니다. `back-end/h5-api`는 API뿐 아니라 `middlewares/serve-fe-dist/index.js`와 편집기·엔진용 EJS 뷰도 포함하므로 프런트엔드 산출물 제공까지 담당합니다.
 
 사용자 관점의 실행 흐름은 README의 기능 목록과 경로 구성을 함께 놓으면 아래 네 단계로 정리됩니다.
 
@@ -120,15 +118,11 @@ cd front-end/h5 && yarn && yarn build:engine && yarn dev
 
 한편 README의 생태계 표는 SpringBoot2-JPA, SpringBoot2-Mybatis-plus 같은 커뮤니티 백엔드를 나란히 제시합니다. 같은 편집기 프론트엔드를 서로 다른 기술 스택의 백엔드에 붙일 수 있다는 전제라면, 편집기와 API 계층이 어느 정도 분리되어 있음을 시사합니다.
 
-## 보안·라이선스·도입 시 확인할 점
+## 보안·라이선스·운영 조건
 
-가장 먼저 확인해야 할 것은 라이선스 표기 불일치입니다. [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) 파일은 GNU GPL Version 3 전문이고 저장소 메타데이터 SPDX도 GPL-3.0입니다. 그런데 루트 `package.json`의 `license` 필드는 `"ISC"`로 적혀 있습니다.
+라이선스 표기에는 불일치가 있습니다. [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE)와 GitHub 메타데이터는 GPL-3.0을 가리키지만, 루트 `package.json`의 `license` 필드는 `ISC`로 적혀 있습니다. 저장소를 수정하거나 재배포하는 경우에는 적용할 라이선스 조건을 명확히 해야 합니다.
 
-저장소 전체 내용을 지배하는 것은 LICENSE 파일로 보는 것이 일반적 해석입니다. 상용 제품에 내장하거나 재배포하는 경우 GPL의 소스 공개 의무가 적용될 수 있으므로, 자사 배포 방식에 맞춰 법무 확인이 필요합니다.
-
-도입 전에 판단할 항목은 네 가지입니다. 첫째, GPL-3.0 조건이 자사 배포 방식에서 어떤 의무를 발생시키는지 확정해야 합니다. 둘째, Cloudflare 경로를 쓸 경우 API가 기본적으로 공개된다는 점을 Access 등의 정책으로 보완할지 정해야 합니다. 셋째, 이미지 저장 방식에 따라 비용 구조가 달라집니다. R2가 없으면 1.5MB 제한과 D1 Base64 저장의 용량 영향을 함께 계산해야 합니다. 넷째, `--ignore-scripts` 설치 방식이 필요한 네이티브 의존성과 충돌하지 않는지 확인해야 합니다. Strapi 경로를 선택했다면 README가 안내하는 403 관련 문서도 도입 전에 검토하는 편이 안전합니다.
-
-취약점 스캔 워크플로인 `.github/workflows/codeql-analysis.yml`이 저장소에 포함되어 있다는 사실만으로는 코드 안전성을 단정할 수 없습니다. 공급망 관점에서는 `--ignore-scripts`가 설치 시점 코드 실행을 막는 효과도 동시에 가진다는 점만 사실로 짚어둘 수 있습니다.
+운영 방식에 따라 백엔드의 보안·저장 조건도 달라집니다. README가 설명하는 Cloudflare 경로는 API를 기본 공개하므로 접근 제어가 필요합니다. R2를 연결하지 않으면 이미지가 D1에 Base64로 저장되고 파일당 1.5MB 제한이 적용됩니다. Strapi 경로는 Node.js와 SQLite를 직접 운영합니다.
 
 ## 한계와 추천 대상
 

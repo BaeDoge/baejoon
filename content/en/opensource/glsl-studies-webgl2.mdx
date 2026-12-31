@@ -64,7 +64,7 @@ Choose a topic folder → check the .glsl source in lib/
 → on failure, show "Recorded preview unavailable." / the error message
 ```
 
-The validation path is separate. It is confirmed that `.github/workflows/` and `pages.yml` and `studies.yml` exist under , but since I did not read the contents of those two files, I will not claim which commands they call. What is directly visible in the code is that `tools/webgl.py` launches Chromium with Playwright and drives the same renderer.
+Automated validation uses `tools/webgl.py` to launch Chromium with Playwright, render the shaders, and evaluate pixel-level conditions. The browser player and checker share the same renderer, connecting the interactive preview with repeatable tests.
 
 ## A Concrete Example of Its Design Choices
 
@@ -130,31 +130,17 @@ The difference between the two approaches comes down to the unit of reuse. In th
 
 Validation cost is an explicit price. `tools/webgl.py` must launch Chromium with Playwright. A code comment says SwiftShader misses the 2e-6 tolerance on the geometry fixture, so local runs use native Chrome. In CI, when the `STUDIES_MESA` environment variable is set, a branch launches a headed browser and uses an ANGLE/Mesa combination with Xvfb. To reproduce check results you must match the browser stack under the same conditions.
 
-## Security, Licensing, and Adoption Checks
+## Security, Licensing, and Runtime Requirements
 
-[LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) is the standard MIT text, listed as Copyright (c) 2026 Gökay Aydoğan. When copying shader sources into your own project, you only need to keep the copyright notice and permission text. It is confirmed that `THIRD_PARTY_NOTICES.md` exists at the top level, but I did not read its contents, so it is safer to check that document first when redistributing assets such as preview images.
+[LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) uses the MIT license. Keep its copyright notice and license text when copying, modifying, or redistributing shader code.
 
-No security documentation file appears in the provided top-level listing. The execution surface of this repository is the client rather than a server, so the risk that actually matters is compiling and running shaders brought in from a visitor's GPU. Shaders with unusually heavy computation can occupy a tab for a long time. The player is designed to limit that impact with 40ms frame intervals, a 0.1-second cap on time increments, and a width cap of 1024.
-
-Items to check before adoption:
-
-- The MIT copyright notice and permission text must also be kept in redistributed artifacts.
-- Check the reuse conditions for preview images and assets in the `THIRD_PARTY_NOTICES.md` contents first.
-- Confirm that the target device provides WebGL2. `play.js` detects failure with `renderer.gl.getError()` and falls back to the recorded preview.
-- Be able to match the Chromium and Playwright environment and GPU stack used for validation.
-- Check whether you can handle the `STUDIES_MESA` branch that launches a headed browser in CI.
-
-On the toolchain side, `webgl.py` imports `playwright.sync_api` inside a function, so unused check dependencies do not affect the execution path. Conversely, it adds `renderer.js` as a script tag from the same directory, so the checks cannot run at all in an environment without that file.
+Shaders are compiled in the visitor's browser and run on the visitor's GPU. A shader with unusually heavy computation can keep a browser tab busy, so the player limits frame updates, time increments, and rendering width. Running automated checks also requires a WebGL2-capable browser and a compatible Playwright/Chromium environment.
 
 ## Limitations and Who Should Use It
 
-The code actually read in this analysis is three files: `LICENSE`, `pages/play.js`, and `tools/webgl.py`. Since I did not read the body of individual `.glsl` studies, I cannot evaluate which gamma handling or raymarching loop structure they use, or which technique they implement numerically. I also did not check the contents of the per-category `README.md` and the `gallery-02.md` and `previews/` directories.
+Each `.glsl` file is shader source that a renderer runs by supplying the uniforms it expects. Reusing a study in another project requires those uniforms and host code that renders the shader. This is different from installing and calling a conventional JavaScript library.
 
-The "1000 studies" figure in the description is the value stated in the repository introduction. The provided file listing includes only part of the files, so I could not verify the actual count by counting. The uniform naming scheme is not a documented spec but a contract implicitly baked into `play.js` and `tools/webgl.py`. Therefore, changing the uniforms a shader supports can change both the page's input list and the strict-check results.
-
-This repository is especially useful for shader developers who want to compare procedural material and SDF/volume rendering techniques case by case. It is also worth referencing for teams designing a pipeline that automates shader regression checks at the pixel level.
-
-Conversely, it is not suitable for production code that needs a stable public API to call, creative workflows that use only results without shader sources, or commercial reuse where preview asset licensing must be clear. Before adopting, check the requirements of the renderer host code and the uniform sets required by studies on the strict-check list.
+The archive is useful for shader developers who want to run examples of procedural materials, SDFs, and volume rendering. It is less suitable when you only need rendered assets or cannot provide a separate shader host.
 
 ## Sources
 
