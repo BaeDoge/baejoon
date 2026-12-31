@@ -1,108 +1,82 @@
 ---
-title: "[Troubleshooting] nginx upstream 111 connection refused error"
+title: "[Troubleshooting] nginx upstream connection refused (111)"
 publishedAt: "2026-12-30"
-summary: "This note covers how to check and fix the `connect() failed (111: Connection refused)` error where nginx cannot connect to the upstream address and port and returns 502."
+summary: "How to fix the `connect() failed (111: Connection refused)` error when nginx cannot connect to a PHP-FPM upstream and returns 502."
 tag: "Troubleshooting"
 ---
 
 ## Symptom
 
-The browser returns 502 Bad Gateway, and the nginx error log records an upstream connection failure. The log reported in the original is as follows.
+A PHP page returns `502 Bad Gateway` in the browser. The nginx error log shows that the FastCGI upstream connection was refused.
 
 ```text
-2014-02-03 09:00:32 [error] 16607#0: *1 connect() failed (111: Connection refused) while connecting to upstream, client: 14.159.131.19, server: foo.com, request: "GET HTTP/1.1", upstream: "fastcgi://127.0.0.1:9000", host: "22.11.180.154"
+connect() failed (111: Connection refused) while connecting to upstream
+upstream: "fastcgi://127.0.0.1:9000"
 ```
 
-The `upstream` value in the log is the key clue, because it shows which target was addressed. If it is `fastcgi://127.0.0.1:9000`, it points to the PHP-FPM TCP port; if it is a value like `http://127.0.0.1:8080/profile`, it points to the HTTP server specified as `proxy_pass`.
-
-The reproduction conditions are simple: the nginx configuration forwards requests to a specific port as shown below, while no process responds on that port.
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8080;
-}
-```
+The important part is `fastcgi://127.0.0.1:9000`. nginx tried to connect to a FastCGI server on local port 9000, but the connection was refused. The request failed before the PHP code could run.
 
 ## Cause
 
-errno 111 means the kernel immediately rejected the TCP connection request sent to the target address and port. In other words, no socket is listening on that port, or the process bound a different port or address.
+This happens when nginx's `fastcgi_pass` address does not match the PHP-FPM pool's `listen` setting, or when the PHP-FPM service is not running.
 
-The most common form is a mismatch between the application's running port and the port in the nginx configuration. If the Spring Boot setting is `server.port=8000` but `proxy_pass` points to 8080, connections looking for port 8080 are refused.
-
-For PHP-FPM, the cause is a listening-method mismatch. If the pool waits only on a Unix socket while nginx tries to connect over TCP port 9000, the connection is refused. In zero-downtime deployment environments, the same error occurs when health check requests go to 8080 while the application runs on 8081 or 8082.
+For example, PHP-FPM may be listening on the Unix socket `/run/php/php8.3-fpm.sock` while nginx connects to `127.0.0.1:9000`. If PHP-FPM listens on TCP port 9000 instead, nginx must use that same address.
 
 ## Solution
 
-First, read the address and port from the `upstream` value in the error log, then check whether that port is actually open. If it is not in the listening list, compare the application configuration and the nginx configuration to find which one is wrong.
+First, check the installed PHP-FPM service and its actual listener. Replace the service version in the command with the one installed on the server.
 
 ```bash
-sudo netstat -plant | grep ':8080'
-sudo netstat -plant | grep ':8000'
+sudo systemctl list-units --type=service 'php*-fpm*'
+sudo systemctl status php8.3-fpm
+sudo grep -R '^[[:space:]]*listen[[:space:]]*=' /etc/php/*/fpm/pool.d/
+sudo ss -ltnp | grep ':9000'
 ```
 
-If the application is waiting on 8000, change the forwarding port in the nginx configuration to the actual value.
-
-```properties
-server.port=8000
-```
+When PHP-FPM is configured with `listen = 127.0.0.1:9000`, use the same address in nginx.
 
 ```nginx
-location / {
-    proxy_pass http://127.0.0.1:8000;
+location ~ \.php$ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_pass 127.0.0.1:9000;
 }
 ```
 
-After saving the configuration, apply the changes to nginx.
+If the listener and nginx address match but PHP-FPM is stopped, restart the installed service. Validate the nginx configuration before reloading it.
 
 ```bash
-sudo service nginx reload
+sudo systemctl restart php8.3-fpm
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-After the fix, the expected results can be separated as follows in a separate text block.
+## Alternative Solution
 
-```text
-error.log에 connect() failed (111: Connection refused) 기록이 새로 남지 않음
-클라이언트 요청이 업스트림 애플리케이션의 응답을 받아 처리됨
-```
-
-## Alternative Solutions
-
-First, when the upstream is PHP-FPM, you can change the listening method to TCP instead of matching ports. In the pool configuration file, comment out the Unix socket line and specify a TCP port.
+When PHP-FPM uses a Unix socket instead of TCP, configure nginx to use the same socket.
 
 ```ini
-;listen = /var/run/php5-fpm.sock
-listen = 9000
-listen.allowed_clients = 127.0.0.1
+; PHP-FPM pool configuration
+listen = /run/php/php8.3-fpm.sock
 ```
 
-```bash
-sudo service php5-fpm restart
-sudo service nginx reload
+```nginx
+location ~ \.php$ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+}
 ```
 
-Here, `/etc/php5/fpm/pool.d/www.conf` is the path for the PHP 5 package, so the actual pool file location and service name may differ depending on the installed PHP version. The `fastcgi_pass 127.0.0.1:9000;` setting works normally only after both services have been restarted or reloaded.
-
-Second, in environments where the upstream port changes with each deployment, such as zero-downtime releases, inject the port through a variable file instead of hardcoding it. The deployment script records the idle port value and nginx loads it.
-
-```bash
-echo "set \$service_url http://127.0.0.1:${IDLE_PORT};" | sudo tee /etc/nginx/conf.d/service-url.inc
-sudo service nginx reload
-```
-
-This approach requires the deployment script to know the target port exactly, and the line `/etc/nginx/conf.d/service-url.inc` must be added so that it is included inside the server block of the nginx configuration. If this prerequisite breaks, the configuration is applied with the variable left unfilled.
+For a socket connection, the PHP-FPM `listen.owner`, `listen.group`, and `listen.mode` settings must allow the nginx worker process to access the socket.
 
 ## Additional Notes
 
-When checking ports, specifying only a number like `grep '80'` also prints every line containing 80, such as ports 8080 and 8888 or PID values. Specifying the port with a colon, like `:8080`, filters the target lines more precisely.
+The upstream in this log uses `fastcgi://`, so the relevant nginx directive is `fastcgi_pass`. `proxy_pass` forwards requests to an HTTP server; it does not configure a FastCGI connection to PHP-FPM.
 
-<Callout type="warning" title="Check access restrictions when switching PHP-FPM to TCP">
-`listen.allowed_clients = 127.0.0.1` limits the clients that can connect to the pool to loopback. If you change listening from a Unix socket to TCP 9000, other processes on the same machine can also connect to that port, so check the allowed_clients value and firewall rules together.
-</Callout>
-
-When you change the upstream configuration, apply the change to the upstream service as well, not just nginx. Conversely, if the application is not running yet — for example, when a health check arrives first during a deployment — the same 111 error keeps being recorded while the port stays closed, even after you fix the configuration.
+When nginx and PHP-FPM run in separate Docker containers, `127.0.0.1` inside the nginx container refers to that same container, not the PHP-FPM container. Use the PHP-FPM service name and port on the Docker network.
 
 ## Sources
 
 - StackOverflow: [nginx: connect() failed (111: Connection refused) while connecting to upstream](https://stackoverflow.com/questions/21524373/nginx-connect-failed-111-connection-refused-while-connecting-to-upstream) — Author: Abhishek Tripathi(question), Digital site(answer) (CC BY-SA)
-- Velog: [\[Ngnix\] connect() failed (111: Connection refused) while connecting to upstream.](https://velog.io/@nche/Ngnix-connect-failed-111-Connection-refused-while-connecting-to-upstream) — Author: N'CHE
-- Tistory: [\[Ngnix\] connect() failed (111: Connection refused) while connecting to upstream 에러 해결](https://devcamus.tistory.com/21) — Author: 까뮈의 개발 노트
+- Velog: [[Ngnix] connect() failed (111: Connection refused) while connecting to upstream.](https://velog.io/@nche/Ngnix-connect-failed-111-Connection-refused-while-connecting-to-upstream) — Author: N'CHE
+- Tistory: [[Ngnix] connect() failed (111: Connection refused) while connecting to upstream 에러 해결](https://devcamus.tistory.com/21) — Author: 까뮈의 개발 노트

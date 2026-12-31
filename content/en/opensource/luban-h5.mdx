@@ -7,15 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-luban-h5 is not a reusable library or a collection of learning examples. It is closer to a complete web application that you must clone and run yourself. Based on the provided GitHub metadata, the default branch is `master`, archived status is false, and the primary language is JavaScript.
+`luban-h5` is a visual page builder that lets people create and preview mobile H5 pages by dragging and dropping elements. A Vue-based front-end editor works with a back end that stores pages, serves previews, and collects form submissions.
 
-At the same query time it has 6,251 stars and 1,271 forks. The goal stated in the README is to build mobile pages with drag and drop. It names commercial H5 page builders such as Yiqixiu, Maka, and Baidu H5 as benchmarks, so the product scope is clear.
+The project reduces the work involved in building promotional and event pages for mobile devices. Instead of implementing every screen and interaction in code, users can place text, buttons, images, and input fields in the editor, then edit or duplicate pages. Finished pages can be saved and previewed online or through a QR code, and form submissions can be collected.
 
-The problem it solves has two layers. First, when creating marketing mobile pages, non-developers can assemble pages in the editor without depending on developers. Second, one product covers the operational steps of saving edit results, providing QR previews, and collecting form submission data.
-
-The README's feature checklist shows the same scope. The editor includes guides and snap lines, copying, deleting, and editing elements, adding, duplicating, and deleting pages, plus undo and redo. Components are eight types: text, normal button, form button, input field, image, background image, background music, and iframe-format video.
-
-The backend API splits into creating, saving, and updating works, collecting and querying form data, online preview, and QR preview. However, the PSD upload item remains unchecked in the checklist.
+This makes `luban-h5` a web-based page creation tool, not just a collection of UI components.
 
 ## Key Concepts Needed to Understand It
 
@@ -124,17 +120,11 @@ Operational variables remain on the Strapi path. You must run a Node.js server a
 
 Meanwhile, the README's ecosystem table lists community backends such as SpringBoot2-JPA and SpringBoot2-Mybatis-plus side by side. If the premise is that the same editor frontend can attach to backends with different tech stacks, this suggests the editor and API layer are separated to some degree.
 
-## Security, Licensing, and Adoption Checks
+## Security, Licensing, and Operating Conditions
 
-The first thing to check is the license labeling mismatch. The [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) file contains the full text of GNU GPL Version 3, and the repository metadata SPDX is also GPL-3.0. However, the `license` field in the root `package.json` says `"ISC"`.
+The license labels are inconsistent. The [LICENSE](https://github.com/ly525/luban-h5/blob/master/LICENSE) file and GitHub metadata specify GPL-3.0, while the `license` field in the root `package.json` says `ISC`. The license terms must be clarified before modifying or redistributing the project.
 
-The usual interpretation is that the LICENSE file governs the entire repository contents. If you embed or redistribute it in a commercial product, GPL's source disclosure obligations may apply, so legal review is needed according to your own distribution method.
-
-There are four items to judge before adoption. First, confirm what obligations the GPL-3.0 terms create for your distribution method. Second, if you use the Cloudflare path, decide whether to compensate for the API being public by default with policies such as Access.
-
-Third, the cost structure changes with the image storage method. Without R2, you must account for both the 1.5MB limit and the storage impact of D1 Base64 storage. Fourth, check whether the `--ignore-scripts` install method conflicts with required native dependencies. If you choose the Strapi path, it is safer to review the 403-related documentation the README points to before adoption.
-
-The fact that the vulnerability scan workflow `.github/workflows/codeql-analysis.yml` is included in the repository is not enough to conclude code safety. From a supply chain perspective, the only fact worth noting is that `--ignore-scripts` also has the effect of blocking code execution at install time.
+The backend's security and storage conditions depend on the deployment path. The README says the Cloudflare backend exposes its API by default, so access control is needed. Without R2, images are stored as Base64 in D1 and each file is limited to 1.5 MB. The Strapi path requires operating Node.js and SQLite directly.
 
 ## Limitations and Who Should Use It
 
@@ -147,14 +137,6 @@ Upgrade cost is also hard to ignore. `docs/en/migration-guide/` contains separat
 Teams worth choosing this project are those that want to embed an H5 page builder inside their own service while controlling the code, and have time to take apart a Vue 2 based editor architecture directly. It is also valuable as learning material if you want to observe a drag-and-drop editor, schema-based page definition, and editor/engine separation in a real implementation.
 
 Conversely, if you want to use a managed SaaS right away or expect permission and audit features designed for multi-tenancy and large-scale traffic, you must close the gap between the default Strapi path and the experimental Worker path yourself.
-
-## Sources
-
-- [ly525/luban-h5 repository](https://github.com/ly525/luban-h5)
-- [README.md](https://github.com/ly525/luban-h5/blob/master/README.md)
-- [LICENSE (GPL-3.0)](https://github.com/ly525/luban-h5/blob/master/LICENSE)
-- [package.json](https://github.com/ly525/luban-h5/blob/master/package.json)
-- [CONTRIBUTING.md](https://github.com/ly525/luban-h5/blob/master/CONTRIBUTING.md)
 
 ## Sources
 

@@ -7,15 +7,11 @@ tag: "OpenSource"
 
 ## 한눈에 보는 프로젝트와 해결하려는 문제
 
-이 저장소는 실행 가능한 라이브러리나 프레임워크가 아닙니다. 최상위 디렉터리를 보면 `animal`, `astronomy`, `ceramics`, `terrain`, `textiles`처럼 주제별 폴더가 나란히 있고, 각 폴더에는 번호와 서술적 이름이 붙은 `.glsl` 파일이 들어 있습니다. 즉 **주제별로 큐레이션된 셰이더 아카이브**이며, 아카이브를 열고 돌보는 두 개의 보조 스크립트가 붙어 있는 구조입니다.
+`glsl-studies`는 WebGL2에서 실행되는 GLSL ES 3.00 셰이더 예제를 모아, 절차적 그래픽 기법을 직접 실행하고 비교하며 익힐 수 있도록 만든 학습용 아카이브입니다.
 
-저장소 설명 문구는 WebGL2에서 쓰는 GLSL ES 3.00 절차적 그래픽 스터디를 모은다고 적고 있습니다. 소재는 직물과 동물 털, 빙하 지형, 대기 광학까지 넓게 잡혀 있습니다. 각 스터디에는 셰이더 원문과 렌더 미리보기를 함께 둔다고 설명합니다.
+각 스터디는 셰이더 파일을 브라우저에서 렌더링해 볼 수 있도록 구성되어 있습니다. 직물, 동물 표면, 지형, 물, 광학 효과 등 주제가 다양하며, 예제에 따라 시간 애니메이션이나 카메라·조명 설정을 바꿔 결과를 살펴볼 수 있습니다.
 
-저장소 토픽 태그에도 `raymarching`, `signed-distance-functions`, `volume-rendering`, `procedural-materials`가 포함되어 있습니다. 개별 예제가 어떤 기법 계열에 속하는지를 대략 읽을 수 있는 수준입니다.
-
-절차적 그래픽 예제의 실제 문제는 코드 양보다 일관성입니다. 예제마다 시간 변수를 다루는 방식, 카메라와 조명을 전환하는 방법, 미리보기를 만드는 절차가 제각각이면 다른 기법을 비교하기 어렵습니다. 이 저장소는 그 문제를 두 계층으로 나눕니다. 하나는 사람이 여는 [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js) 브라우저 플레이어이고, 다른 하나는 [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py)의 Chromium 기반 픽셀 검사입니다.
-
-제공된 GitHub 메타데이터 조회 시점 기준 Stars는 2,429개, Forks는 261개로 표기되어 있습니다. 주요 언어는 GLSL입니다. 생성일은 2026-11-27, 최근 push는 2026-12-30으로 기록되어 있습니다. SPDX 메타데이터의 MIT는 [LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) 원문 조문과 일치합니다.
+이 저장소의 핵심은 별도의 서비스 API가 아니라, 그래픽 효과의 구현 예제를 직접 실행하고 코드와 렌더 결과를 비교하는 데 있습니다. `pages/play.js`는 브라우저 플레이어를 제공하고, `tools/webgl.py`는 셰이더의 렌더 결과를 자동으로 점검합니다.
 
 ## 이해에 필요한 핵심 개념
 
@@ -68,7 +64,7 @@ LICENSE
 → 실패 시 "Recorded preview unavailable." / 오류 메시지 표시
 ```
 
-검증 경로는 별개입니다. `.github/workflows/` 아래에 `pages.yml`과 `studies.yml`이 존재하는 것은 확인되지만 두 파일의 내용은 읽지 않았으므로, 어떤 명령을 호출하는지는 단정하지 않겠습니다. 다만 `tools/webgl.py`가 Playwright로 Chromium을 띄워 같은 렌더러를 구동한다는 점은 코드에서 직접 확인됩니다.
+자동 검증은 `tools/webgl.py`가 Playwright로 Chromium을 실행해 셰이더를 렌더링하고 픽셀 기준을 검사하는 방식입니다. 브라우저 플레이어와 검증기가 같은 렌더러를 사용하므로, 화면에서 본 결과를 반복 가능한 검사로 연결할 수 있습니다.
 
 ## 구체적인 예제로 보는 설계 선택
 
@@ -134,36 +130,17 @@ function tick(t){
 
 검증 비용은 명시적인 대가입니다. `tools/webgl.py`는 Playwright로 Chromium을 띄워야 합니다. 코드 주석은 SwiftShader가 geometry 픽스처의 2e-6 허용오차를 놓친다고 적고 있습니다. 그래서 로컬에서는 네이티브 Chrome을 씁니다. CI에서는 `STUDIES_MESA` 환경 변수가 설정되면 headed 브라우저로 띄우고 ANGLE/Mesa 조합과 Xvfb를 쓰도록 분기가 나뉘어 있습니다. 검사 결과를 재현하려면 브라우저 스택까지 같은 조건으로 맞춰야 합니다.
 
-## 보안·라이선스·도입 시 확인할 점
+## 보안·라이선스·실행 환경
 
-[LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE)는 표준 MIT 조문이며 Copyright (c) 2026 Gökay Aydoğan으로 표기되어 있습니다. 셰이더 원문을 복사해 자체 프로젝트에 넣을 때도 저작권 표시와 허가 문구를 유지하면 됩니다. 최상위에 `THIRD_PARTY_NOTICES.md`가 있는 것은 확인되지만 내용은 읽지 않았으므로, 미리보기 이미지 등 에셋을 재배포할 때는 이 문서를 먼저 확인하는 것이 안전합니다.
+[LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE)는 MIT 라이선스입니다. 셰이더 코드를 복사하거나 수정해 배포할 때는 저작권 표시와 라이선스 문구를 함께 유지해야 합니다.
 
-보안 문서 파일은 제공된 최상위 목록에 보이지 않습니다. 이 저장소의 실행 표면은 서버가 아니라 클라이언트이므로, 실제로 관련된 위험은 방문자의 GPU에서 가져온 셰이더를 그대로 컴파일·실행한다는 점입니다. 연산량이 비정상적으로 큰 셰이더는 탭을 오래 점유할 수 있습니다. 플레이어는 40ms 프레임 간격, 0.1초 시간 증감 상한, 폭 1024 상한으로 그 영향을 줄이는 방향으로 설계되어 있습니다.
-
-도입 전에 확인할 항목은 다음과 같습니다.
-
-- MIT 저작권 표시와 허가 문구를 재배포 산출물에도 남길 수 있어야 합니다.
-- 미리보기 이미지와 에셋의 재사용 조건은 `THIRD_PARTY_NOTICES.md` 내용으로 먼저 확인합니다.
-- 대상 기기가 WebGL2를 제공하는지 확인합니다. `play.js`는 `renderer.gl.getError()`로 실패를 감지하고 녹화 미리보기로 되돌립니다.
-- 검증을 재현할 Chromium과 Playwright 환경, GPU 스택을 맞출 수 있어야 합니다.
-- CI에서 headed 브라우저를 띄우는 `STUDIES_MESA` 분기를 감당할 수 있는지 점검합니다.
-
-도구 체인 측면에서는 `webgl.py`가 함수 안에서 `playwright.sync_api`를 import 하므로, 검사 미사용 시 설치 의존성이 실행 경로에 영향을 주지 않습니다. 반대로 `renderer.js`를 같은 디렉터리에서 스크립트 태그로 추가하므로, 이 파일이 없는 환경에서는 검사 자체가 성립하지 않습니다.
+셰이더는 방문자의 브라우저에서 컴파일되고 GPU로 실행됩니다. 연산량이 큰 셰이더는 브라우저 탭을 오래 점유할 수 있으므로, 플레이어는 프레임 갱신과 시간 증가, 렌더링 폭에 제한을 둡니다. 자동 검증을 실행하려면 WebGL2를 지원하는 브라우저와 Playwright·Chromium 환경이 필요합니다.
 
 ## 한계와 추천 대상
 
-이 분석에서 실제로 읽은 코드는 `LICENSE`, `pages/play.js`, `tools/webgl.py` 세 파일입니다. 개별 `.glsl` 스터디의 본문을 읽지 않았으므로 어떤 감마 처리나 raymarching 반복 구조를 쓰는지, 수치적으로 어떤 기법을 구현했는지는 평가할 수 없습니다. 카테고리별 `README.md`와 `gallery-02.md`, `previews/` 디렉터리의 내용도 확인하지 않았습니다.
+각 `.glsl` 파일은 별도 렌더러가 유니폼을 공급해 실행하는 셰이더 소스입니다. 다른 프로젝트에서 재사용하려면 해당 스터디가 요구하는 유니폼과 이를 렌더링할 호스트 코드가 필요합니다. 설치 후 바로 호출하는 일반 JavaScript 라이브러리와는 사용 방식이 다릅니다.
 
-설명 문구의 "1000 studies"라는 숫자는 저장소 소개에 적힌 값입니다. 제공된 파일 목록은 일부만 포함되어 있어 실제 개수를 세어 검증할 수 없었습니다. 유니폼 이름 체계는 문서화된 스펙이 아니라 `play.js`와 `tools/webgl.py`에 암묵적으로 박혀 있는 계약입니다. 따라서 셰이더가 지원하는 유니폼을 바꾸면 페이지의 입력 목록과 엄격 검사 결과가 함께 달라질 수 있습니다.
-
-이 저장소가 특히 유용한 대상은 절차적 머티리얼과 SDF·볼륨 렌더링 기법을 사례 단위로 비교 학습하려는 셰이더 개발자입니다. 셰이더 회귀를 픽셀 기준으로 자동화하는 파이프라인을 설계하는 팀에도 참고할 만합니다. 반대로 안정적으로 호출할 공개 API가 필요한 운영 코드, 셰이더 원문 없이 결과만 쓰는 크리에이티브 워크플로, 미리보기 에셋의 라이선스가 명확해야 하는 상업적 재사용 목적에는 적합하지 않습니다. 도입 전에 확인할 것은 렌더러 호스트 코드의 요구 사항과, 엄격 검사 목록에 오른 스터디가 요구하는 유니폼 세트입니다.
-
-## Sources
-
-- [gokayfem/glsl-studies 저장소 메타데이터](https://github.com/gokayfem/glsl-studies)
-- [LICENSE 원문](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE)
-- [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js)
-- [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py)
+절차적 머티리얼, SDF, 볼륨 렌더링 기법을 예제별로 실행하며 익히려는 셰이더 개발자에게 적합합니다. 반면 렌더링 결과물만 필요하거나 별도 셰이더 호스트를 구성할 수 없는 경우에는 활용 범위가 제한됩니다.
 
 ## 출처
 

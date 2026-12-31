@@ -79,9 +79,9 @@ latin-1 maps all 256 bytes to characters, so no error occurs at the decoding ste
 
 ## Additional Notes
 
-The `position` value in the error message is the offset of the problematic byte. `position 10` in the string case and `position 718` in the file-loading case both mean that the byte at that position is `0xE9`, so you can check the original data's encoding from that position.
+The `position 10` value in the error message is the byte offset where decoding failed. In this example, `0xE9` is followed by a space instead of the continuation byte required by UTF-8.
 
-The reproduced traceback path is `C:\Python27\lib\encodings\utf_8.py`, so this case occurred on Python 2.7 in a Windows environment. The answer mixes Python 2 and 3 notation. The input byte sequence itself is valid in both versions, but the way strings and byte strings are displayed can differ between interpreters.
+The traceback path shows that the example ran on Python 2.7. The same invalid byte sequence raises `UnicodeDecodeError` in Python 3 as well; Python 3 represents the input explicitly as bytes, for example `b"..."`.
 
 ## Sources
 

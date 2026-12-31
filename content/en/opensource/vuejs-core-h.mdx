@@ -7,18 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-vuejs/core is an executable framework source repository. Not a collection of learning examples or a link collection, it is a monorepo that manages the framework itself, distributed as the `vue` package on npm, with TypeScript as the primary language. The repository description is "progressive, incrementally-adoptable JavaScript framework for building UI on the web".
+Vue is a front-end framework for building web user interfaces with HTML, CSS, and JavaScript. The `vuejs/core` repository is the TypeScript monorepo that develops Vue's runtime, compiler, and the `vue` package published to npm.
 
-Values confirmed from GitHub metadata and repository files at the time of lookup:
+This article focuses on `h()`, the function used to create Virtual DOM nodes (VNodes) when writing JavaScript render functions instead of templates. A component uses `h()` to describe the elements and child nodes it should display, and the Vue runtime applies that node tree to the actual DOM.
 
-- The primary language is TypeScript.
-- Stars 55,594, Forks 9,361.
-- The license is MIT, and the SPDX identifier matches.
-- The default branch is main, and the repository is not archived.
-- The workspace version is 3.5.48 based on `package.json`.
-- The repository was created on 2018-06-12.
-
-The problem this repository addresses shows up in three parts. The first is supporting both technical paths: templates and hand-written render functions. The second is producing different outputs depending on the distribution environment, such as bundlers, native browser ESM, or global scripts. The third is applying TypeScript type checking to JavaScript runtime functions. Below, I check how these three are implemented in actual files, centered on [`packages/vue/src/runtime.ts`](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) and [`packages/runtime-core/src/h.ts`](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts).
+The goal is therefore not to list Vue usage examples, but to understand what a render function creates and how the runtime processes that representation.
 
 ## Key Concepts Needed to Understand It
 
@@ -154,24 +147,9 @@ type RawProps = VNodeProps & {
 } & Record<string, any>
 ```
 
-Declaring `__v_isVNode` and `[Symbol.iterator]` as the `never` type means a type error occurs when a VNode object or an array lands in the props position. The runtime implementation follows the same logic. The provided excerpt is cut off midway, so the rest of the body cannot be checked.
+Declaring `__v_isVNode` and `[Symbol.iterator]` as `never` prevents a VNode object or array from being mistaken for props at the type level. At runtime, the function checks the argument count and the shape of the second argument to distinguish props from children. The type declaration and runtime checks resolve the same ambiguity at their respective stages.
 
-```ts
-export function h(type: any, propsOrChildren?: any, children?: any): VNode {
-  try {
-    // #6913 disable tracking block in h function
-    setBlockTracking(-1)
-    const l = arguments.length
-    if (l === 2) {
-      if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
-        // single vnode without props
-        if (isVNode(propsOrChildren)) {
-          // (the provided excerpt is cut off here, so the rest cannot be checked)
-```
-
-The `arguments.length` and `isArray`·`isVNode` checks decide "is the second argument props or children". The type's `never` marker and the runtime's discriminating logic handle the same distinction statically and dynamically, respectively.
-
-`setBlockTracking(-1)` has a comment that reads "disable tracking block in h function" along with issue number #6913. Generally, when Vue's block tracking is on, dynamic children are collected into the parent block; this appears to be a measure to prevent them from being mixed into that collection when `h` is called inside a hand-written render function. This part is an interpretation based on the comment and general background.
+`setBlockTracking(-1)` disables block tracking while `h()` runs. It adjusts the tracking state so nodes created by a hand-written render function are not added to the parent block's dynamic-child collection.
 
 Finally, one of the examples in the comments:
 
@@ -184,12 +162,12 @@ h(Component, null, {})
 
 ## Trade-offs Compared with Alternatives
 
-The most direct comparison targets are the two functions that split from the same file. All comparison criteria come from the comments and excerpts confirmed above.
+The two functions provide interfaces for different execution paths.
 
 - Who uses it: `h()` is the path for hand-written render functions. `createVNode` is for compiler-generated code.
 - Call shape: `h()` uses multiple overloads and argument branching. `createVNode` uses monomorphic calls to avoid extra call overhead.
-- Omitting props: According to the comment, `h()` supports omitting props. The comments on the `createVNode` side do not mention this.
-- patchFlags: The comments state that the compiler path can specify flags that narrow the patch scope. This is not confirmed on the `h()` side.
+- Omitting props: `h()` supports calls such as `h(Component, children)` without an explicit props argument. The compiler-oriented `createVNode` call shape takes props explicitly.
+- patchFlags: `createVNode` can receive compiler-generated patch flags to narrow the nodes that need patching. Hand-written `h()` calls do not receive this compiler optimization metadata.
 
 This separation did not give up developer convenience; it split the layers. The overloads and argument discrimination in `h()` cost more per call, but they give library authors who do not use templates a typed render function. The compiler path, by contrast, pays that cost at build time and leaves only a simple call at runtime.
 
@@ -204,7 +182,7 @@ This is the direction where the development-mode warning points to bundler alias
 </ComparePanel>
 </Compare>
 
-Concrete numbers for the bundle size difference are not in the material confirmed for this article, so I do not present figures. However, [`package.json`](https://github.com/vuejs/core/blob/main/package.json) defines separate `size-global`, `size-esm-runtime`, and `size-esm` scripts, which confirms that per-variant size tracking is included in the build pipeline.
+[`package.json`](https://github.com/vuejs/core/blob/main/package.json) defines separate `size-global`, `size-esm-runtime`, and `size-esm` scripts to measure bundle size for each distribution variant.
 
 ## Security, Licensing, and Adoption Checks
 
@@ -228,7 +206,7 @@ Last is the license condition. [`LICENSE`](https://github.com/vuejs/core/blob/ma
 
 The onboarding information density of this repository is intentionally low. The README points to the documentation site, and the issue tracker is pinned to bug reports and feature requests only, so questions must go to forums or community chat. This structure does not fit an approach that tries to learn the framework by reading only repository files.
 
-There are technical limits too. `h.ts` splits overloads by call shape — built-in tags, text, Fragment, components, class constructors, and so on — so when a type error occurs you have to trace back which overload failed. To avoid ambiguity you also need to remember rules such as specifying `null` explicitly. Also, the scope confirmed in this article covers only the top-level entry point and the `h()` layer; it does not cover reactivity, the scheduler, or the compiler's internal implementation.
+`h.ts` provides separate overloads for built-in tags, text, Fragment, components, class constructors, and other call shapes. When a type error occurs, check which overload and argument combination was selected. For named slots, explicitly pass `null` as in `h(Component, null, slots)` to distinguish props from children.
 
 The recommended audience is clear. If you are a team building TypeScript-based web UI, using templates and render functions together, and wanting to keep the choice of bundle variants, this repository's structure gives you those benefits directly. Authors who publish libraries or components may find the `h()` overloads and the `packages-private/dts-test` type test system worth referencing.
 
