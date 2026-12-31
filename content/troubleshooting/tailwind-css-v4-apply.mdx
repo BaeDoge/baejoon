@@ -7,14 +7,9 @@ tag: "Troubleshooting"
 
 ## 현상
 
-Vue 단일 파일 컴포넌트의 `<style lang="postcss">` 블록에서 Tailwind CSS v4로 전환한 뒤 `@apply` 지시문이 동작하지 않습니다. 재현 조건은 Vite 기반 Vue 프로젝트에 Tailwind CSS v4를 붙인 상태이며, 빌드 통합 플러그인이 빠져 있으면 먼저 설치합니다.
+Vue 단일 파일 컴포넌트의 `<style lang="postcss">` 블록에서 Tailwind CSS v4의 `@apply`로 프로젝트의 커스텀 색상 유틸리티를 적용하면 빌드가 실패합니다. 기본 유틸리티인 `block`은 적용되지만 `@theme`에서 정의한 `bg-neutral-0`은 인식하지 못합니다.
 
-```bash
-# Vite 프로젝트에서 Tailwind CSS v4 플러그인이 없는 경우
-npm install -D @tailwindcss/vite
-```
-
-플러그인을 넣은 뒤에도 `@reference "tailwindcss"`를 추가한 상태에서는 브라우저 검사 결과 `header` 요소에 배경색이 적용되어 있지 않습니다. 최소 재현 코드는 다음과 같습니다.
+컴포넌트 스타일에는 다음과 같이 Tailwind 패키지만 참조하고 있습니다.
 
 ```vue
 <style lang="postcss">
@@ -26,7 +21,7 @@ header {
 </style>
 ```
 
-여기서 `bg-neutral-0`은 Tailwind 기본 클래스가 아니라 프로젝트 CSS의 `@theme` 블록에서 지정한 커스텀 색상입니다.
+커스텀 색상은 메인 CSS 파일의 `@theme`에 정의되어 있습니다.
 
 ```css
 /* ./assets/styles/css/tailwind.css */
@@ -37,13 +32,11 @@ header {
 }
 ```
 
-빌드 시점에는 아래 오류가 명시적으로 출력됩니다.
+빌드 오류는 다음과 같습니다.
 
 ```text
 Error: Cannot apply unknown utility class `bg-neutral-0`. Are you using CSS modules or similar and missing `@reference`? https://tailwindcss.com/docs/functions-and-directives#reference-directive
 ```
-
-같은 파일에서 `@apply block`은 정상 동작하고 `@apply bg-neutral-0`만 실패한다는 점이 핵심 단서입니다. 기본 유틸리티와 커스텀 테마 값의 처리 경로가 다르기 때문입니다.
 
 ## 원인
 
@@ -118,20 +111,20 @@ header {
 
 ## 추가 참고사항
 
-동일한 원리는 파일이 여러 개인 일반 CSS 환경에서도 그대로 성립합니다. `globals.css`에 `@theme` 변수를 정의하고 다른 파일에서 그 변수 기반 클래스를 `@apply`로 쓰려면, 그 파일 상단에 `@reference "./globals.css";`를 추가해야 합니다.
+`@reference`는 컴포넌트 스타일에서 메인 CSS의 테마와 유틸리티를 참조하도록 연결합니다. 기본 Tailwind 테마만 사용할 때는 `@reference "tailwindcss"`로 충분하지만, 프로젝트에서 `@theme`로 추가한 색상이나 사용자 정의 유틸리티를 쓰려면 해당 정의가 들어 있는 CSS 파일을 지정해야 합니다.
 
-<Callout type="warning" title="전처리기와 PostCSS 파이프라인 조건">
-Tailwind CSS v4는 Sass·Less·Stylus를 공식 지원하지 않으므로 `@reference` 대상은 CSS 파일이어야 합니다. PostCSS 파이프라인을 유지하는 프로젝트는 내장 플러그인 대신 `@tailwindcss/postcss` 패키지를 별도로 설치해야 합니다. v3 설정을 v4에 그대로 복사해 섞으면 파싱 오류가 발생할 수 있습니다.
-</Callout>
+```vue
+<style lang="postcss">
+@reference "./../../assets/styles/css/tailwind.css";
 
-설정 상태를 점검할 때는 아래 항목을 순서대로 확인합니다.
+header {
+  @apply bg-neutral-0;
+}
+</style>
+```
 
-- Tailwind 진입 CSS 파일에 `@import "tailwindcss";`와 `@theme` 정의가 함께 있는지 확인합니다.
-- `@reference` 대상이 Sass 파일이 아닌 CSS 파일인지 확인합니다.
-- Sass와 Tailwind 진입 파일이 서로 중첩되지 않고 별도로 로드되는지 확인합니다.
-- Vite 프로젝트에서 `@tailwindcss/vite` 플러그인이 설정되어 있는지 확인합니다.
+CSS 파일 경로는 컴포넌트 위치에 맞춰 조정합니다.
 
-`@apply`를 계속 사용해야 한다면 참조 대상 파일만 바꾸는 방식으로 해결할 수 있고, 캡슐화 요구가 없다면 인라인 클래스 사용이 더 적은 설정으로 같은 결과를 냅니다.
 
 ## 출처
 
