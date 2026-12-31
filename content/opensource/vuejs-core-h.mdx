@@ -147,22 +147,7 @@ type RawProps = VNodeProps & {
 } & Record<string, any>
 ```
 
-`__v_isVNode`와 `[Symbol.iterator]`를 `never` 타입으로 선언해 두면, VNode 객체나 배열이 props 자리에 들어올 때 타입 오류가 납니다. 런타임 구현도 같은 논리로 동작합니다. 제공된 발췌는 중간에 잘려 있어 이후 본문은 확인할 수 없습니다.
-
-```ts
-export function h(type: any, propsOrChildren?: any, children?: any): VNode {
-  try {
-    // #6913 disable tracking block in h function
-    setBlockTracking(-1)
-    const l = arguments.length
-    if (l === 2) {
-      if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
-        // single vnode without props
-        if (isVNode(propsOrChildren)) {
-          // (여기부터는 제공된 발췌가 잘려 이후 코드 확인 불가)
-```
-
-`arguments.length`와 `isArray`·`isVNode` 판별로 "두 번째 인자가 props인가 children인가"를 가릅니다. 타입의 `never` 마커와 런타임의 판별 로직이 같은 구분을 정적으로, 동적으로 각각 처리하는 구조입니다.
+`__v_isVNode`와 `[Symbol.iterator]`를 `never` 타입으로 선언하면 VNode 객체나 배열이 props 인자로 잘못 해석되는 것을 타입 단계에서 막습니다. 런타임도 인자 개수와 두 번째 인자의 형태를 확인해 props와 children을 구분합니다. 이처럼 타입 선언과 실행 시점의 인자 판별이 같은 모호성을 각각 처리합니다.
 
 `setBlockTracking(-1)`은 주석에 이슈 번호 #6913과 함께 "h 함수 내에서 블록 추적을 비활성화"라고 적혀 있습니다. 일반적으로 Vue의 블록 추적이 켜진 상태에서는 동적 자식이 상위 블록에 수집되는데, 수작업 렌더 함수 안에서 `h`를 호출할 때 그 수집 대상에 섞이는 것을 막기 위한 조치로 읽힙니다. 이 부분은 주석과 일반적 배경에 근거한 해석입니다.
 
@@ -197,7 +182,7 @@ h(Component, null, {})
 </ComparePanel>
 </Compare>
 
-번들 크기 차이의 구체적 수치는 이 글에서 확인한 자료에 없으므로 수치로 제시하지 않습니다. 다만 [`package.json`](https://github.com/vuejs/core/blob/main/package.json)에 `size-global`, `size-esm-runtime`, `size-esm` 스크립트가 따로 정의되어 있어, 변형별 크기 추적을 빌드 파이프라인에 포함하고 있다는 점은 확인됩니다.
+[`package.json`](https://github.com/vuejs/core/blob/main/package.json)은 `size-global`, `size-esm-runtime`, `size-esm` 스크립트를 분리해 배포 변형별 번들 크기를 측정합니다.
 
 ## 보안·라이선스·도입 시 확인할 점
 
@@ -219,7 +204,7 @@ h(Component, null, {})
 
 이 저장소의 온보딩 정보량은 의도적으로 낮습니다. README는 문서 사이트를 안내하고, 이슈 트래커는 버그 리포트와 기능 요청 전용으로 못 박여 있어 질문은 포럼이나 커뮤니티 채팅으로 보내야 합니다. 저장소 파일만 읽어서 프레임워크를 익히려는 접근에는 맞지 않는 구조입니다.
 
-기술적 한계도 있습니다. `h.ts`는 내장 태그·텍스트·Fragment·컴포넌트·클래스형 생성자 등 호출 형태마다 오버로드를 나누기 때문에, 타입 오류가 발생하면 어느 오버로드에서 실패했는지 역추적해야 합니다. 모호성을 회피하려면 `null`을 명시하는 식의 규칙도 기억해야 합니다. 또한 이 글에서 확인한 범위는 최상위 진입점과 `h()` 계층까지이며, reactivity나 스케줄러, 컴파일러 내부 구현은 다루지 않았습니다.
+`h.ts`는 내장 태그, 텍스트, Fragment, 컴포넌트, 클래스형 생성자 등 호출 형태별 오버로드를 제공합니다. 호출 형태가 다양해 타입 오류가 발생하면 어떤 오버로드와 인자 조합이 선택됐는지 확인해야 하며, 이름 있는 슬롯을 전달할 때는 `h(Component, null, slots)`처럼 `null`을 명시해 props와 children을 구분합니다.
 
 추천 대상은 명확합니다. TypeScript 기반 웹 UI를 만들고, 템플릿과 렌더 함수를 함께 쓰며, 번들 변형 선택권을 유지하고 싶은 팀이면 이 저장소의 구조가 그대로 이점을 줍니다. 라이브러리나 컴포넌트를 배포하는 작성자라면 `h()` 오버로드와 `packages-private/dts-test`의 타입 테스트 체계를 참고할 가치가 있습니다. 반대로 문자열 템플릿을 런타임에 컴파일하는 것이 필수 요구라면 기본 진입점이 아닌 변형을 선택해야 합니다. 프레임워크 도입 없이 정적 마크업이나 순정 DOM으로 충분한 규모라면, 이 저장소가 요구하는 계층 분리와 빌드 개념은 과한 비용입니다.
 

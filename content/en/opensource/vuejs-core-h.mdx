@@ -147,22 +147,7 @@ type RawProps = VNodeProps & {
 } & Record<string, any>
 ```
 
-Declaring `__v_isVNode` and `[Symbol.iterator]` as the `never` type means a type error occurs when a VNode object or an array lands in the props position. The runtime implementation follows the same logic. The provided excerpt is cut off midway, so the rest of the body cannot be checked.
-
-```ts
-export function h(type: any, propsOrChildren?: any, children?: any): VNode {
-  try {
-    // #6913 disable tracking block in h function
-    setBlockTracking(-1)
-    const l = arguments.length
-    if (l === 2) {
-      if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
-        // single vnode without props
-        if (isVNode(propsOrChildren)) {
-          // (the provided excerpt is cut off here, so the rest cannot be checked)
-```
-
-The `arguments.length` and `isArray`·`isVNode` checks decide "is the second argument props or children". The type's `never` marker and the runtime's discriminating logic handle the same distinction statically and dynamically, respectively.
+Declaring `__v_isVNode` and `[Symbol.iterator]` as `never` prevents a VNode object or array from being mistaken for props at the type level. At runtime, the function checks the argument count and the shape of the second argument to distinguish props from children. The type declaration and runtime checks resolve the same ambiguity at their respective stages.
 
 `setBlockTracking(-1)` has a comment that reads "disable tracking block in h function" along with issue number #6913. Generally, when Vue's block tracking is on, dynamic children are collected into the parent block; this appears to be a measure to prevent them from being mixed into that collection when `h` is called inside a hand-written render function. This part is an interpretation based on the comment and general background.
 
@@ -197,7 +182,7 @@ This is the direction where the development-mode warning points to bundler alias
 </ComparePanel>
 </Compare>
 
-Concrete numbers for the bundle size difference are not in the material confirmed for this article, so I do not present figures. However, [`package.json`](https://github.com/vuejs/core/blob/main/package.json) defines separate `size-global`, `size-esm-runtime`, and `size-esm` scripts, which confirms that per-variant size tracking is included in the build pipeline.
+[`package.json`](https://github.com/vuejs/core/blob/main/package.json) defines separate `size-global`, `size-esm-runtime`, and `size-esm` scripts to measure bundle size for each distribution variant.
 
 ## Security, Licensing, and Adoption Checks
 
@@ -221,7 +206,7 @@ Last is the license condition. [`LICENSE`](https://github.com/vuejs/core/blob/ma
 
 The onboarding information density of this repository is intentionally low. The README points to the documentation site, and the issue tracker is pinned to bug reports and feature requests only, so questions must go to forums or community chat. This structure does not fit an approach that tries to learn the framework by reading only repository files.
 
-There are technical limits too. `h.ts` splits overloads by call shape — built-in tags, text, Fragment, components, class constructors, and so on — so when a type error occurs you have to trace back which overload failed. To avoid ambiguity you also need to remember rules such as specifying `null` explicitly. Also, the scope confirmed in this article covers only the top-level entry point and the `h()` layer; it does not cover reactivity, the scheduler, or the compiler's internal implementation.
+`h.ts` provides separate overloads for built-in tags, text, Fragment, components, class constructors, and other call shapes. When a type error occurs, check which overload and argument combination was selected. For named slots, explicitly pass `null` as in `h(Component, null, slots)` to distinguish props from children.
 
 The recommended audience is clear. If you are a team building TypeScript-based web UI, using templates and render functions together, and wanting to keep the choice of bundle variants, this repository's structure gives you those benefits directly. Authors who publish libraries or components may find the `h()` overloads and the `packages-private/dts-test` type test system worth referencing.
 
