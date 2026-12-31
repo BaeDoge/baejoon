@@ -7,15 +7,11 @@ tag: "OpenSource"
 
 ## 한눈에 보는 프로젝트와 해결하려는 문제
 
-이 저장소는 실행 가능한 라이브러리나 프레임워크가 아닙니다. 최상위 디렉터리를 보면 `animal`, `astronomy`, `ceramics`, `terrain`, `textiles`처럼 주제별 폴더가 나란히 있고, 각 폴더에는 번호와 서술적 이름이 붙은 `.glsl` 파일이 들어 있습니다. 즉 **주제별로 큐레이션된 셰이더 아카이브**이며, 아카이브를 열고 돌보는 두 개의 보조 스크립트가 붙어 있는 구조입니다.
+`glsl-studies`는 WebGL2에서 실행되는 GLSL ES 3.00 셰이더 예제를 모아, 절차적 그래픽 기법을 직접 실행하고 비교하며 익힐 수 있도록 만든 학습용 아카이브입니다.
 
-저장소 설명 문구는 WebGL2에서 쓰는 GLSL ES 3.00 절차적 그래픽 스터디를 모은다고 적고 있습니다. 소재는 직물과 동물 털, 빙하 지형, 대기 광학까지 넓게 잡혀 있습니다. 각 스터디에는 셰이더 원문과 렌더 미리보기를 함께 둔다고 설명합니다.
+각 스터디는 셰이더 파일을 브라우저에서 렌더링해 볼 수 있도록 구성되어 있습니다. 직물, 동물 표면, 지형, 물, 광학 효과 등 주제가 다양하며, 예제에 따라 시간 애니메이션이나 카메라·조명 설정을 바꿔 결과를 살펴볼 수 있습니다.
 
-저장소 토픽 태그에도 `raymarching`, `signed-distance-functions`, `volume-rendering`, `procedural-materials`가 포함되어 있습니다. 개별 예제가 어떤 기법 계열에 속하는지를 대략 읽을 수 있는 수준입니다.
-
-절차적 그래픽 예제의 실제 문제는 코드 양보다 일관성입니다. 예제마다 시간 변수를 다루는 방식, 카메라와 조명을 전환하는 방법, 미리보기를 만드는 절차가 제각각이면 다른 기법을 비교하기 어렵습니다. 이 저장소는 그 문제를 두 계층으로 나눕니다. 하나는 사람이 여는 [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js) 브라우저 플레이어이고, 다른 하나는 [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py)의 Chromium 기반 픽셀 검사입니다.
-
-제공된 GitHub 메타데이터 조회 시점 기준 Stars는 2,429개, Forks는 261개로 표기되어 있습니다. 주요 언어는 GLSL입니다. 생성일은 2026-11-27, 최근 push는 2026-12-30으로 기록되어 있습니다. SPDX 메타데이터의 MIT는 [LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) 원문 조문과 일치합니다.
+이 저장소의 핵심은 별도의 서비스 API가 아니라, 그래픽 효과의 구현 예제를 직접 실행하고 코드와 렌더 결과를 비교하는 데 있습니다. `pages/play.js`는 브라우저 플레이어를 제공하고, `tools/webgl.py`는 셰이더의 렌더 결과를 자동으로 점검합니다.
 
 ## 이해에 필요한 핵심 개념
 
