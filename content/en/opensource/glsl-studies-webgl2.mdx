@@ -1,0 +1,175 @@
+---
+title: "[Open Source Analysis] glsl-studies WebGL2 Shader Archive"
+publishedAt: "2026-12-31"
+summary: "This note analyzes the structure of a repository collecting GLSL ES 3.00 procedural graphics studies for WebGL2, along with two helper scripts that run shaders in the browser and judge them pixel by pixel."
+tag: "OpenSource"
+---
+
+## Project at a Glance and the Problem It Solves
+
+This repository is not an executable library or framework. At the top level, topic folders such as `animal`, `astronomy`, `ceramics`, `terrain`, and `textiles` sit side by side, and each folder holds `.glsl` files with numbered, descriptive names. In other words, it is a **topic-curated shader archive**, plus two helper scripts that open and maintain the archive.
+
+The repository description says it collects GLSL ES 3.00 procedural graphics studies for WebGL2. The subjects range widely, covering textiles and animal fur, glacial terrain, and atmospheric optics. Each study is described as including both the shader source and a rendered preview.
+
+The repository topic tags also include `raymarching`, `signed-distance-functions`, `volume-rendering`, and `procedural-materials`. That is enough to roughly read which technique family an individual example belongs to.
+
+The real problem with procedural graphics examples is consistency rather than code volume. If every example handles time variables differently, switches camera and lighting differently, and follows its own procedure for building previews, comparing techniques becomes hard. This repository splits that problem into two layers. One is the browser player at [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js) that people open; the other is the Chromium-based pixel check in [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py).
+
+At the time of the provided GitHub metadata lookup, Stars are listed as 2,429 and Forks as 261. The primary language is GLSL. The creation date is recorded as 2026-11-27 and the latest push as 2026-12-30. The MIT in the SPDX metadata matches the text of [LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE).
+
+## Key Concepts Needed to Understand It
+
+First is the **uniform convention injected by the host**. Looking at the draw call in `play.js`, it does not only take the shader source; it also passes a set of standard uniforms every frame.
+
+```js
+renderer.draw(w,h,{...values,uLoop:1,iResolution:[w,h,1],iTime:values.uTime,iTimeDelta:1/30,iFrameRate:30,iFrame:Math.floor(values.uTime*30)})
+```
+
+The names `iResolution`, `iTime`, `iTimeDelta`, `iFrameRate`, `iFrame`, and `uLoop` appear as-is. From this call you can read the contract that the shader side must declare uniforms with the same names.
+
+Second is **mode switching exposed through uniforms**. If camera and lighting arrive as integer uniform values instead of separate code branches, you can compare several views inside a single shader file. `play.js` turns keys such as `uCamMode`, `uLightMode`, `uLightPreset`, `uOpen`, `uDilation`, and `uPressure` into optional inputs, and `tools/webgl.py` enforces this convention in the checks.
+
+Third is the **3-second deterministic loop**. The player cycles `uTime` by the remainder after dividing by 3, and the check script requires the difference between the `t=0` and `t=3` frames to stay within 1/255. This convention is why previews can be recorded and played back repeatedly.
+
+Fourth is the **pixel-level pass criteria**. Because it judges dark pixel ratio, clipping ratio, channel agreement in achromatic mode, and non-finite values numerically, it filters shaders by reproducible conditions rather than "passes because it looks nice".
+
+## Repository Structure and Actual Flow
+
+The most important point in the confirmed file tree is that responsibilities split three ways. Content lives in per-topic `lib/` directories, shared code in `common/`, and execution and validation in `pages/` and `tools/`.
+
+<FileTree title="glsl-studies top-level layout (partial)">
+```text
+animal/lib/01_human_iris_fibres_responding_to_pupil_dilation.glsl
+astronomy/lib/01_solar_granulation.glsl
+ceramics/lib/03_kintsugi_gold_lacquer_seam.glsl
+common/wind.glsl
+common/checks/geometry.glsl
+common/examples/wind_cable.glsl
+pages/play.js
+tools/webgl.py
+.github/workflows/pages.yml
+.github/workflows/studies.yml
+README.md
+AGENTS.md
+CITATION.cff
+THIRD_PARTY_NOTICES.md
+LICENSE
+```
+</FileTree>
+
+In the four confirmed categories (`animal`, `astronomy`, `ceramics`, `collective`), `README.md` and `gallery-02.md` plus a set of numbered `.glsl` files share the same shape. `common/` contains `wind.glsl` and its documentation `WIND.md`, the check fixtures `checks/geometry.glsl`, and what appear to be usage examples in `examples/wind_cable.glsl`, showing that shared logic was separated out of the content folders.
+
+Browsing and running material follows this order.
+
+```flow
+Choose a topic folder → check the .glsl source in lib/
+→ play.js fetches the source via dataset.source → StudyRenderer.load()
+→ inject dataset.values + standard uniforms → toggle canvas render or recorded preview
+→ on failure, show "Recorded preview unavailable." / the error message
+```
+
+The validation path is separate. It is confirmed that `.github/workflows/` and `pages.yml` and `studies.yml` exist under , but since I did not read the contents of those two files, I will not claim which commands they call. What is directly visible in the code is that `tools/webgl.py` launches Chromium with Playwright and drives the same renderer.
+
+## A Concrete Example of Its Design Choices
+
+`validate()` in [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py) splits check targets into two groups. First it takes diagnostic shaders with known pixel expectations as `checks`, and fails if any pixel deviates from 255 in any channel.
+
+```python
+for name, source, time in checks:
+    width = 128 if name == "geometry" else 64
+```
+
+The main studies are taken in `bundles`, and only ten of them are designated as strict-check targets. The targets span the `animal`, `ice`, `liquids`, and `optics` categories. The code below is an excerpt with the `strict` assignment omitted from the original.
+
+```python
+for key, (source, kind) in bundles.items():
+    # strict = key in (...)  # ten bundle keys are strict-check targets, omitted here
+    if kind == "Module" or not (render_all or strict):
+        continue
+```
+
+In strict mode it actually draws several combinations such as `{}`, `{uCamMode:1}`, `{uLightMode:2}`, `{uLightMode:3}`, `{uTime:2.2}`, and `{uOpen:1}`. If a `uLightMode` or `uCamMode` uniform is missing, it fails immediately with "Missing light or camera control", so mode uniforms are a contract rather than an option. The pass criteria are concrete as well.
+
+- In achromatic mode (`uLightMode === 1`), any pixel with `r !== g || g !== b` fails.
+- If pixels with brightness `(.2126*r + .7152*g + .0722*b)*255` below 4 make up 2% or more of the total, it is judged dark.
+- If pixels that are `Math.max(r,g,b) >= .999` make up 1% or more, it is judged as clipping.
+- For the loop it draws three frames — `t=0`, `1.5`, and `3` — and fails with "No motion" if start and middle are nearly identical, or with "Non-finite or discontinuous loop" if the difference between start and end exceeds 1/255.
+
+<Callout type="info" title="The two check paths use different pixel scales">
+The diagnostic path assumes values are integers from 0 to 255 and compares with `v !== 255`, while the study path applies both the `>= .999` and `*255` thresholds to the same call result. `renderer.js`, which determines the actual return type, is not collected, so I cannot say which side is intended. What is confirmed in the code is that the two thresholds assume different scales.
+</Callout>
+
+The player-side design choices are more practical. `play.js` does not hardcode uniform names; it builds inputs only from the uniforms the renderer actually has.
+
+```js
+if(!renderer.uniforms.has(key)&&!(wide&&key==='uTime')&&key!=='resolution')return
+```
+
+So even with the same page code, if the shader declares `uDilation` a pupil slider appears; otherwise it quietly disappears. The branch that adds `uView` and `uLight` only in the `terrain` and `sculpt` paths is an exception on the same principle. On the performance side, `tick()` draws only at 40ms intervals, skips when the tab is hidden, and caps time increments at 0.1 seconds.
+
+```js
+function tick(t){
+ frame=requestAnimationFrame(tick)
+ if(document.hidden||t-previous<40)return
+ values.uTime=(values.uTime+Math.min(.1,(t-previous)/1000))%3
+ if(inputs.uTime)inputs.uTime.value=values.uTime
+ previous=t;draw()
+}
+```
+
+## Trade-offs Compared with Alternatives
+
+The comparison is not about the performance of a specific project but about two packaging approaches. One keeps shader sources as-is and has the host inject uniforms, as in this repository. The other is a demo collection where each example embeds its own HTML/JS and time handling.
+
+<Compare>
+<ComparePanel title="Original .glsl + host injection (this repository)" tone="good">
+Copying only the shader file makes it immediately reusable in other projects. The key advantage is that time, resolution, and mode values are separated as an external contract, so a 3-second loop or the presence of mode uniforms can be enforced by automated checks.
+</ComparePanel>
+<ComparePanel title="Self-contained per-example demos" tone="bad">
+They open directly in a browser, so the entry barrier is low. Instead, time variable names and loop lengths differ from example to example, making it hard to compare different techniques under the same conditions.
+</ComparePanel>
+</Compare>
+
+The difference between the two approaches comes down to the unit of reuse. In this repository a single `.glsl` file is the unit of movement, but drawing that file requires separate renderer host code. Self-contained demos pay the price of duplicating that host code in every example.
+
+Validation cost is an explicit price. `tools/webgl.py` must launch Chromium with Playwright. A code comment says SwiftShader misses the 2e-6 tolerance on the geometry fixture, so local runs use native Chrome. In CI, when the `STUDIES_MESA` environment variable is set, a branch launches a headed browser and uses an ANGLE/Mesa combination with Xvfb. To reproduce check results you must match the browser stack under the same conditions.
+
+## Security, Licensing, and Adoption Checks
+
+[LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) is the standard MIT text, listed as Copyright (c) 2026 Gökay Aydoğan. When copying shader sources into your own project, you only need to keep the copyright notice and permission text. It is confirmed that `THIRD_PARTY_NOTICES.md` exists at the top level, but I did not read its contents, so it is safer to check that document first when redistributing assets such as preview images.
+
+No security documentation file appears in the provided top-level listing. The execution surface of this repository is the client rather than a server, so the risk that actually matters is compiling and running shaders brought in from a visitor's GPU. Shaders with unusually heavy computation can occupy a tab for a long time. The player is designed to limit that impact with 40ms frame intervals, a 0.1-second cap on time increments, and a width cap of 1024.
+
+Items to check before adoption:
+
+- The MIT copyright notice and permission text must also be kept in redistributed artifacts.
+- Check the reuse conditions for preview images and assets in the `THIRD_PARTY_NOTICES.md` contents first.
+- Confirm that the target device provides WebGL2. `play.js` detects failure with `renderer.gl.getError()` and falls back to the recorded preview.
+- Be able to match the Chromium and Playwright environment and GPU stack used for validation.
+- Check whether you can handle the `STUDIES_MESA` branch that launches a headed browser in CI.
+
+On the toolchain side, `webgl.py` imports `playwright.sync_api` inside a function, so unused check dependencies do not affect the execution path. Conversely, it adds `renderer.js` as a script tag from the same directory, so the checks cannot run at all in an environment without that file.
+
+## Limitations and Who Should Use It
+
+The code actually read in this analysis is three files: `LICENSE`, `pages/play.js`, and `tools/webgl.py`. Since I did not read the body of individual `.glsl` studies, I cannot evaluate which gamma handling or raymarching loop structure they use, or which technique they implement numerically. I also did not check the contents of the per-category `README.md` and the `gallery-02.md` and `previews/` directories.
+
+The "1000 studies" figure in the description is the value stated in the repository introduction. The provided file listing includes only part of the files, so I could not verify the actual count by counting. The uniform naming scheme is not a documented spec but a contract implicitly baked into `play.js` and `tools/webgl.py`. Therefore, changing the uniforms a shader supports can change both the page's input list and the strict-check results.
+
+This repository is especially useful for shader developers who want to compare procedural material and SDF/volume rendering techniques case by case. It is also worth referencing for teams designing a pipeline that automates shader regression checks at the pixel level.
+
+Conversely, it is not suitable for production code that needs a stable public API to call, creative workflows that use only results without shader sources, or commercial reuse where preview asset licensing must be clear. Before adopting, check the requirements of the renderer host code and the uniform sets required by studies on the strict-check list.
+
+## Sources
+
+- [gokayfem/glsl-studies repository metadata](https://github.com/gokayfem/glsl-studies)
+- [Original LICENSE text](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE)
+- [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js)
+- [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py)
+
+## Sources
+
+- GitHub: [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies) — Author: gokayfem
+- GitHub: [gokayfem/glsl-studies / LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE) — Author: gokayfem
+- GitHub: [gokayfem/glsl-studies / pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js) — Author: gokayfem
+- GitHub: [gokayfem/glsl-studies / tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py) — Author: gokayfem
