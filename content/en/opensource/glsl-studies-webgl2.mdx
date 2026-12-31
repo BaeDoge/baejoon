@@ -7,15 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-This repository is not an executable library or framework. At the top level, topic folders such as `animal`, `astronomy`, `ceramics`, `terrain`, and `textiles` sit side by side, and each folder holds `.glsl` files with numbered, descriptive names. In other words, it is a **topic-curated shader archive**, plus two helper scripts that open and maintain the archive.
+`glsl-studies` is a learning archive of GLSL ES 3.00 shader examples for WebGL2. It lets developers run procedural-graphics techniques in the browser, compare their results, and study how each effect is implemented.
 
-The repository description says it collects GLSL ES 3.00 procedural graphics studies for WebGL2. The subjects range widely, covering textiles and animal fur, glacial terrain, and atmospheric optics. Each study is described as including both the shader source and a rendered preview.
+Each study is designed to render from a shader file. The collection covers subjects such as textiles, animal surfaces, terrain, water, and optical effects. Depending on the example, you can also change animation time, camera settings, or lighting controls.
 
-The repository topic tags also include `raymarching`, `signed-distance-functions`, `volume-rendering`, and `procedural-materials`. That is enough to roughly read which technique family an individual example belongs to.
-
-The real problem with procedural graphics examples is consistency rather than code volume. If every example handles time variables differently, switches camera and lighting differently, and follows its own procedure for building previews, comparing techniques becomes hard. This repository splits that problem into two layers. One is the browser player at [pages/play.js](https://github.com/gokayfem/glsl-studies/blob/main/pages/play.js) that people open; the other is the Chromium-based pixel check in [tools/webgl.py](https://github.com/gokayfem/glsl-studies/blob/main/tools/webgl.py).
-
-At the time of the provided GitHub metadata lookup, Stars are listed as 2,429 and Forks as 261. The primary language is GLSL. The creation date is recorded as 2026-11-27 and the latest push as 2026-12-30. The MIT in the SPDX metadata matches the text of [LICENSE](https://github.com/gokayfem/glsl-studies/blob/main/LICENSE).
+The repository is not primarily a service API. Its main purpose is to make shader implementations easy to inspect and run. `pages/play.js` provides the browser player, while `tools/webgl.py` automatically checks rendered shader output.
 
 ## Key Concepts Needed to Understand It
 

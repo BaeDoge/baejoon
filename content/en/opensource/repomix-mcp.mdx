@@ -7,17 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-repomix is not a learning example or a link list; it is a development tool you actually run. Looking at [`package.json`](https://github.com/yamadashy/repomix/blob/main/package.json), the `bin` entry points to `./bin/repomix.cjs`. At the same time, `main` and `exports` expose `./lib/index.js`.
+`repomix` is a developer tool that bundles a repository's file contents and directory structure into one structured output that AI tools can read. It provides a command-line interface, a library for Node.js projects, and an MCP server that AI agents can call.
 
-This is a dual entry-point structure where one package handles both CLI usage and importing as a library in a Node project. An MCP server mode is added on top, so AI agents can call tools to pack a repository directly.
+When a codebase is sent to an AI model one file at a time, file boundaries and repeated metadata consume context, and it becomes harder to understand the overall structure. Repomix simplifies this by collecting file paths and contents into a single result. It supports output formats such as plain text, XML, Markdown, and JSON.
 
-The problem it solves is clear. When explaining a codebase to a model, passing files one by one wastes context on file boundaries and repeated metadata, and the same reads repeat while grasping the overall structure.
-
-repomix turns this into one assembled file. [README](https://github.com/yamadashy/repomix/blob/main/README.md) explains that the output includes a directory structure and file separators, and provides an example of querying the structure with the `.files` and `.directoryStructure` keys in JSON output.
-
-At the time of the query, repository metadata shows 30,219 Stars and 1,742 Forks. The primary language is TypeScript, and the version stated in [`package.json`](https://github.com/yamadashy/repomix/blob/main/package.json) is 1.20.0. The license is MIT.
-
-Input sources fall into three categories: a local directory, a remote repository specified with `--remote`, and a file list received via stdin.
+Its main purpose is not to generate or execute code, but to package an existing repository into a form that is easier for AI tools to analyze.
 
 ## Key Concepts Needed to Understand It
 

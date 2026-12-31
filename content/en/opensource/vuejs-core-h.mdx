@@ -7,18 +7,11 @@ tag: "OpenSource"
 
 ## Project at a Glance and the Problem It Solves
 
-vuejs/core is an executable framework source repository. Not a collection of learning examples or a link collection, it is a monorepo that manages the framework itself, distributed as the `vue` package on npm, with TypeScript as the primary language. The repository description is "progressive, incrementally-adoptable JavaScript framework for building UI on the web".
+Vue is a front-end framework for building web user interfaces with HTML, CSS, and JavaScript. The `vuejs/core` repository is the TypeScript monorepo that develops Vue's runtime, compiler, and the `vue` package published to npm.
 
-Values confirmed from GitHub metadata and repository files at the time of lookup:
+This article focuses on `h()`, the function used to create Virtual DOM nodes (VNodes) when writing JavaScript render functions instead of templates. A component uses `h()` to describe the elements and child nodes it should display, and the Vue runtime applies that node tree to the actual DOM.
 
-- The primary language is TypeScript.
-- Stars 55,594, Forks 9,361.
-- The license is MIT, and the SPDX identifier matches.
-- The default branch is main, and the repository is not archived.
-- The workspace version is 3.5.48 based on `package.json`.
-- The repository was created on 2018-06-12.
-
-The problem this repository addresses shows up in three parts. The first is supporting both technical paths: templates and hand-written render functions. The second is producing different outputs depending on the distribution environment, such as bundlers, native browser ESM, or global scripts. The third is applying TypeScript type checking to JavaScript runtime functions. Below, I check how these three are implemented in actual files, centered on [`packages/vue/src/runtime.ts`](https://github.com/vuejs/core/blob/main/packages/vue/src/runtime.ts) and [`packages/runtime-core/src/h.ts`](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/h.ts).
+The goal is therefore not to list Vue usage examples, but to understand what a render function creates and how the runtime processes that representation.
 
 ## Key Concepts Needed to Understand It
 
